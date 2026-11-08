@@ -73,9 +73,8 @@ Rectangle {
                     delegate: QuiTabButton {
                         id: tbtn
                         width: 100
-                        height: 32
+                        height: parent ? parent.height : 36
                         text: modelData
-                        textColor: mainTabBar.currentIndex === index ? QuiColor.Highlight : QuiColor.FontPrimary
                         focusPolicy: Qt.NoFocus
                         enabled: modelData === "项目" || (ProjectManager.currentProject ? true : false)
                     }

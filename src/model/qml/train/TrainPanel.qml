@@ -91,12 +91,10 @@ Item {
 
             QuiTabButton {
                 text: qsTr("训练参数设置")
-                textColor: trainTabBar.currentIndex === 0 ? QuiColor.Highlight : QuiColor.FontPrimary
             }
 
             QuiTabButton {
                 text: qsTr("训练结果")
-                textColor: trainTabBar.currentIndex === 1 ? QuiColor.Highlight : QuiColor.FontPrimary
             }
         }
 

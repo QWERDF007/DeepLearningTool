@@ -179,7 +179,6 @@ Window {
                     width: Math.max(118, implicitWidth + 24)
                     height: 44
                     text: label
-                    textColor: tabBar.currentIndex === index ? QuiColor.Highlight : QuiColor.FontPrimary
                     focusPolicy: Qt.NoFocus
                 }
             }
