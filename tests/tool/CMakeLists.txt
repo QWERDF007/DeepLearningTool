@@ -8,16 +8,26 @@ dlt_glob_sources(_tool_test_sources
     PATTERNS "*.cpp" "*.h" "*.hpp"
 )
 
+if(Qt6_VERSION VERSION_GREATER_EQUAL "6.7" OR EXISTS "${CMAKE_BINARY_DIR}/src/tool/.qt/rcc")
+    set(_tool_rcc_dir "${CMAKE_BINARY_DIR}/src/tool/.qt/rcc")
+else()
+    set(_tool_rcc_dir "${CMAKE_BINARY_DIR}/src/tool/.rcc")
+endif()
+
 list(APPEND _tool_test_sources
     "${CMAKE_SOURCE_DIR}/src/tool/HelpController.cpp"
-    "${CMAKE_BINARY_DIR}/src/tool/.rcc/qrc_dltool_raw_qml_0.cpp"
-    "${CMAKE_BINARY_DIR}/src/tool/.rcc/qrc_qmake_dltool_tool.cpp"
+    "${_tool_rcc_dir}/qrc_dltool_raw_qml_0.cpp"
+    "${_tool_rcc_dir}/qrc_qmake_dltool_tool.cpp"
 )
 
 set_source_files_properties(
-    "${CMAKE_BINARY_DIR}/src/tool/.rcc/qrc_dltool_raw_qml_0.cpp"
-    "${CMAKE_BINARY_DIR}/src/tool/.rcc/qrc_qmake_dltool_tool.cpp"
-    PROPERTIES GENERATED TRUE
+    "${_tool_rcc_dir}/qrc_dltool_raw_qml_0.cpp"
+    "${_tool_rcc_dir}/qrc_qmake_dltool_tool.cpp"
+    PROPERTIES
+        GENERATED TRUE
+        SKIP_AUTOMOC ON
+        SKIP_AUTOUIC ON
+        SKIP_AUTORCC ON
 )
 
 set(_test_path_updates
