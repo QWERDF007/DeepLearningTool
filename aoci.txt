@@ -1,0 +1,7 @@
+#AOCI-ROOT-MANIFEST: 1
+#Format-Version: cognition-volumes/v1
+#Locale: zh-CN
+#Project: DeepLearningTool 是基于 C++20、Qt Quick 和 SQLite 的视觉学习桌面工具，统一管理项目、数据集、标注、特征检索聚类、外部 Python 训练预测与进程内评估。
+#Global-Invariants: Project 统一持有并按依赖顺序关闭项目服务；QObject与Qt模型留在GUI线程，后台消费纯值快照并使用独立数据库连接；任务执行按project_id、task_id、run_id共同隔离，成功须等待进程和产物校验；参数与设置复用parameter元数据及YAML来源；持久化和目录发布失败不得报告成功；WORKLOG.md是唯一任务账本，文档优先索引事实源。
+#Volume: id=meta kind=meta path=aoci.meta.txt format=meta-v1 depends=- state=enabled
+#Volume: id=code kind=code path=aoci.code.txt format=object-fras-v2 depends=meta state=enabled
