@@ -9,7 +9,7 @@ AGENTS.md[SG8S]: F:定义工程维护纪律、任务账本和AOCI认知治理入
 CMakeLists.txt[FV8S]: F:装配依赖、业务模块、离线手册、安装和测试目标 | R:code:src/CMakeLists.txt,code:config/doc_contract.json,code:cmake/AddPluginLibrary.cmake | A:DLT_BUILD_TESTS,DLT_BUILD_DOCS,DLT_ENABLE_SANITIZER | S:CUDA为必需语言；离线文档安装后完整性验证失败会中止安装
 LICENSE[SG3M]: F:声明Apache 2.0项目许可文本 | R:code:README.md | A:- | S:-
 README.md[SG5T]: F:提供桌面工具的功能、技术栈、构建与文档导航 | R:code:docs/README.md,code:CMakeLists.txt | A:- | S:-
-WORKLOG.md[SW6T]: F:维护唯一任务账本、验证证据、续接动作和待裁决事项 | R:code:AGENTS.md | A:- | S:日志最新在前并保留固定示例；完成状态必须有验证证据
+WORKLOG.md[SW6S]: F:维护唯一任务账本、验证证据、续接动作和待裁决事项 | R:code:AGENTS.md | A:- | S:日志最新在前并保留固定示例；完成状态必须有验证证据
 final_plan.md[SG6L]: F:定义长期架构收敛的领域边界、实施顺序和验证标准 | R:code:docs/README.md,code:src/CMakeLists.txt | A:- | S:先确保所有权、任务终态与数据一致性，再引入缓存和吞吐优化
 
 ===/<repository>/.codex/===
@@ -154,7 +154,7 @@ CoreDef.h[CB7S]: F:集中定义视觉任务类型、显示名称与可用类型�
 ===/<repository>/src/data/===
 CMakeLists.txt[FV5T]: F:构建数据QML模块并连接数据库、设置和UI依赖 | R:code:cmake/AddPluginLibrary.cmake | A:dltool_data | S:-
 CategoryStatisticsCalculator.cpp[DD6S]: F:按全量或筛选数据计算类别实例数、图像数及占比 | R:code:src/data/include/data/CategoryStatisticsCalculator.h | A:calculateCategoryStatistics | S:已存在实例标注的图像不再重复计入图像级类别实例
-CategoryStatisticsModel.cpp[DU5S]: F:把类别统计结果投影为Qt列表角色与总数属性 | R:code:src/data/CategoryStatisticsCalculator.cpp | A:CategoryStatisticsModel::refreshData | S:-
+CategoryStatisticsModel.cpp[DU5M]: F:聚合类别统计与分布热力图投影并监听源模型、筛选、尺寸预取及批量任务完成信号防抖刷新 | R:code:src/data/CategoryStatisticsCalculator.cpp,code:src/data/DistributionHeatmapCalculator.cpp,code:src/data/DataManager.cpp,code:src/data/Images.cpp | A:CategoryStatisticsModel::refreshData,CategoryStatisticsModel::setActive,CategoryStatisticsModel::setApplyFilter | S:弹窗未打开仅标脏不重算，导入删库与图像批量操作期间抑制刷新，结束信号后统一恢复
 ClusterWritebackService.cpp[AD7M]: F:收集聚类复制或移动快照，原子写库后更新内存模型 | R:code:src/data/ClusterWritebackService.h,code:src/database/DataBase.cpp | A:writebackClusterAsync | S:数据操作和标注加载期间拒绝并发写回；成功落库后才更新可见模型
 ClusterWritebackService.h[AD6T]: F:定义聚类结果批量写回的私有用例服务接口 | R:code:src/data/ClusterWritebackService.cpp | A:ClusterWritebackService | S:数据库事务由applyClusterAtomic独占
 CocoDataIO.cpp[ID6L]: F:执行COCO图像、类别和标注的流式导入与JSON导出 | R:code:src/data/ExportPipeline.cpp,code:src/data/include/data/DataIO.h | A:COCOIO | S:JSON解析允许注释；取消时导入解析返回失败，不发布部分导出
@@ -165,7 +165,7 @@ DataIOInternal.cpp[CD5T]: F:提供图片过滤、线程配置、轮廓参数和�
 DataIOInternal.h[CD4T]: F:声明数据格式实现共享的私有工具接口 | R:code:src/data/DataIOInternal.cpp | A:imageNameFilters,uniqueImageName | S:-
 DataImportService.cpp[AD6L]: F:验证导入路径和格式，编排类别扫描、导入器与数据库写入会话 | R:code:src/data/DataImportService.h,code:src/data/ImportDatabaseWriter.cpp | A:importData,scanImportLabelClasses | S:关闭期间拒绝新操作；会话结束统一复位运行状态并通知
 DataImportService.h[AD6T]: F:定义类别预览与数据导入会话的私有服务边界 | R:code:src/data/DataImportService.cpp | A:DataImportService | S:resetImportSession只复位标志，不撤销已提交数据
-DataManager.cpp[AD8L]: F:装配数据工作区模型与用例服务，统一变更、取消和关闭入口 | R:code:src/data/DataManagerServices.h,code:src/data/include/data/DataManager.h | A:DataManager,beginShutdown,shutdown | S:关闭先取消再排空GUI批次与完成回调；普通线程等待会与导入同步交接死锁
+DataManager.cpp[AD8L]: F:装配数据工作区模型与用例服务，统一变更、取消和关闭入口 | R:code:src/data/DataManagerServices.h,code:src/data/include/data/DataManager.h,code:src/data/CategoryStatisticsModel.cpp | A:DataManager,beginShutdown,shutdown | S:关闭先取消再排空GUI批次与完成回调；普通线程等待会与导入同步交接死锁
 DataManagerServices.h[AD6T]: F:以共享依赖和回调连接数据门面与私有用例服务 | R:code:src/data/DataManager.cpp | A:DataManagerServices | S:依赖生命周期归DataManager；服务不持有跨线程数据库连接
 DataNameUtils.cpp[CD5T]: F:校验数据对象名称并替换非法字符 | R:code:src/data/include/data/DataNameUtils.h | A:isValidNameCharacter,invalidNameError,sanitizeName | S:允许Unicode字母数字及连字符、下划线
 DataOperationWorkflow.cpp[RW7T]: F:为公共异步生命周期接入数据进度和worker本地数据库 | R:code:src/common/AsyncOperationWorkflow.cpp,code:src/data/include/data/DataOperationWorkflow.h | A:start,startDatabase,waitForCompletions | S:数据库工作函数按路径在worker内创建独立连接
@@ -179,6 +179,7 @@ DatasetSplitService.h[AD5T]: F:声明数据集拆分用例的私有服务接口 
 DatasetSplitter.cpp[KD6S]: F:按图像类别或实例类别集合确定性分层划分数据集 | R:code:src/data/include/data/DatasetSplitter.h | A:validateRatios,split | S:启用比例须为正且总和为1；随机种子决定成员，输出按ID排序
 DatasetViewModelFactory.cpp[DU5T]: F:创建绑定数据集类别或类别平面源的选择树模型 | R:code:src/data/DataSelectionTreeModel.cpp | A:createDatasetSelectionModel,createLabelClassSelectionModel | S:模型使用CppOwnership并归指定owner或DataManager所有
 Datasets.cpp[DD6L]: F:维护数据集实体、选择角色、图像归属与统计列表 | R:code:src/data/include/data/Datasets.h,code:src/database/DataBase.cpp | A:DatasetsListModel,Dataset | S:-
+DistributionHeatmapCalculator.cpp[KD6M]: F:基于内存实体与图像尺寸缓存计算图像宽高、实例外接矩形等比宽高及归一化中心位置二维热力图 | R:code:src/data/include/data/DistributionHeatmapCalculator.h,code:src/data/Images.cpp,code:src/data/Labels.cpp,code:src/data/LabelData.cpp | A:calculateDistributionHeatmaps,DistributionHeatmapData::toVariantMap | S:固定32分箱并含右闭边界，分类任务跳过实例几何热力图，过滤态以included_image_ids与label_predicate为准
 ExportPipeline.cpp[ID7T]: F:统一执行同源冲突检查、暂存写入、校验与发布 | R:code:src/data/SafeExportScope.cpp,code:src/data/ExportValidation.cpp | A:runExportPipeline | S:验证暂存产物成功才发布；writer失败或异常不会标记成功
 ExportPipeline.h[ID5T]: F:定义格式导出writer回调与结果契约 | R:code:src/data/ExportPipeline.cpp | A:ExportRunResult,runExportPipeline | S:writer只写staging目录并自行检查取消
 ExportValidation.cpp[ID6M]: F:按格式核对导出图像数量、JSON结构与Mask元数据 | R:code:src/data/ExportPipeline.cpp | A:DataIO::validateExportOutput | S:发布前检查文件非空及数量完整；Mask要求classes.json
@@ -189,7 +190,7 @@ ImageInstanceImageProvider.cpp[IU5S]: F:按图像ID读取缩略图并生成失�
 ImageTags.cpp[DD6L]: F:维护图像和标注Tag定义、快捷键、关联与选择统计 | R:code:src/data/include/data/ImageTags.h | A:ImageTagsListModel | S:删除标注前同步移除内存Tag关系；快捷键存在extra_data JSON
 ImageTransferService.cpp[AD6L]: F:编排图像复制、移动、删除与数据库及GUI模型提交 | R:code:src/data/ImageTransferService.h,code:src/data/DataOperationWorkflow.cpp | A:deleteSelectedImages,copyToDatasetAsync,moveToDatasetAsync | S:跨线程只传实体快照；原子数据库成功后才发布内存变更
 ImageTransferService.h[AD5T]: F:定义图像流转用例和完成回调边界 | R:code:src/data/ImageTransferService.cpp | A:ImageTransferService | S:复制包括标注和Tag关系，移动仅改数据集归属
-Images.cpp[DD6L]: F:维护图像实体、图像级类别、数据集关系与信息列表 | R:code:src/data/include/data/Images.h | A:ImageInstancesListModel,ImageInfoListModel,normalizedImagePath | S:图像类别保存于extra_data；Windows路径归一化折叠大小写
+Images.cpp[DD6L]: F:维护图像实体、图像级类别、数据集关系、信息列表与后台图像尺寸预取缓存 | R:code:src/data/include/data/Images.h | A:ImageInstancesListModel,ImageInfoListModel,normalizedImagePath | S:图像类别保存于extra_data；增图自动增量预取并去重attempted_size_ids_，删图与重载同步清理尺寸缓存；完成发sizePrefetchFinished
 ImportBatchEmitter.cpp[ID6T]: F:累积导入图像、类别与标注并有界推送批次 | R:code:src/data/include/data/DataIO.h | A:DataIO::ImportBatchEmitter | S:发出批次后清空缓冲，依据取消状态停止后续发送
 ImportDatabaseWriter.cpp[PD8L]: F:在导入会话中去重图像、分配类别并事务写入标注 | R:code:src/data/include/data/ImportDatabaseWriter.h,code:src/data/DatasetIO.cpp | A:onDataBatchReady,onImporterFinished | S:会话成功才提交事务，失败或取消全部回滚；类别排序初值负一确保从零开始
 LabelCLasses.cpp[DD6L]: F:管理类别、颜色、排序、快捷键及异常类别分组 | R:code:src/data/include/data/LabelClasses.h | A:LabelClassesListModel,normalizeLabelClassGroup | S:分组归一为unlabeled、good、anomaly；排序值直接对应显示行
@@ -199,14 +200,14 @@ LabelMeDataIO.cpp[ID6L]: F:解析LabelMe图形并按图像序列化导入导出 
 Labels.cpp[DD6L]: F:维护标注源实体、图像反向关系及当前图像列表表格模型 | R:code:src/data/include/data/Labels.h | A:LabelInstancesListModel,ImageLabelsListModel,ImageLabelsTableModel | S:源模型与视图选择分开；颜色从标注类别取得
 Logger.cpp[CO3T]: F:向数据模块注册默认spdlog日志器 | R:code:src/data/include/data/Logger.h | A:registerLogger | S:-
 MaskDataIO.cpp[ID6L]: F:导入掩膜为标注并导出二值或类别掩膜与映射元数据 | R:code:src/data/ExportPipeline.cpp,code:src/common/MaskPolygonUtils.cpp | A:MaskIO | S:非零灰度作为前景；导出需要生成classes.json
-README.md[SD4T]: F:索引数据工作区、私有用例服务和扩展边界 | R:code:src/data/DataManager.cpp | A:- | S:-
+README.md[SD4T]: F:索引数据工作区、统计计算入口、私有用例服务和扩展边界 | R:code:src/data/DataManager.cpp,code:src/data/include/data/DistributionHeatmapCalculator.h,code:src/data/include/data/CategoryStatisticsModel.h | A:- | S:-
 SafeExportScope.cpp[IR7S]: F:以同父目录暂存、备份和重命名发布导出目录 | R:code:src/data/ExportPipeline.cpp | A:SafeExportScope,publish,discard | S:发布失败尝试恢复旧目标；恢复失败保留备份路径，不销毁原内容
 SelectionSupport.cpp[CU5S]: F:统一可见行选择、范围锚点与按稳定ID恢复选择 | R:code:src/data/include/data/SelectionSupport.h | A:SelectionSupport | S:恢复选择时合并连续行区间并独立恢复当前行
 ShortcutManager.cpp[DU5T]: F:统一校验类别和Tag快捷键并查找目标 | R:code:src/data/include/data/ShortcutManager.h | A:validateLabelShortcut,validateTagShortcut | S:快捷键只能为单个可打印字符，类别与Tag之间也不得重复
 
 ===/<repository>/src/data/include/data/===
-CategoryStatisticsCalculator.h[DD5T]: F:定义类别统计值与图像、实例级筛选谓词 | R:code:src/data/CategoryStatisticsCalculator.cpp | A:CategoryStatisticsResult,calculateCategoryStatistics | S:标注搜索过滤必须携带label_id
-CategoryStatisticsModel.h[DU5T]: F:声明QML类别统计角色及图像实例总数 | R:code:src/data/CategoryStatisticsModel.cpp | A:CategoryStatisticsModel | S:-
+CategoryStatisticsCalculator.h[DD5T]: F:导出类别统计值结构、图像与实例级筛选谓词及统计计算函数 | R:code:src/data/CategoryStatisticsCalculator.cpp | A:CategoryStatisticsResult,calculateCategoryStatistics | S:标注搜索过滤必须携带label_id；导出DATA_API供跨DLL测试与服务调用
+CategoryStatisticsModel.h[DU5S]: F:声明QML类别统计角色、三维分布热力图属性及active与applyFilter控制接口 | R:code:src/data/CategoryStatisticsModel.cpp,code:src/data/include/data/DistributionHeatmapCalculator.h | A:CategoryStatisticsModel | S:导出DATA_API；hasInstanceGeometry在非分类项目中为true
 DataDef.h[DU5T]: F:集中定义画布工具、交互状态与SAM提示枚举 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:LabelCanvasEnums | S:-
 DataFormat.h[CD6S]: F:集中定义数据格式ID及按任务类型的导入导出能力 | R:code:src/core/include/core/CoreDef.h | A:DataFormat | S:异常检测可导入Folder但不导出Folder；分类仅支持Folder
 DataIO.h[ID7M]: F:定义格式I/O工厂、异步信号、批次和安全发布接口 | R:code:src/data/DataIO.cpp,code:src/data/ImportBatchEmitter.cpp | A:DataIO,COCOIO,LabelMeIO,MaskIO,FolderIO,SafeExportScope | S:导入批次上限256，同步交接GUI形成背压；waitForDone不等于回调已投递
@@ -221,16 +222,17 @@ DatasetSelectionStatisticsModel.h[DU5T]: F:公开选择范围的图像和标注�
 DatasetSplitter.h[KD6T]: F:定义可重复图像级分层划分的输入比例和结果 | R:code:src/data/DatasetSplitter.cpp | A:DatasetSplitter,DatasetSplitItem,DatasetSplitRatios | S:同一图像的多个实例不能拆入不同子集；算法不改数据库
 DatasetViewModelFactory.h[DU4T]: F:声明数据集和类别选择模型的统一工厂 | R:code:src/data/DatasetViewModelFactory.cpp | A:DatasetViewModelFactory | S:-
 Datasets.h[DD6M]: F:定义数据集实体、成员ID和QML列表管理接口 | R:code:src/data/Datasets.cpp | A:Dataset,DatasetsListModel | S:-
+DistributionHeatmapCalculator.h[KD6T]: F:定义二维分布热力图网格单元、稀疏数据结构与分布计算接口 | R:code:src/data/DistributionHeatmapCalculator.cpp,code:src/data/include/data/CategoryStatisticsCalculator.h | A:HeatmapCell,DistributionHeatmapData,DistributionHeatmapsResult,calculateDistributionHeatmaps | S:导出DATA_API；仅输出非零cells，空区间由视图层填充底色
 FilterItemsModel.h[DU5S]: F:定义带启用和勾选状态的各维度筛选项模型 | R:code:src/data/FilterItemsModel.cpp | A:FilterItem,FilterItemsModel,CustomFilterItemsModel | S:-
 GlobalFilter.h[DD7M]: F:定义统一筛选条件与图像、标注、区域搜索结果接口 | R:code:src/data/GlobalFilter.cpp | A:GlobalFilter | S:只保存条件而不保存可见行；区域结果就绪允许空结果
 ImageInstanceImageProvider.h[IU4T]: F:声明图像实体到QML缩略图的提供器 | R:code:src/data/ImageInstanceImageProvider.cpp | A:ImageInstanceImageProvider | S:-
 ImageTags.h[DD6M]: F:定义Tag实体、图像标注双向关联和统计列表接口 | R:code:src/data/ImageTags.cpp | A:Tag,ImageTagsListModel | S:批量数据操作期间可阻断Tag变更
-Images.h[DD6L]: F:定义图像实体、加载值、全量源模型和当前图像信息 | R:code:src/data/Images.cpp | A:LoadedImageInstance,ImageInstance,ImageInstancesListModel,ImageInfoListModel | S:FromMemory入口用于已提交数据库结果，避免重复写库
+Images.h[DD6L]: F:定义图像实体、加载值、全量源模型、尺寸预取接口与当前图像信息 | R:code:src/data/Images.cpp | A:LoadedImageInstance,ImageInstance,ImageInstancesListModel,ImageInfoListModel | S:FromMemory入口用于已提交数据库结果，避免重复写库；size_lock_保护image_sizes_与attempted_size_ids_跨线程读写
 ImportDatabaseWriter.h[PD6T]: F:定义流式导入批次写入槽和最终统计通知 | R:code:src/data/ImportDatabaseWriter.cpp | A:ImportDatabaseWriter,Stats | S:通过Pimpl封装连接和事务生命周期
 LabelClasses.h[DD6M]: F:定义标注类别实体、分组、排序及列表管理接口 | R:code:src/data/LabelCLasses.cpp | A:LabelClass,LabelClassesListModel | S:导入添加类别时可禁用自动选择，避免触发编辑
 LabelData.h[KD6S]: F:定义标注几何多态、二进制转换和编辑helper接口 | R:code:src/data/LabelData.cpp | A:LabelData_t,DetLabelData_t,SegLabelData_t,LabelDataHelper_t | S:异常标注继承多边形，保持独立任务类型
 LabelInstanceImageProvider.h[IU4T]: F:声明标注ROI缩略图及padding查询参数契约 | R:code:src/data/LabelInstanceImageProvider.cpp | A:LabelInstanceImageProvider | S:边框绘制属于QML层
-Labels.h[DD6L]: F:定义标注实体、全量源及当前图像列表和表格接口 | R:code:src/data/Labels.cpp | A:LoadedLabelInstance,LabelInstance,LabelInstancesListModel,ImageLabelsListModel | S:几何对象由unique_ptr独占；图像到标注维护反向索引
+Labels.h[DD6L]: F:定义标注实体、全量源及当前图像列表和表格接口 | R:code:src/data/Labels.cpp | A:LoadedLabelInstance,LabelInstance,LabelInstancesListModel,ImageLabelsListModel | S:几何对象由unique_ptr独占；图像到标注维护反向索引；导出DATA_API
 Logger.h[CO3T]: F:声明数据模块日志注册接口 | R:code:src/data/Logger.cpp | A:registerLogger | S:-
 ParallelFor.h[CP6T]: F:以jthread和原子索引执行可取消并行循环 | R:code:src/data/DataIOInternal.cpp | A:parallelFor | S:首个异常使其他worker停止，全部join后向调用者重抛
 SelectionSupport.h[CU5T]: F:定义视图选择、Shift锚点和稳定ID恢复接口 | R:code:src/data/SelectionSupport.cpp | A:SelectionSupport | S:仅封装QItemSelectionModel，不持有业务实体
@@ -242,7 +244,7 @@ LabelPage.qml[AU4T]: F:为标注工作区传入数据与特征管理器并暴露
 ReviewPage.qml[AU5T]: F:组合数据集类别筛选、实例网格与选中信息复核工作区 | R:code:src/data/qml/review/LabelInstancesGridView.qml | A:dataManager,featureManager | S:-
 
 ===/<repository>/src/data/qml/component/===
-CategoryStatisticsDialog.qml[DU4M]: F:展示类别分布表和实例图像维度统计 | R:code:src/data/CategoryStatisticsModel.cpp | A:open,applyFilter | S:-
+CategoryStatisticsDialog.qml[DU5M]: F:以Tab页展示类别分布表及图像宽高、实例外接矩形宽高、实例中心位置三张分布热力图 | R:code:src/data/CategoryStatisticsModel.cpp,code:src/ui/qml/HeatmapChart.qml | A:open,close,applyFilter | S:弹窗visible同步绑定statisticsModel.active；图像分类项目隐藏实例几何Tab；仅尺寸预取中显示加载提示
 CategoryStatisticsHeader.qml[DU3S]: F:提供统计表标题与统计维度切换 | R:code:src/data/qml/component/CategoryStatisticsDialog.qml | A:dimensionChanged | S:-
 DataFormDialog.qml[CU5T]: F:封装数据编辑弹窗的内容槽、校验信息及确认取消按钮 | R:- | A:formContent,accepted,submitEnabled | S:显示错误时去掉error和warning前缀
 DataNameFormDialog.qml[CU5T]: F:复用表单弹窗执行名称输入、校验和提交 | R:code:src/data/qml/component/DataFormDialog.qml | A:openForm,submitted,nameValidator | S:提交前再次校验并裁剪首尾空白
@@ -690,7 +692,7 @@ CMakeLists.txt[FV4T]: F:构建公共界面QML模块并连接QuickUI和基础库 
 ChartPresenter.cpp[IU5S]: F:转换图表数据并统一Chart.js选项字体颜色 | R:code:src/ui/include/ui/ChartPresenter.h | A:prepareData,prepareOptions | S:数据保留QVariant嵌套结构；选项通过JSON复制后应用主题
 Logger.cpp[CO3T]: F:注册界面模块默认日志器 | R:code:src/ui/include/ui/Logger.h | A:registerLogger | S:-
 ProgressManager.cpp[CO6M]: F:维护活跃操作身份、进度、消息与完成重置状态 | R:code:src/ui/include/ui/ProgressManager.h | A:startTask,updateProgress,completeTask,reset | S:带身份更新仅接受当前活跃任务；进度限制零到一百
-README.md[SU5S]: F:索引公共参数编辑器、日志进度、图表和界面信号入口 | R:code:src/ui/ProgressManager.cpp,code:src/ui/qml/ParameterFieldDelegate.qml | A:- | S:公共UI不持有领域状态；跨线程更新须回到UI事件队列
+README.md[SU5S]: F:索引公共参数编辑器、日志进度、图表热力图和界面信号入口 | R:code:src/ui/ProgressManager.cpp,code:src/ui/qml/ParameterFieldDelegate.qml,code:src/ui/qml/HeatmapChart.qml | A:- | S:公共UI不持有领域状态；跨线程更新须回到UI事件队列
 UILogger.cpp[CO5T]: F:维护有界日志队列、等级计数及彩色文本输出 | R:code:src/ui/include/ui/UILogger.h | A:log,clearCount,getColorfulMessage | S:err等级计入错误，其余计入信息；clearCount不清日志队列
 Utils.cpp[CU5M]: F:提供QML路径、标量参数转换、显示精度与类别颜色推荐 | R:code:src/ui/include/ui/Utils.h | A:openInFileExplorer,stringValue,numberValue | S:推荐颜色先排除已有颜色，再用黄金比色相候选扩展
 
@@ -703,6 +705,7 @@ UILogger.h[CO6T]: F:定义QML日志单例及spdlog到Qt对象的sink桥接 | R:c
 Utils.h[CU5T]: F:公开路径颜色、参数值转换与精度推导QML单例 | R:code:src/ui/Utils.cpp | A:Utils,paramDecimals,nextRecommendedColor | S:-
 
 ===/<repository>/src/ui/qml/===
+HeatmapChart.qml[CU6L]: F:基于QML Canvas实现RdYlBu二维热力图控件，支持等比与线性刻度、色阶图例及零重绘悬停提示 | R:code:3rdparty/QuickUI/src/controls/QuiToolTip.qml | A:heatmapData,hasValidData,tickFontSize,reverseY,showPercent,valueFormat | S:hasValidData必须兼容QVariantList序列对象而非仅Array.isArray；刻度与图例采用QuiColor.FontPrimary与QuiFont.Caption(12px)对齐评估图表
 ParameterFieldDelegate.qml[CU7L]: F:根据统一字段角色选择编辑控件并规范提交参数值 | R:code:src/ui/Utils.cpp,code:src/parameter/ParameterSchema.cpp | A:fieldModel,fieldData,commit | S:依赖字段模型统一接口，不绑定settings或model；分组选项打开时刷新并保存实际值
 ParameterFieldsPanel.qml[CU5T]: F:统一字段列表容器、分区标题、边框和编辑开关 | R:code:src/ui/qml/ParameterFieldDelegate.qml | A:fieldModel,framed,editable | S:-
 PolygonOverlay.qml[CU6S]: F:按明确视口与源图尺寸绘制通用多边形覆盖 | R:code:src/model/qml/test/EvaluationInstanceThumbnail.qml | A:polygons,coordinateViewport,sourceWidth,sourceHeight | S:坐标按PreserveAspectFit映射；可见性和绑定稳定后延迟补绘一次
