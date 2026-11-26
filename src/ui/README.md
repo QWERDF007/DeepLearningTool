@@ -15,8 +15,10 @@ src/ui/
 ├── ChartPresenter.cpp       # 通用图表展示适配
 ├── Utils.cpp                # 工具函数实现
 ├── qml/
+    ├── HeatmapChart.qml            # 通用二维分布热力图控件
     ├── ParameterFieldDelegate.qml  # 公共参数字段编辑器
-    └── ParameterFieldsPanel.qml    # 公共参数字段列表
+    ├── ParameterFieldsPanel.qml    # 公共参数字段列表
+    └── PolygonOverlay.qml          # 公共多边形叠加层
 └── include/ui/
     ├── UILogger.h           # 日志服务头文件
     ├── ProgressManager.h    # 进度管理服务头文件

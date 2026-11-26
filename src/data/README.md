@@ -28,7 +28,7 @@
 - 接收 DINO 区域检索产出的目标候选框并批量创建为标注实例。
 - 管理标签类别、颜色、快捷键和排序。
 - 管理图片标签，并维护图片、标签、标注之间的关系。
-- 提供图片选择、标注选择、当前图片信息、类别统计和过滤后的可见列表。
+- 提供图片选择、标注选择、当前图片信息、类别统计、分布热力图统计（见 [`DistributionHeatmapCalculator`](include/data/DistributionHeatmapCalculator.h) 与 [`CategoryStatisticsModel`](include/data/CategoryStatisticsModel.h)）及过滤后的可见列表。
 - 对接图像相似度搜索和标注 ROI 搜索，并将搜索结果纳入全局过滤。
 - 对接智能标注推理，为标注页面提供辅助分割结果。
 - 对接小样本学习预测结果导入，具体训练/推理流程由 `model` 模块的任务编排层控制，导入触发点位于 `feature` 模块。

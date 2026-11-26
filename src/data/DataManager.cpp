@@ -369,7 +369,7 @@ void DataManager::init(const int method)
 
     // Create CategoryStatisticsModel
     category_statistics_model_
-        = new CategoryStatisticsModel(label_source_, label_classes_, image_source_, this, global_filter_);
+        = new CategoryStatisticsModel(label_source_, label_classes_, image_source_, this, global_filter_, method_, this);
 
     // Populate filter items models from datasets and tags
     dataset_filter_items_->populateFromDatasets(datasets_);

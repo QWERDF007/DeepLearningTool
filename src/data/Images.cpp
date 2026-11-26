@@ -121,33 +121,102 @@ ImageInstancesListModel::~ImageInstancesListModel()
 
 void ImageInstancesListModel::startSizePrefetch()
 {
+    enqueueSizePrefetch(true);
+}
+
+void ImageInstancesListModel::ensureSizesPrefetched()
+{
+    enqueueSizePrefetch(false);
+}
+
+void ImageInstancesListModel::enqueueSizePrefetch(const bool include_all)
+{
+    std::vector<std::pair<int64_t, QString>> targets;
+    targets.reserve(full_image_instances_.size());
+    {
+        QReadLocker locker(&size_lock_);
+        for (const auto &entry : full_image_instances_)
+        {
+            if (entry.second == nullptr)
+                continue;
+            if (!include_all && attempted_size_ids_.contains(entry.first))
+                continue;
+            targets.emplace_back(entry.first, entry.second->path());
+        }
+    }
+    if (targets.empty())
+        return;
+
+    {
+        std::lock_guard<std::mutex> queue_locker(prefetch_queue_mutex_);
+        pending_prefetch_targets_ = std::move(targets);
+        has_pending_prefetch_     = true;
+    }
+
     if (prefetch_running_.exchange(true))
         return;
+
     if (prefetch_thread_.joinable())
         prefetch_thread_.join();
     prefetch_cancel_.store(false, std::memory_order_relaxed);
-    std::vector<std::pair<int64_t, QString>> targets;
-    targets.reserve(full_image_instances_.size());
-    for (const auto &entry : full_image_instances_)
-        targets.emplace_back(entry.first, entry.second->path());
-    prefetch_thread_ = std::thread([this, targets = std::move(targets)]() mutable
-                                   { prefetchSizes(std::move(targets)); });
+    prefetch_thread_ = std::thread([this]() { prefetchSizesLoop(); });
 }
 
-void ImageInstancesListModel::prefetchSizes(std::vector<std::pair<int64_t, QString>> targets)
+void ImageInstancesListModel::prefetchSizesLoop()
 {
-    for (const auto &[image_id, path] : targets)
+    bool completed = false;
+    while (!prefetch_cancel_.load(std::memory_order_relaxed))
     {
+        std::vector<std::pair<int64_t, QString>> targets;
+        {
+            std::lock_guard<std::mutex> queue_locker(prefetch_queue_mutex_);
+            if (!has_pending_prefetch_)
+            {
+                prefetch_running_.store(false, std::memory_order_relaxed);
+                completed = true;
+                break;
+            }
+            targets               = std::move(pending_prefetch_targets_);
+            has_pending_prefetch_ = false;
+        }
+
+        for (const auto &[image_id, path] : targets)
+        {
+            if (prefetch_cancel_.load(std::memory_order_relaxed))
+                break;
+            {
+                QReadLocker locker(&size_lock_);
+                if (attempted_size_ids_.contains(image_id))
+                    continue;
+            }
+            QImageReader reader(path);
+            const QSize  size = reader.size();
+            QWriteLocker locker(&size_lock_);
+            attempted_size_ids_.insert(image_id);
+            if (size.isValid() && size.width() > 0 && size.height() > 0)
+                image_sizes_.insert(image_id, size);
+        }
+
         if (prefetch_cancel_.load(std::memory_order_relaxed))
             break;
-        QImageReader reader(path);
-        const QSize  size = reader.size();
-        if (!size.isValid() || size.width() <= 0 || size.height() <= 0)
-            continue;
-        QWriteLocker locker(&size_lock_);
-        image_sizes_.insert(image_id, size);
+
+        std::lock_guard<std::mutex> queue_locker(prefetch_queue_mutex_);
+        if (!has_pending_prefetch_)
+        {
+            prefetch_running_.store(false, std::memory_order_relaxed);
+            completed = true;
+            break;
+        }
     }
-    prefetch_running_.store(false, std::memory_order_relaxed);
+
+    if (!completed)
+        prefetch_running_.store(false, std::memory_order_relaxed);
+
+    if (completed && !prefetch_cancel_.load(std::memory_order_relaxed))
+    {
+        QMetaObject::invokeMethod(
+            this, [this]() { emit sizePrefetchFinished(); }, Qt::QueuedConnection);
+    }
 }
 
 QSize ImageInstancesListModel::imageSize(const int64_t image_id) const
@@ -162,11 +231,10 @@ QSize ImageInstancesListModel::imageSize(const int64_t image_id) const
     if (instance == nullptr)
         return {};
     const QSize size = instance->imageSize();
-    if (size.isValid())
-    {
-        QWriteLocker locker(&size_lock_);
+    QWriteLocker locker(&size_lock_);
+    attempted_size_ids_.insert(image_id);
+    if (size.isValid() && size.width() > 0 && size.height() > 0)
         image_sizes_.insert(image_id, size);
-    }
     return size;
 }
 
@@ -198,6 +266,21 @@ bool ImageInstancesListModel::reloadFromDatabase()
     {
         spdlog::error("重新加载图像失败: {}", err_msg.toUtf8().constData());
         return false;
+    }
+
+    prefetch_cancel_.store(true, std::memory_order_relaxed);
+    if (prefetch_thread_.joinable())
+        prefetch_thread_.join();
+    prefetch_running_.store(false, std::memory_order_relaxed);
+    {
+        std::lock_guard<std::mutex> queue_locker(prefetch_queue_mutex_);
+        pending_prefetch_targets_.clear();
+        has_pending_prefetch_ = false;
+    }
+    {
+        QWriteLocker locker(&size_lock_);
+        image_sizes_.clear();
+        attempted_size_ids_.clear();
     }
 
     beginResetModel();
@@ -274,14 +357,25 @@ bool ImageInstancesListModel::removeRows(const int row, const int count, const Q
     }
 
     beginRemoveRows(parent, row, row + count - 1);
+    std::vector<int64_t> removed_ids;
+    removed_ids.reserve(static_cast<size_t>(count));
     for (int offset = 0; offset < count; ++offset)
     {
         const int64_t image_id = image_ids_[static_cast<size_t>(row + offset)];
+        removed_ids.push_back(image_id);
         const auto found = full_image_instances_.find(image_id);
         if (found != full_image_instances_.end())
         {
             delete found->second;
             full_image_instances_.erase(found);
+        }
+    }
+    {
+        QWriteLocker locker(&size_lock_);
+        for (const int64_t image_id : removed_ids)
+        {
+            image_sizes_.remove(image_id);
+            attempted_size_ids_.erase(image_id);
         }
     }
     image_ids_.erase(image_ids_.begin() + row, image_ids_.begin() + row + count);
@@ -477,12 +571,14 @@ void ImageInstancesListModel::publishPendingImages()
         beginResetModel();
         rebuildImageIds();
         endResetModel();
+        ensureSizesPrefetched();
         return;
     }
 
     beginInsertRows(QModelIndex(), 0, static_cast<int>(pending_ids.size()) - 1);
     image_ids_.insert(image_ids_.begin(), pending_ids.begin(), pending_ids.end());
     endInsertRows();
+    ensureSizesPrefetched();
 }
 
 bool ImageInstancesListModel::updateImagesDataset(const std::vector<int64_t> &image_ids, const int64_t dataset_id)
@@ -649,14 +745,25 @@ void ImageInstancesListModel::removeImagesFromMemory(const std::vector<int64_t> 
         const int first = range->first;
         const int count = range->second;
         beginRemoveRows(QModelIndex(), first, first + count - 1);
+        std::vector<int64_t> removed_ids;
+        removed_ids.reserve(static_cast<size_t>(count));
         for (int row = first; row < first + count; ++row)
         {
             const int64_t image_id = image_ids_[static_cast<size_t>(row)];
+            removed_ids.push_back(image_id);
             const auto found = full_image_instances_.find(image_id);
             if (found != full_image_instances_.end())
             {
                 delete found->second;
                 full_image_instances_.erase(found);
+            }
+        }
+        {
+            QWriteLocker locker(&size_lock_);
+            for (const int64_t image_id : removed_ids)
+            {
+                image_sizes_.remove(image_id);
+                attempted_size_ids_.erase(image_id);
             }
         }
         image_ids_.erase(image_ids_.begin() + first, image_ids_.begin() + first + count);

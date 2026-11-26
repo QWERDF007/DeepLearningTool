@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dltool/data/Export.h"
+
 #include <QAbstractListModel>
 #include <QtQml>
 #include <map>
@@ -112,7 +114,7 @@ private:
     std::set<int64_t> tag_ids_;
 };
 
-class LabelInstancesListModel : public QAbstractListModel
+class DATA_API LabelInstancesListModel : public QAbstractListModel
 {
     Q_OBJECT
     QML_NAMED_ELEMENT(LabelInstancesSourceModel)

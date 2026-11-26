@@ -9,9 +9,11 @@
 #include <QSize>
 #include <QtQml>
 #include <atomic>
-#include <set>
 #include <map>
+#include <mutex>
+#include <set>
 #include <thread>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -186,7 +188,7 @@ private:
     mutable QRectF image_rect_;
 };
 
-class ImageInstancesListModel : public QAbstractListModel
+class DATA_API ImageInstancesListModel : public QAbstractListModel
 {
     Q_OBJECT
     QML_NAMED_ELEMENT(ImageInstancesSourceModel)
@@ -344,6 +346,22 @@ public:
      */
     QHash<int64_t, QSize> cachedImageSizes() const;
 
+    /**
+     * @brief 查询后台图像尺寸预取是否仍在运行。
+     */
+    bool isSizePrefetchRunning() const
+    {
+        return prefetch_running_.load(std::memory_order_relaxed);
+    }
+
+    /**
+     * @brief 对尚未尝试读取尺寸的图像触发一次非阻塞后台预取。
+     */
+    Q_INVOKABLE void ensureSizesPrefetched();
+
+signals:
+    void sizePrefetchFinished();
+
 private:
     void init();
     void rebuildImageIds();
@@ -354,8 +372,8 @@ private:
      * 仅快照 (image_id, path),不触碰实例容器,避免与 GUI 线程的增删并发。
      */
     void startSizePrefetch();
-
-    void prefetchSizes(std::vector<std::pair<int64_t, QString>> targets);
+    void enqueueSizePrefetch(bool include_all);
+    void prefetchSizesLoop();
 
     /**
      * @brief 发布尚未映射到模型行的新增图像。
@@ -413,6 +431,14 @@ private:
     mutable QReadWriteLock size_lock_;
 
     mutable QHash<int64_t, QSize> image_sizes_;
+
+    mutable std::unordered_set<int64_t> attempted_size_ids_;
+
+    std::mutex prefetch_queue_mutex_;
+
+    std::vector<std::pair<int64_t, QString>> pending_prefetch_targets_;
+
+    bool has_pending_prefetch_{false};
 
     std::atomic_bool prefetch_cancel_{false};
 

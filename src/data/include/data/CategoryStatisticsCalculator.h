@@ -1,5 +1,7 @@
 #pragma once
 
+#include "dltool/data/Export.h"
+
 #include <QString>
 
 #include <cstdint>
@@ -50,11 +52,9 @@ using CategoryStatisticsLabelPredicate
  * 该类只负责统计数据，不负责 QAbstractItemModel 或 QML 图表格式。
  * predicate 用于限制统计范围；未提供时统计所有数据。
  */
-CategoryStatisticsResult calculateCategoryStatistics(LabelInstancesListModel *label_instances,
-                                                      LabelClassesListModel *label_classes,
-                                                      ImageInstancesListModel *image_instances,
-                                                      CategoryStatisticsSource source,
-                                                      const CategoryStatisticsPredicate &predicate = {},
-                                                      const CategoryStatisticsLabelPredicate &label_predicate = {});
+DATA_API CategoryStatisticsResult calculateCategoryStatistics(
+    LabelInstancesListModel *label_instances, LabelClassesListModel *label_classes,
+    ImageInstancesListModel *image_instances, CategoryStatisticsSource source,
+    const CategoryStatisticsPredicate &predicate = {}, const CategoryStatisticsLabelPredicate &label_predicate = {});
 
 } // namespace dltool::data
