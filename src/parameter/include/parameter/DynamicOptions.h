@@ -32,7 +32,7 @@ struct PARAMETER_API DynamicOptionsResult
 
 /**
  * @brief 动态选项 provider 抽象接口。
- * @details provider 只负责查询选项，不负责 YAML、QML 或持久化。
+ * @details provider 只负责查询选项，不负责 JSON、QML 或持久化。
  */
 class PARAMETER_API DynamicOptionsProvider
 {

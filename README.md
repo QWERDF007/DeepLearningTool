@@ -18,7 +18,7 @@ DeepLearningTool 是一个基于 Qt 6/QML 和 C++20 的桌面深度学习工具�
 - C++20、Qt 6、Qt Quick/QML
 - CMake 3.18+
 - SQLite、sqlpp11
-- yaml-cpp、spdlog、nlohmann/json
+- spdlog、nlohmann/json
 - CUDA、OpenCV、InferRT/FAISS
 - Qt Test、Qt Quick Test、CTest
 - EasyTrain/Python 外部任务

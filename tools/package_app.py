@@ -1,7 +1,7 @@
 """DeepLearningTool 发布包生成脚本。
 
 该脚本只打包 release 运行时：从 CMake build 目录收集可执行文件、项目 DLL、
-YAML 中声明的第三方运行库、系统运行库和 Qt 运行时，输出到 install 目录。
+JSON 中声明的第三方运行库、系统运行库和 Qt 运行时，输出到 install 目录。
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--build-dir", "-BuildDir", default="build")
     parser.add_argument("--install-dir", "-InstallDir", default=None)
     parser.add_argument("--config", "-Config", choices=["release"], default="release")
-    parser.add_argument("--dependencies", default="tools/dependencies.yaml")
+    parser.add_argument("--dependencies", default="tools/dependencies.json")
     parser.add_argument("--windeployqt", "-WinDeployQt", default="")
     parser.add_argument("--qt-root", "-QtRoot", default="")
     parser.add_argument("--skip-windeployqt", "-SkipWinDeployQt", "--skip-qt", action="store_true")
@@ -257,22 +257,13 @@ def copy_project_runtime(build_dir: Path, install_dir: Path, include_pdb: bool, 
             copy_file(so_file, lib_dir / so_file.name)
 
 
-def copy_settings_config(install_dir: Path) -> None:
-    source = REPO_ROOT / "config" / "settings"
-    if not source.is_dir():
-        raise RuntimeError(f"settings config directory was not found: {source}")
-    target = install_dir / "config" / "settings"
-    shutil.copytree(source, target, dirs_exist_ok=True)
-    print(f"copy {source} -> {target}")
+def runtime_config_files() -> list[Path]:
+    return sorted(path.relative_to(REPO_ROOT) for path in (REPO_ROOT / "config").rglob("*.json"))
 
 
-def copy_model_configs(install_dir: Path) -> None:
-    source = REPO_ROOT / "config" / "models"
-    if not source.is_dir():
-        raise RuntimeError(f"model config directory was not found: {source}")
-    target = install_dir / "config" / "models"
-    shutil.copytree(source, target, dirs_exist_ok=True)
-    print(f"copy {source} -> {target}")
+def copy_runtime_config(install_dir: Path) -> None:
+    for path in runtime_config_files():
+        copy_file(REPO_ROOT / path, install_dir / path)
 
 
 def copy_easytrain_python_runtime(install_dir: Path) -> None:
@@ -322,16 +313,16 @@ def copy_documentation(build_dir: Path, install_dir: Path) -> None:
     print(f"copy {source} -> {target}")
 
 
-def copy_yaml_dependencies(
+def copy_manifest_dependencies(
     build_dir: Path,
     install_dir: Path,
     dependency_file: Path,
     config: str,
     allow_missing: bool = False,
 ) -> list[str]:
-    """按 YAML 清单复制第三方运行库。"""
+    """按 JSON 清单复制第三方运行库。"""
 
-    # 第三方运行库统一由 dependencies.yaml 声明，release 打包会跳过 config: debug 的条目。
+    # 第三方运行库统一由 dependencies.json 声明，release 打包会跳过 config: debug 的条目。
     platform = platform_key()
     target_dir = install_dir if platform == "windows" else install_dir / "lib"
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -468,22 +459,18 @@ def copy_windows_sdk_dependencies(install_dir: Path, architecture: str) -> None:
             copy_file(candidate, install_dir / name)
 
 
-def qt_roots(build_dir: Path) -> list[Path]:
+def qt_roots(build_dir: Path, dep_file: Path) -> list[Path]:
     """按优先级收集 Qt 安装根目录候选项。"""
 
     roots: list[Path] = []
-    # 优先使用 dependencies.yaml 清单和 CMake cache 中的 Qt6，最后才回退到环境变量和 PATH。
+    # 优先使用 dependencies.json 清单和 CMake cache 中的 Qt6，最后才回退到环境变量和 PATH。
     # 这样可以避免 PATH 中旧 Qt 的 windeployqt 被误用。
-    dep_file = REPO_ROOT / "tools" / "dependencies.yaml"
     if dep_file.is_file():
-        try:
-            for dep in load_dependencies(dep_file):
-                if dep.get("name") in ("qt", "qt6"):
-                    default_val = dependency_default_value(dep, platform_key())
-                    if default_val:
-                        roots.append(Path(default_val))
-        except Exception:
-            pass
+        for dep in load_dependencies(dep_file):
+            if dep.get("name") in ("qt", "qt6"):
+                default_val = dependency_default_value(dep, platform_key())
+                if default_val:
+                    roots.append(Path(default_val))
     config_root = read_cmake_set_expanded(REPO_ROOT / "cmake" / "ConfigQT.cmake", "Qt6_ROOT")
     if config_root:
         roots.append(Path(config_root))
@@ -510,13 +497,13 @@ def qt_roots(build_dir: Path) -> list[Path]:
     return unique
 
 
-def find_windeployqt(build_dir: Path, explicit: str) -> Path | None:
+def find_windeployqt(build_dir: Path, explicit: str, dep_file: Path) -> Path | None:
     """定位 Windows Qt 部署工具 windeployqt.exe。"""
 
     if explicit:
         path = resolve_project_path(explicit)
         return path if path.is_file() else None
-    for root in qt_roots(build_dir):
+    for root in qt_roots(build_dir, dep_file):
         candidate = root / "bin" / "windeployqt.exe"
         if candidate.is_file():
             return candidate
@@ -526,13 +513,13 @@ def find_windeployqt(build_dir: Path, explicit: str) -> Path | None:
     return None
 
 
-def invoke_windeployqt(build_dir: Path, install_dir: Path, exe: Path, explicit: str, skip: bool) -> None:
+def invoke_windeployqt(build_dir: Path, install_dir: Path, exe: Path, explicit: str, skip: bool, dep_file: Path) -> None:
     """运行 windeployqt 部署 Windows Qt 运行时。"""
 
     if skip:
         print("skip windeployqt")
         return
-    tool = find_windeployqt(build_dir, explicit)
+    tool = find_windeployqt(build_dir, explicit, dep_file)
     if tool is None:
         raise RuntimeError("cannot find windeployqt; pass --windeployqt <path>")
     qml_dir = build_dir / PROJECT_NAME
@@ -602,13 +589,13 @@ def first_existing_dir(candidates: list[Path]) -> Path | None:
     return None
 
 
-def copy_unix_qt_runtime(build_dir: Path, install_dir: Path, qt_root_arg: str) -> None:
+def copy_unix_qt_runtime(build_dir: Path, install_dir: Path, qt_root_arg: str, dep_file: Path) -> None:
     """复制 Linux/macOS 发布包所需的 Qt QML、插件和翻译目录。"""
 
     if qt_root_arg:
         qt_root = resolve_project_path(qt_root_arg)
     else:
-        qt_root = next((root for root in qt_roots(build_dir) if root.is_dir()), None)
+        qt_root = next((root for root in qt_roots(build_dir, dep_file) if root.is_dir()), None)
     if qt_root is None:
         warn("Qt root was not found; pass --qt-root if the package cannot start")
         return
@@ -825,11 +812,8 @@ def verify_package(
 
     executable_name = f"{PROJECT_NAME}.exe" if os.name == "nt" else PROJECT_NAME
     required_files = [install_dir / executable_name, install_dir / MARKER_FILE]
-    required_directories = [
-        install_dir / "config" / "settings",
-        install_dir / "config" / "models",
-        install_dir / "python",
-    ]
+    required_files.extend(install_dir / path for path in runtime_config_files())
+    required_directories = [install_dir / "python"]
 
     module_root = build_dir / PROJECT_NAME
     project_dlls = immediate_project_dlls(module_root)
@@ -899,8 +883,7 @@ def main() -> int:
     packaged_exe = install_dir / source_exe.name
     copy_file(source_exe, packaged_exe)
     copy_project_runtime(build_dir, install_dir, args.include_pdb, args.include_qml_module_dir, "release")
-    copy_settings_config(install_dir)
-    copy_model_configs(install_dir)
+    copy_runtime_config(install_dir)
     copy_easytrain_python_runtime(install_dir)
     if args.skip_docs:
         print("skip documentation")
@@ -910,11 +893,11 @@ def main() -> int:
 
     manifest_missing = False
     missing_deps: list[str] = []
-    # 外部运行库先按 YAML 复制，再由平台相关逻辑补 Qt、MSVC 或 ELF 依赖。
+    # 外部运行库先按 JSON 复制，再由平台相关逻辑补 Qt、MSVC 或 ELF 依赖。
     if args.skip_dependencies:
         print("skip dependencies")
     elif dependency_file.is_file():
-        missing_deps = copy_yaml_dependencies(build_dir, install_dir, dependency_file, args.config, args.allow_missing_dependencies)
+        missing_deps = copy_manifest_dependencies(build_dir, install_dir, dependency_file, args.config, args.allow_missing_dependencies)
     else:
         message = f"dependency manifest was not found: {dependency_file}"
         manifest_missing = True
@@ -948,7 +931,7 @@ def main() -> int:
         else:
             copy_msvc_runtime(install_dir, arch)
             copy_windows_sdk_dependencies(install_dir, arch)
-        invoke_windeployqt(build_dir, install_dir, packaged_exe, args.windeployqt, args.skip_windeployqt)
+        invoke_windeployqt(build_dir, install_dir, packaged_exe, args.windeployqt, args.skip_windeployqt, dependency_file)
         cleanup_release_debug_artifacts(install_dir)
         # 门禁校验前先保留 incomplete 标记，校验抛出异常时绝不遗留 state=complete
         write_windows_marker(
@@ -981,7 +964,7 @@ def main() -> int:
             print(f"double-click to run: {packaged_exe}")
     else:
         if not args.skip_windeployqt:
-            copy_unix_qt_runtime(build_dir, install_dir, args.qt_root)
+            copy_unix_qt_runtime(build_dir, install_dir, args.qt_root, dependency_file)
         copy_elf_dependencies(install_dir, not args.skip_system_libs)
         patch_rpath_if_possible(install_dir)
         write_unix_launcher(install_dir)

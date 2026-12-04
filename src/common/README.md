@@ -7,6 +7,7 @@
 ## 架构设计
 
 - `include/common/` 暴露公共 C++ API，其他模块通过头文件目标依赖使用。
+- [JsonUtils.h](include/common/JsonUtils.h) 提供 JSON 对象读取和原子文件写入，构建工具与运行时共用。
 - `Logger` 封装 spdlog 的默认 sink 和 logger 创建，应用入口在此基础上追加 UI 日志 sink。
 - `CrashHandler` 是跨平台崩溃处理入口，内部按平台转发到 `WindowsCCrashHandler` 或 `LinuxCCrashHandler`。
 - `Singleton<T>`、`SINGLETON`、`QT_QML_SINGLETON` 提供 C++ 单例和 QML 单例的统一实现方式。

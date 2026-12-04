@@ -260,7 +260,7 @@ int Utils::paramDecimals(const QString &value_type, const QVariant &value_range,
         const double step = range.at(2).toDouble(&ok);
         if (ok && std::isfinite(step) && step > 0.0)
         {
-            // The YAML step defines both the display precision and the maximum
+            // The JSON step defines both the display precision and the maximum
             // number of fractional digits accepted by the numeric editor.
             return decimalCount(range.at(2));
         }

@@ -1,6 +1,7 @@
 #include "feature/RegionSearchController.h"
 #include "SearchControllerUtils.h"
 
+#include "common/Utils.h"
 #include "core/CoreDef.h"
 #include "data/DataManager.h"
 #include "data/GlobalFilter.h"
@@ -10,11 +11,9 @@
 #include "ui/SignalHelper.h"
 
 #include <inferrt/features/DinoRegionSearch.hpp>
-#include <yaml-cpp/yaml.h>
+#include "RegionIndexScope.h"
 #include <spdlog/spdlog.h>
 
-#include <QCoreApplication>
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
@@ -26,8 +25,7 @@
 #include <chrono>
 #include <cmath>
 #include <filesystem>
-#include <fstream>
-#include <sstream>
+#include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -149,81 +147,6 @@ QVariantMap createLabelDataMap(int method, const QRectF &rect)
     return map;
 }
 
-bool readIndexScope(const fs::path &scope_file, std::set<int64_t> &dataset_ids,
-                    std::vector<std::string> &failed_paths)
-{
-    dataset_ids.clear();
-    failed_paths.clear();
-    if (!fs::exists(scope_file))
-    {
-        return false;
-    }
-
-    try
-    {
-        std::ifstream fin(scope_file, std::ios::binary);
-        if (!fin.is_open())
-        {
-            return false;
-        }
-        YAML::Node node = YAML::Load(fin);
-        if (node["dataset_ids"] && node["dataset_ids"].IsSequence())
-        {
-            for (const auto &item : node["dataset_ids"])
-            {
-                dataset_ids.insert(item.as<int64_t>());
-            }
-        }
-        if (node["failed_paths"] && node["failed_paths"].IsSequence())
-        {
-            for (const auto &item : node["failed_paths"])
-            {
-                failed_paths.push_back(item.as<std::string>());
-            }
-        }
-        return true;
-    }
-    catch (const std::exception &e)
-    {
-        spdlog::warn("读取 index_scope.yaml 失败: {}", e.what());
-        return false;
-    }
-}
-
-void writeIndexScope(const fs::path &scope_file, const std::set<int64_t> &dataset_ids,
-                     const std::vector<std::string> &failed_paths)
-{
-    try
-    {
-        YAML::Emitter out;
-        out << YAML::BeginMap;
-        out << YAML::Key << "dataset_ids" << YAML::Value << YAML::BeginSeq;
-        for (const int64_t id : dataset_ids)
-        {
-            out << id;
-        }
-        out << YAML::EndSeq;
-
-        out << YAML::Key << "failed_paths" << YAML::Value << YAML::BeginSeq;
-        for (const auto &p : failed_paths)
-        {
-            out << p;
-        }
-        out << YAML::EndSeq;
-        out << YAML::EndMap;
-
-        std::ofstream fout(scope_file, std::ios::binary);
-        if (fout.is_open())
-        {
-            fout << out.c_str() << std::endl;
-        }
-    }
-    catch (const std::exception &e)
-    {
-        spdlog::error("写入 index_scope.yaml 失败: {}", e.what());
-    }
-}
-
 } // namespace
 
 // ============================================================================
@@ -314,8 +237,6 @@ TaskOutcome runRegionJob(RegionJob job, const std::function<void(double, const Q
             auto report = irt::features::DinoRegionSearch::build(
                 job.build_items, job.config, job.index_root, build_cb, control);
 
-            writeIndexScope(job.scope_file, job.build_dataset_ids, report.failed_files);
-
             if (is_stopped())
             {
                 outcome.kind = TaskOutcome::Kind::Cancelled;
@@ -334,6 +255,7 @@ TaskOutcome runRegionJob(RegionJob job, const std::function<void(double, const Q
                                      : QString("建库失败: %1").arg(detail);
                 return outcome;
             }
+            RegionIndexScope{job.build_dataset_ids, report.failed_files}.save(fromFsPath(job.scope_file));
         }
 
         throttle_progress(job.build_required ? 0.60 : 0.0, QString("正在检索相似区域..."));
@@ -494,7 +416,6 @@ struct RegionSearchController::Impl
     QuerySnapshot query{};
     RegionJob     active_job{};
 
-    int profile_final_k{50};
     bool needs_build{true};
     int  indexed_image_count{0};
     QString build_reason{};
@@ -522,7 +443,7 @@ struct RegionSearchController::Impl
     fs::path scopeFile() const
     {
         const auto idx = indexDir();
-        return idx.empty() ? fs::path{} : idx / "index_scope.yaml";
+        return idx.empty() ? fs::path{} : idx / "index_scope.json";
     }
 
     irt::features::DinoRegionSearchConfig loadConfig() const
@@ -551,77 +472,14 @@ struct RegionSearchController::Impl
                                 .toString();
         }
 
-        if (profile_path.isEmpty() || !QFileInfo::exists(profile_path))
-        {
-            // 默认搜索候选路径（优先已支持的 dinov2_vits14_reg4）
-            const QStringList candidates = {
-                QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("config/profiles/dinov2_vits14_reg4.yaml")),
-                QStringLiteral("config/profiles/dinov2_vits14_reg4.yaml"),
-                QStringLiteral("F:/Projects/DeepLearningTool/config/profiles/dinov2_vits14_reg4.yaml"),
-                QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("config/profiles/dinov3_vits16.yaml")),
-                QStringLiteral("config/profiles/dinov3_vits16.yaml"),
-                QStringLiteral("F:/Projects/DeepLearningTool/config/profiles/dinov3_vits16.yaml"),
-            };
-            for (const auto &cand : candidates)
-            {
-                if (QFileInfo::exists(cand))
-                {
-                    profile_path = cand;
-                    break;
-                }
-            }
-        }
-
-        std::string yaml_text;
-        if (!profile_path.isEmpty() && QFileInfo::exists(profile_path))
-        {
-            QFile f(profile_path);
-            if (f.open(QIODevice::ReadOnly | QIODevice::Text))
-            {
-                yaml_text = QString::fromUtf8(f.readAll()).toStdString();
-            }
-        }
-
-        irt::features::DinoRegionSearchConfig config;
-        if (!yaml_text.empty())
-        {
-            config = irt::features::dinoConfigFromYaml(yaml_text);
-        }
-
-        // 解析权重文件路径
-        QString effective_weights = weights_path;
-        if (effective_weights.isEmpty() || !QFileInfo::exists(effective_weights))
-        {
-            const QString profile_weights = fromFsPath(config.model.weights_file);
-            const QString profile_dir = QFileInfo(profile_path).dir().path();
-            const QString app_dir = QCoreApplication::applicationDirPath();
-
-            const QStringList candidates = {
-                weights_path,
-                profile_weights,
-                QDir(profile_dir).filePath(profile_weights),
-                QDir(app_dir).filePath(profile_weights),
-                QDir(app_dir).filePath(QStringLiteral("models/dinov2_vits14_reg4.wts")),
-                QDir(app_dir).filePath(QStringLiteral("models/dinov2_vits14.wts")),
-                QDir(app_dir).filePath(QStringLiteral("models/dinov2_vits14.engine")),
-                QStringLiteral("F:/models/dinov2/dinov2_vits14_reg4_pretrain/dinov2_vits14_reg4.wts"),
-                QStringLiteral("F:/Projects/InferRT/samples/model/classification/dinov2_vits14.wts"),
-                QStringLiteral("F:/Projects/InferRT/samples/model/classification/dinov2_vits14.engine"),
-            };
-            for (const auto &cand : candidates)
-            {
-                if (!cand.isEmpty() && QFileInfo::exists(cand))
-                {
-                    effective_weights = cand;
-                    break;
-                }
-            }
-        }
-
-        if (!effective_weights.isEmpty() && QFileInfo::exists(effective_weights))
-        {
-            config.model.weights_file = toFsPath(effective_weights);
-        }
+        const auto profile_file = common::runtimePath(profile_path.isEmpty()
+            ? QStringLiteral("config/profiles/dinov2_vits14_reg4.json") : profile_path);
+        QFile preset(profile_file);
+        if (!preset.open(QIODevice::ReadOnly))
+            throw std::runtime_error(preset.errorString().toStdString());
+        auto config = irt::features::dinoConfigFromJson(preset.readAll().toStdString());
+        config.model.weights_file = toFsPath(common::runtimePath(weights_path.isEmpty()
+            ? fromFsPath(config.model.weights_file) : weights_path));
 
         if (!model_runtime.isEmpty())
         {
@@ -721,9 +579,6 @@ RegionSearchController::RegionSearchController(dltool::data::DataManager *data_m
 {
     impl_->data_manager = data_manager;
 
-    const auto config = impl_->loadConfig();
-    impl_->profile_final_k = config.coarse_scan.final_k > 0 ? config.coarse_scan.final_k : 50;
-
     if (auto *gs = dltool::settings::GlobalSettings::getInstance())
     {
         connect(gs, &dltool::settings::GlobalSettings::fieldValueChanged, this,
@@ -739,8 +594,6 @@ RegionSearchController::RegionSearchController(dltool::data::DataManager *data_m
                         else if (field_name == QStringLiteral("profile_path"))
                         {
                             applyProfileToSettings(value.toString());
-                            const auto cfg = impl_->loadConfig();
-                            impl_->profile_final_k = cfg.coarse_scan.final_k > 0 ? static_cast<int>(cfg.coarse_scan.final_k) : 50;
                             emit profileChanged();
                         }
                         else if (field_name == QStringLiteral("top_k")
@@ -748,8 +601,6 @@ RegionSearchController::RegionSearchController(dltool::data::DataManager *data_m
                                  || field_name == QStringLiteral("model_runtime")
                                  || field_name == QStringLiteral("model_name"))
                         {
-                            const auto cfg = impl_->loadConfig();
-                            impl_->profile_final_k = cfg.coarse_scan.final_k > 0 ? static_cast<int>(cfg.coarse_scan.final_k) : 50;
                             emit profileChanged();
                         }
                     }
@@ -906,7 +757,8 @@ bool RegionSearchController::canRepresentResultRect() const
 
 int RegionSearchController::profileFinalK() const
 {
-    return impl_->profile_final_k;
+    const auto *settings = dltool::settings::GlobalSettings::getInstance();
+    return settings ? settings->valueForField(dltool::settings::generated::field::RegionSearch::TopK, 50).toInt() : 50;
 }
 
 bool RegionSearchController::needsBuild() const
@@ -1048,131 +900,48 @@ bool RegionSearchController::checkNeedsBuild(const QList<int64_t> &dataset_ids)
 {
     const auto idx_root   = impl_->indexDir();
     const auto scope_path = impl_->scopeFile();
-    const auto idx_yaml   = idx_root / "index.yaml";
-
-    if (!fs::exists(idx_yaml))
-    {
-        impl_->build_reason         = QStringLiteral("索引元数据 index.yaml 不存在 (尚未建库或上次构建被中断)");
-        impl_->needs_build          = true;
-        impl_->indexed_image_count  = 0;
-        spdlog::info("区域检索检查索引: {}", impl_->build_reason.toUtf8().constData());
+    const auto requireBuild = [&](const QString &reason) {
+        impl_->build_reason = reason;
+        impl_->needs_build = true;
+        impl_->indexed_image_count = 0;
+        spdlog::info("区域检索检查索引: {}", reason.toStdString());
         emit scopeChanged();
         return true;
-    }
-
-    if (!fs::exists(scope_path))
-    {
-        impl_->build_reason         = QStringLiteral("索引范围文件 index_scope.yaml 不存在");
-        impl_->needs_build          = true;
-        impl_->indexed_image_count  = 0;
-        spdlog::info("区域检索检查索引: {}", impl_->build_reason.toUtf8().constData());
-        emit scopeChanged();
-        return true;
-    }
+    };
 
     try
     {
+        if (idx_root.empty()) return requireBuild(QStringLiteral("项目目录未设置"));
+        const auto summary = irt::features::DinoRegionSearch::readIndexSummary(idx_root);
+        if (!summary.exists) return requireBuild(QStringLiteral("尚未建立索引：index.json 不存在"));
+        if (!summary.valid) return requireBuild(QStringLiteral("无法读取索引元数据 index.json"));
         const auto config = impl_->loadConfig();
         if (irt::features::DinoRegionSearch::needsRebuild(idx_root, config))
         {
-            QStringList diffs;
-            try
-            {
-                std::ifstream fin(idx_yaml, std::ios::binary);
-                if (fin.is_open())
-                {
-                    YAML::Node node = YAML::Load(fin);
-                    if (node["manifest"])
-                    {
-                        const auto m = node["manifest"];
-                        auto check_field = [&](const char *name, const std::string &actual, const std::string &expected) {
-                            if (actual != expected)
-                            {
-                                diffs.append(QString("%1 (索引: '%2', 当前设置: '%3')")
-                                                 .arg(QString::fromUtf8(name))
-                                                 .arg(QString::fromUtf8(actual.c_str()))
-                                                 .arg(QString::fromUtf8(expected.c_str())));
-                            }
-                        };
-                        if (m["model_name"])
-                            check_field("model_name", m["model_name"].as<std::string>(), config.model.model_name);
-                        if (m["weights_id"])
-                            check_field("weights_id", m["weights_id"].as<std::string>(), config.model.weights_id);
-                        if (m["encoder_edge"])
-                            check_field("encoder_edge", m["encoder_edge"].as<std::string>(), std::to_string(config.model.encoder_edge));
-                        if (m["view_overlap"])
-                            check_field("view_overlap", m["view_overlap"].as<std::string>(), QString::number(config.gallery_views.view_overlap, 'f', 2).toStdString());
-                        if (m["quantize_int8"])
-                            check_field("quantize_int8", m["quantize_int8"].as<std::string>(), config.descriptors.quantize_int8 ? "true" : "false");
-                    }
-                }
-            }
-            catch (...)
-            {
-            }
-
-            if (!diffs.isEmpty())
-            {
-                impl_->build_reason = QString("索引契约参数不一致 [%1]").arg(diffs.join(QStringLiteral("; ")));
-            }
-            else
-            {
-                impl_->build_reason = QStringLiteral("索引契约校验不通过或特征文件不匹配");
-            }
-
-            impl_->needs_build         = true;
-            impl_->indexed_image_count = 0;
-            spdlog::info("区域检索检查索引: {}，需要重新建立特征索引", impl_->build_reason.toUtf8().constData());
-            emit scopeChanged();
-            return true;
+            QStringList changed;
+            if (summary.model_name != config.model.model_name) changed << QStringLiteral("model_name");
+            if (summary.weights_id != config.model.weights_id) changed << QStringLiteral("weights_id");
+            if (config.model.encoder_edge > 0 && summary.encoder_edge != config.model.encoder_edge) changed << QStringLiteral("encoder_edge");
+            if (summary.view_overlap != config.gallery_views.view_overlap) changed << QStringLiteral("view_overlap");
+            if (summary.quantize_int8 != config.descriptors.quantize_int8) changed << QStringLiteral("quantize_int8");
+            return requireBuild(changed.isEmpty() ? QStringLiteral("建库参数已改变")
+                : QStringLiteral("建库参数已改变：%1").arg(changed.join(QStringLiteral(", "))));
         }
+        impl_->indexed_image_count = static_cast<int>(summary.total_images);
     }
     catch (const std::exception &e)
     {
-        impl_->build_reason        = QString("检查索引一致性异常: %1").arg(e.what());
-        spdlog::warn("{}", impl_->build_reason.toUtf8().constData());
-        impl_->needs_build         = true;
-        impl_->indexed_image_count = 0;
-        emit scopeChanged();
-        return true;
+        return requireBuild(QStringLiteral("读取索引失败：%1").arg(QString::fromUtf8(e.what())));
     }
 
-    std::set<int64_t>        indexed_datasets;
-    std::vector<std::string> failed_paths;
-    if (!readIndexScope(scope_path, indexed_datasets, failed_paths))
-    {
-        impl_->build_reason        = QStringLiteral("读取 index_scope.yaml 失败");
-        spdlog::info("区域检索检查索引: {}，需要重新建立特征索引", impl_->build_reason.toUtf8().constData());
-        impl_->needs_build         = true;
-        impl_->indexed_image_count = 0;
-        emit scopeChanged();
-        return true;
-    }
-
-    try
-    {
-        std::ifstream fin(idx_yaml, std::ios::binary);
-        if (fin.is_open())
-        {
-            YAML::Node node = YAML::Load(fin);
-            if (node["total_images"])
-            {
-                impl_->indexed_image_count = node["total_images"].as<int>();
-            }
-            else if (node["images"] && node["images"].IsSequence())
-            {
-                impl_->indexed_image_count = static_cast<int>(node["images"].size());
-            }
-        }
-    }
-    catch (...)
-    {
-    }
+    const auto scope = RegionIndexScope::read(fromFsPath(scope_path));
+    if (!scope)
+        return requireBuild(QStringLiteral("无法读取数据集范围 index_scope.json"));
 
     QStringList missing_ds;
     for (const int64_t ds_id : dataset_ids)
     {
-        if (indexed_datasets.count(ds_id) == 0)
+        if (scope->dataset_ids.count(ds_id) == 0)
         {
             missing_ds.append(QString::number(ds_id));
         }
@@ -1181,7 +950,7 @@ bool RegionSearchController::checkNeedsBuild(const QList<int64_t> &dataset_ids)
     if (!missing_ds.isEmpty())
     {
         QStringList existing_ds;
-        for (const int64_t id : indexed_datasets)
+        for (const int64_t id : scope->dataset_ids)
         {
             existing_ds.append(QString::number(id));
         }
@@ -1269,12 +1038,8 @@ bool RegionSearchController::start(const QVariantMap &options)
     std::set<int64_t> build_ds = target_ds;
     if (need_build)
     {
-        std::set<int64_t> existing_ds;
-        std::vector<std::string> failed;
-        if (readIndexScope(impl_->scopeFile(), existing_ds, failed))
-        {
-            build_ds.insert(existing_ds.begin(), existing_ds.end());
-        }
+        if (const auto scope = RegionIndexScope::read(fromFsPath(impl_->scopeFile())))
+            build_ds.insert(scope->dataset_ids.begin(), scope->dataset_ids.end());
     }
 
     std::vector<GalleryImage> gallery;
@@ -1464,11 +1229,10 @@ bool RegionSearchController::search(const QVariantList &ids, const QVariantList 
     const int acc_key = static_cast<int>(dltool::settings::generated::AccessorKey::RegionSearch);
     auto *gs = dltool::settings::GlobalSettings::getInstance();
 
-    int top_k = 50;
+    const int top_k = profileFinalK();
     bool include_self = true;
     if (gs != nullptr)
     {
-        top_k = gs->valueForField(acc_key, static_cast<int>(generated_field::RegionSearch::Key::TopK), 50).toInt();
         include_self = gs->valueForField(acc_key, static_cast<int>(generated_field::RegionSearch::Key::IncludeSameImage), true).toBool();
     }
 
@@ -1505,32 +1269,17 @@ bool RegionSearchController::applyProfileToSettings(const QString &profile_path)
         return false;
     }
 
-    QString effective_path = profile_path;
-    if (!QFileInfo::exists(effective_path))
-    {
-        const QString app_dir = QCoreApplication::applicationDirPath();
-        const QString cand = QDir(app_dir).filePath(profile_path);
-        if (QFileInfo::exists(cand))
-        {
-            effective_path = cand;
-        }
-        else
-        {
-            return false;
-        }
-    }
-
-    QFile f(effective_path);
+    QFile f(common::runtimePath(profile_path));
     if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
     {
         return false;
     }
 
-    const std::string yaml_text = QString::fromUtf8(f.readAll()).toStdString();
+    const auto json_text = f.readAll().toStdString();
     irt::features::DinoRegionSearchConfig cfg;
     try
     {
-        cfg = irt::features::dinoConfigFromYaml(yaml_text);
+        cfg = irt::features::dinoConfigFromJson(json_text);
     }
     catch (const std::exception &e)
     {

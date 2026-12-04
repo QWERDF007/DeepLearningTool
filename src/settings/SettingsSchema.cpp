@@ -1,7 +1,7 @@
 #include "settings/SettingsSchema.h"
 
 #include "common/Utils.h"
-#include "common/YamlUtils.h"
+#include "SettingsConfig.h"
 #include "database/DataBase.h"
 #include "parameter/DynamicOptions.h"
 #include "parameter/ParameterSchema.h"
@@ -17,30 +17,6 @@ namespace dltool::settings {
 
 namespace {
 
-using dltool::common::yaml::loadFile;
-using dltool::common::yaml::nodeString;
-
-QString camelToSnake(const QString &value)
-{
-    QString result;
-    result.reserve(value.size() + 8);
-    for (int i = 0; i < value.size(); ++i)
-    {
-        const QChar ch = value.at(i);
-        if (ch.isUpper() && i > 0 && result.back() != QLatin1Char('_'))
-            result.append(QLatin1Char('_'));
-        result.append(ch.toLower());
-    }
-    return result;
-}
-
-QString defaultTableName(QString group_key)
-{
-    if (group_key.endsWith(QStringLiteral("Settings")))
-        group_key.chop(8);
-    return camelToSnake(group_key) + QStringLiteral("_settings");
-}
-
 QString joinedAccessorPath(const QString &parent_accessor, const QString &accessor)
 {
     if (parent_accessor.isEmpty())
@@ -50,27 +26,15 @@ QString joinedAccessorPath(const QString &parent_accessor, const QString &access
     return parent_accessor + QLatin1Char('.') + accessor;
 }
 
-SettingsField parseField(const YAML::Node &node, const QString &section, const int ordinal_index)
+SettingsField parseField(const QJsonObject &node, const QString &section, const int ordinal_index)
 {
     SettingsField field;
     static_cast<dltool::parameter::ParameterSpec &>(field) = dltool::parameter::parseParameterSpec(node);
-    field.property_name = nodeString(node["property_name"], field.name_en);
+    field.property_name = node.value("property_name").toString();
     field.section       = section;
-    field.visible       = node["visible"] ? node["visible"].as<bool>() : true;
-    field.ordinal_index = node["ordinal_index"] ? node["ordinal_index"].as<int>() : ordinal_index;
+    field.visible       = node.value("visible").toBool(true);
+    field.ordinal_index = node.value("ordinal_index").toInt(ordinal_index);
     return field;
-}
-
-QStringList settingsConfigDirs()
-{
-    return {
-        dltool::common::runtimePath(QStringLiteral("config/settings")),
-    };
-}
-
-QVector<QFileInfo> settingsConfigFiles()
-{
-    return dltool::common::yaml::configFiles(settingsConfigDirs());
 }
 
 } // namespace
@@ -542,95 +506,19 @@ QVariantList SettingsCatalog::optionsForField(const int accessor_key, const int 
 
 bool SettingsCatalog::loadFromConfig(QString &err_msg)
 {
-    const QVector<QFileInfo> files = settingsConfigFiles();
-    if (files.isEmpty())
-    {
-        err_msg = QString("设置配置目录未找到");
-        return false;
-    }
-
     beginResetModel();
     groups_.clear();
     try
     {
-        for (const QFileInfo &file : files)
+        for (const auto &source : readSettingsGroups(QDir(common::runtimePath("config/settings"))))
         {
-            spdlog::info("加载设置配置: {}", file.absoluteFilePath().toUtf8().constData());
-            const YAML::Node root = loadFile(file);
-            if (!root.IsMap())
-                continue;
-
-            for (auto it = root.begin(); it != root.end(); ++it)
-            {
-                const QString    group_key = nodeString(it->first);
-                const YAML::Node group     = it->second;
-                if (!group || !group.IsMap())
-                {
-                    const QString message
-                        = QStringLiteral("%1: group %2 must be a map").arg(file.absoluteFilePath(), group_key);
-                    throw std::runtime_error(message.toStdString());
-                }
-
-                const YAML::Node sections_node = group["sections"];
-                if (!sections_node || !sections_node.IsMap())
-                {
-                    const QString message
-                        = QStringLiteral("%1: group %2 missing sections map").arg(file.absoluteFilePath(), group_key);
-                    throw std::runtime_error(message.toStdString());
-                }
-
-                const QString     table_name      = nodeString(group["table"], defaultTableName(group_key));
-                const QString     label           = nodeString(group["label"], group_key);
-                const QString     accessor        = nodeString(group["accessor"]);
-                const QString     parent_accessor = nodeString(group["parent_accessor"]);
-                const QString     category        = nodeString(group["category"]);
-                const int         group_ordinal
-                    = group["ordinal_index"] ? group["ordinal_index"].as<int>() : static_cast<int>(groups_.size());
-
-                std::vector<SettingsField> fields;
-                int                        ordinal = 0;
-                for (auto section_it = sections_node.begin(); section_it != sections_node.end(); ++section_it)
-                {
-                    if (!section_it->first.IsScalar())
-                    {
-                        const QString message = QStringLiteral("%1: group %2 section key must be a scalar")
-                                                    .arg(file.absoluteFilePath(), group_key);
-                        throw std::runtime_error(message.toStdString());
-                    }
-
-                    const QString    section_name = nodeString(section_it->first);
-                    const YAML::Node section_node = section_it->second;
-                    if (!section_node || !section_node.IsSequence())
-                    {
-                        const QString message = QStringLiteral("%1: group %2 section %3 must be a field sequence")
-                                                    .arg(file.absoluteFilePath(), group_key, section_name);
-                        throw std::runtime_error(message.toStdString());
-                    }
-
-                    for (const YAML::Node &field_node : section_node)
-                    {
-                        if (!field_node || !field_node.IsMap())
-                        {
-                            const QString message = QStringLiteral("%1: group %2 section %3 contains a non-map field")
-                                                        .arg(file.absoluteFilePath(), group_key, section_name);
-                            throw std::runtime_error(message.toStdString());
-                        }
-
-                        SettingsField field = parseField(field_node, section_name, ordinal++);
-                        if (!field.name_en.isEmpty())
-                        {
-                            if (!field_node["property_name"])
-                            {
-                                spdlog::warn("Settings field missing property_name: group={}, field={}",
-                                             group_key.toUtf8().constData(), field.name_en.toUtf8().constData());
-                            }
-                            fields.push_back(std::move(field));
-                        }
-                    }
-                }
-                addGroup(group_key, table_name, label, accessor, parent_accessor, category, group_ordinal,
-                         std::move(fields));
-            }
+            const auto &group = source.object;
+            std::vector<SettingsField> fields;
+            for (const auto &field : source.fields)
+                fields.push_back(parseField(field.object, field.section, static_cast<int>(fields.size())));
+            addGroup(source.key, group.value("table").toString(), group.value("label").toString(source.key),
+                     group.value("accessor").toString(), group.value("parent_accessor").toString(),
+                     group.value("category").toString(), group.value("ordinal_index").toInt(), std::move(fields));
         }
 
         std::sort(groups_.begin(), groups_.end(),

@@ -19,6 +19,24 @@ class SettingsSaveBehaviorTest final : public QObject
     Q_OBJECT
 
 private slots:
+    void loadsOrderedSections()
+    {
+        SettingsCatalog catalog;
+        QString error;
+        QVERIFY2(catalog.loadFromConfig(error), qPrintable(error));
+        QCOMPARE(catalog.count(), 10);
+        auto *region = catalog.groupForAccessor("advanced.regionSearch");
+        QVERIFY(region);
+        QStringList sections;
+        for (int row = 0; row < region->count(); ++row)
+        {
+            const QString section = region->fieldMap(row).value("section").toString();
+            if (sections.isEmpty() || sections.last() != section)
+                sections.append(section);
+        }
+        QCOMPARE(sections, QStringLiteral("基础 预设 模型 图库 特征 运行时 检索 粗排 精排 权重 判定").split(' '));
+    }
+
     void initTestCase();
     void cleanupTestCase();
 

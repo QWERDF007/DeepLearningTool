@@ -66,18 +66,18 @@ Feature 控制器的项目关闭顺序、线程等待和迟到回调规则见 [`
 
 1. **输入与上下文**：QML 弹出 `RegionSearchDialog.qml`，绑定查询标注（`query_label_id`、原图路径及包围框），并可选择搜索的目标数据集范围。
 2. **参数配置与 Profile 模板**：
-   - 参数以 `config/profiles/`（如 `dinov2_vits14_reg4.yaml`）为 Preset 底稿，并与全局设置项（`config/settings/RegionSearchSettings.yaml` 划分为基础、预设、模型、图库、特征、运行时、检索、粗排、精排、权重、判定 11 个独立概念节）合并覆盖；
+   - 参数以 `config/profiles/`（如 `dinov2_vits14_reg4.json`）为 Preset 底稿，并与全局设置项（`config/settings/RegionSearchSettings.json` 划分为基础、预设、模型、图库、特征、运行时、检索、粗排、精排、权重、判定 11 个独立概念节）合并覆盖；
    - 切换 `profile_path` 时，调用 `applyProfileToSettings()` 解析 Profile 并即时写回 `GlobalSettings`，驱动 QML 界面刷新。
 3. **图库特征索引状态检查（`checkNeedsBuild`）**：
-   - 检查项目根目录下 `region_search/index.yaml` 与 `index_scope.yaml`；
-   - 比对 `index.yaml` 中 `manifest` 的关键契约参数（`model_name`、`weights_id`、`encoder_edge`、`view_overlap`、`quantize_int8`）；
-   - 检查请求的目标数据集 ID 是否全部包含于 `index_scope.yaml` 的 `indexed_datasets`；
+   - 检查项目根目录下 `region_search/index.json` 与 `index_scope.json`；
+   - 比对 `index.json` 中 `manifest` 的关键契约参数（`model_name`、`weights_id`、`encoder_edge`、`view_overlap`、`quantize_int8`）；
+   - 检查请求的目标数据集 ID 是否全部包含于 `index_scope.json` 的 `dataset_ids`；
    - 若任一条件不满足，设置 `needsBuild = true` 并记录详细的 `buildReason` 诊断（如参数差异、缺失文件、未覆盖的数据集 ID 等）。
 4. **执行检索（`start`）**：
    - **建库阶段（若 `needsBuild` 为真）**：
      - 收集目标图库图像，调用 `irt::features::DinoRegionSearch::buildIndex()`；
      - 阶段进度：`Encode` (0%~70%) -> `Quantize` (70%~85%) -> `Cluster` (85%~95%) -> `Save` (95%~100%)；
-     - 建库完成后生成 `index.yaml` 与 `index_scope.yaml`。
+     - 建库完成后生成 `index.json` 与 `index_scope.json`。
    - **检索阶段**：
      - 调用 `irt::features::DinoRegionSearch::search()`；
      - 管线阶段进度：`Fusion` (70%~75%) -> `FineMatch` (75%~85%) -> `FineExtract` (85%~95%) -> `Output` (95%~100%)；

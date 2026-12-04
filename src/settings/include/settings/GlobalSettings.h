@@ -138,7 +138,7 @@ public:
      * @brief 读取指定生成字段的值域范围。
      * @param accessor_key 生成 SettingsAccessor 对应的整数键。
      * @param field_key 对应访问器的生成字段枚举整数值。
-     * @return YAML value_range 列表；字段不存在时返回空列表。
+     * @return JSON value_range 列表；字段不存在时返回空列表。
      */
     Q_INVOKABLE QVariantList valueRangeForField(int accessor_key, int field_key) const;
 

@@ -8,7 +8,7 @@ Windows 环境默认使用：
 python --version
 ```
 
-脚本依赖 `PyYAML` 读取 `tools/dependencies.yaml`。
+脚本依赖 Python 标准库 `json` 读取 `tools/dependencies.json`。
 
 ## `package_app.py`
 
@@ -16,13 +16,14 @@ python --version
 
 它会执行这些步骤：
 
+- 递归复制 [config](../config/) 下的 JSON，包括区域检索的两份 [DINO 预设](../config/profiles/)。
 - 复制 `dltool.exe` 或 `dltool` 可执行文件。
 - 从 `build/dltool/<module>/` 复制项目 DLL 或 so，避免使用 `build/bin` 中可能存在的旧链接。
 - Windows 下只从 `build/bin` 额外复制 allowlist 中的本地 DLL，目前是 `quickui.dll`。
-- 按 `tools/dependencies.yaml` 复制第三方运行库，默认只处理 release 条目，跳过 `config: debug`。
+- 按 `tools/dependencies.json` 复制第三方运行库，默认只处理 release 条目，跳过 `config: debug`。
 - Release 包会过滤与 release 成对出现的 `*d.dll` 和 `*_debug.dll` 变体。
 - Windows 下复制 MSVC runtime、Windows SDK 的 `dxcompiler.dll` 和 `dxil.dll`，并运行 `windeployqt` 部署 Qt 运行时。
-- Windows 下优先使用 `cmake/ConfigQT.cmake` 或 `CMakeCache.txt` 中的 Qt6 路径，最后才回退到 PATH，避免误用旧 Qt。
+- Windows 下优先使用所选依赖清单中的 Qt 安装目录，再检查 `CMakeCache.txt` 中的 Qt6 路径，最后才回退到 PATH，避免误用旧 Qt。
 - Windows release 包会删除 `qmltooling/qmldbg_*.dll` 调试插件。
 - Linux/macOS 下复制 Qt QML/plugins/translations，扫描 ELF 依赖，并在可用时用 `patchelf` 设置 rpath。
 - 写入 `.dltool_package` marker，供下次安全清理输出目录使用。
@@ -62,11 +63,11 @@ python tools\package_app.py --install-dir build\package_check --skip-windeployqt
 |------|------|
 | `--build-dir` / `-BuildDir` | CMake 构建目录，默认 `build`。 |
 | `--install-dir` / `-InstallDir` | 发布包输出目录，默认 `install/DeepLearningTool-<version>`。 |
-| `--dependencies` | 依赖清单路径，默认 `tools/dependencies.yaml`。 |
+| `--dependencies` | 依赖清单路径，默认 `tools/dependencies.json`。 |
 | `--windeployqt` / `-WinDeployQt` | 显式指定 `windeployqt.exe`。 |
 | `--qt-root` / `-QtRoot` | Linux/macOS 下显式指定 Qt 安装根目录。 |
 | `--skip-windeployqt` / `--skip-qt` | 跳过 Qt 部署。 |
-| `--skip-dependencies` | 跳过 `dependencies.yaml` 中声明的第三方依赖。 |
+| `--skip-dependencies` | 跳过 `dependencies.json` 中声明的第三方依赖。 |
 | `--allow-missing-dependencies` | 允许依赖清单缺项并生成不完整包；仅用于诊断。 |
 | `--skip-system-libs` | 跳过 MSVC/SDK 或 ELF 系统依赖收集。 |
 | `--include-pdb` | 复制 PDB 调试符号。 |
@@ -88,7 +89,7 @@ python tools\package_app.py --install-dir build\package_check --skip-windeployqt
 - Windows 下将 `build/dltool` 链接到 `build/bin/dltool`；Linux/macOS 跳过这一步，
   因为 `build/bin/dltool` 是可执行文件，不能与模块目录链接共用同一路径。
 - 将 `build/dltool/<module>/dltool_*.dll` 链接到 `build/bin`。
-- 按 `tools/dependencies.yaml` 把第三方运行库链接到配置的 `destinations`。
+- 按 `tools/dependencies.json` 把第三方运行库链接到配置的 `destinations`。
 - 默认使用 release 配置，跳过 `config: debug` 的依赖和成对 debug DLL。
 - Windows 下优先创建符号链接，失败后对文件回退为 hardlink、对目录回退为 junction。
 
@@ -128,22 +129,11 @@ python tools\package_app.py --install-dir build\package_check --skip-windeployqt
 
 已经编译过时添加 `--skip-build`。项目级层级、项目根目录、项目名、数据集名、Python 环境和清理/复用语义见 [测试指南](../docs/TESTING.md)。
 
-## `dependencies.yaml`
+## `dependencies.json`
 
-`dependencies.yaml` 是 `package_app.py` 和 `link_dependencies.py` 共用的运行时依赖清单。
+`dependencies.json` 是 `package_app.py` 和 `link_dependencies.py` 共用的运行时依赖清单。
 
-基本格式：
-
-```yaml
-dependencies:
-  - name: sqlite
-    cmake: cmake/ConfigSQLite.cmake
-    root: SQLITE_ROOT
-    destinations:
-      - build/bin
-    windows:
-      - sqlite3.dll
-```
+完整清单见 [dependencies.json](dependencies.json)。
 
 字段说明：
 
@@ -163,7 +153,7 @@ dependencies:
 
 1. 命令行 `-D` 显式传参（最高优先级，`origin: user`）。
 2. 环境变量（如 `CUDA_PATH`、`OpenCV_DIR` 等，`origin: environment`）。
-3. `tools/dependencies.yaml` 中的 `default:` 字段（单一真相源，`origin: project-default`）。
+3. `tools/dependencies.json` 中的 `default:` 字段（单一真相源，`origin: project-default`）。
 4. 历史构建遗留缓存（`CMakeCache.txt`，`origin: legacy-cache`）。
 5. 静态 CMake 配置文件备选。
 

@@ -10,10 +10,6 @@
 	path = 3rdparty/QuickUI
 	url = https://github.com/QWERDF007/QuickUI.git
 	branch = main
-[submodule "3rdparty/yaml-cpp"]
-	path = 3rdparty/yaml-cpp
-	url = https://github.com/jbeder/yaml-cpp.git
-	branch = master
 [submodule "3rdparty/EasyTrain"]
 	path = 3rdparty/EasyTrain
 	url = https://github.com/QWERDF007/EasyTrain.git

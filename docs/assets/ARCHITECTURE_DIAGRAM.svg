@@ -87,7 +87,7 @@
   <text x="872" y="672" class="small">参数 schema · 动态选项</text>
   <rect x="1045" y="615" width="245" height="80" class="box" fill="#fffbeb"/>
   <text x="1167" y="645" class="module">dltool_settings</text>
-  <text x="1167" y="672" class="small">YAML 设置 · 全局值</text>
+  <text x="1167" y="672" class="small">JSON 设置 · 全局值</text>
   <rect x="1325" y="615" width="170" height="80" class="box" fill="#fffbeb"/>
   <text x="1410" y="645" class="module">dltool_ui</text>
   <text x="1410" y="672" class="small">主题 · 控件 · 图表</text>

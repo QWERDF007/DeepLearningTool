@@ -1,4 +1,5 @@
-#include "model/YamlModel.h"
+#include <spdlog/spdlog.h>
+#include "model/JsonModel.h"
 
 #include "model/ModelParamsSchema.h"
 
@@ -10,10 +11,10 @@ namespace dltool::model {
 
 namespace {
 
-class YamlTrainParams final : public ITrainParams
+class JsonTrainParams final : public ITrainParams
 {
 public:
-    YamlTrainParams(QString model_architecture, std::vector<ParamGroupDefinition> groups)
+    JsonTrainParams(QString model_architecture, std::vector<ParamGroupDefinition> groups)
         : model_architecture_(std::move(model_architecture))
         , group_defs_(std::move(groups))
     {
@@ -30,7 +31,7 @@ public:
 
     std::unique_ptr<ITrainParams> cloneTrainParams() const override
     {
-        auto cloned = std::make_unique<YamlTrainParams>(model_architecture_, group_defs_);
+        auto cloned = std::make_unique<JsonTrainParams>(model_architecture_, group_defs_);
         cloned->copyValuesFrom(*this);
         return cloned;
     }
@@ -40,10 +41,10 @@ private:
     std::vector<ParamGroupDefinition> group_defs_;
 };
 
-class YamlTestParams final : public ITestParams
+class JsonTestParams final : public ITestParams
 {
 public:
-    YamlTestParams(QString model_architecture, std::vector<ParamGroupDefinition> groups)
+    JsonTestParams(QString model_architecture, std::vector<ParamGroupDefinition> groups)
         : model_architecture_(std::move(model_architecture))
         , group_defs_(std::move(groups))
     {
@@ -60,7 +61,7 @@ public:
 
     std::unique_ptr<ITestParams> cloneTestParams() const override
     {
-        auto cloned = std::make_unique<YamlTestParams>(model_architecture_, group_defs_);
+        auto cloned = std::make_unique<JsonTestParams>(model_architecture_, group_defs_);
         cloned->copyValuesFrom(*this);
         return cloned;
     }
@@ -70,21 +71,21 @@ private:
     std::vector<ParamGroupDefinition> group_defs_;
 };
 
-class YamlModelConfig final : public IModelConfig
+class JsonModelConfig final : public IModelConfig
 {
 public:
-    YamlModelConfig(const int method, QString framework_name, QString model_architecture, ModelParamsSchema schema)
+    JsonModelConfig(const int method, QString framework_name, QString model_architecture, ModelParamsSchema schema)
         : framework_name_(std::move(framework_name))
         , model_architecture_(std::move(model_architecture))
         , method_(method)
     {
-        train_params_ = std::make_unique<YamlTrainParams>(model_architecture_, std::move(schema.train_groups));
-        test_params_  = std::make_unique<YamlTestParams>(model_architecture_, std::move(schema.test_groups));
+        train_params_ = std::make_unique<JsonTrainParams>(model_architecture_, std::move(schema.train_groups));
+        test_params_  = std::make_unique<JsonTestParams>(model_architecture_, std::move(schema.test_groups));
         train_params_->setParent(this);
         test_params_->setParent(this);
     }
 
-    YamlModelConfig(const YamlModelConfig &other)
+    JsonModelConfig(const JsonModelConfig &other)
         : framework_name_(other.framework_name_)
         , model_architecture_(other.model_architecture_)
         , method_(other.method_)
@@ -143,7 +144,7 @@ public:
 
     std::unique_ptr<IModelConfig> clone() const override
     {
-        return std::make_unique<YamlModelConfig>(*this);
+        return std::make_unique<JsonModelConfig>(*this);
     }
 
 private:
@@ -154,11 +155,11 @@ private:
     std::unique_ptr<ITestParams>  test_params_;
 };
 
-class YamlModel final : public IModel
+class JsonModel final : public IModel
 {
 public:
-    YamlModel(const int method, QString framework_name, QString model_architecture, ModelParamsSchema schema)
-        : IModel(std::make_unique<YamlModelConfig>(method, std::move(framework_name), std::move(model_architecture),
+    JsonModel(const int method, QString framework_name, QString model_architecture, ModelParamsSchema schema)
+        : IModel(std::make_unique<JsonModelConfig>(method, std::move(framework_name), std::move(model_architecture),
                                                    std::move(schema)))
     {
     }
@@ -189,11 +190,11 @@ public:
 
     std::unique_ptr<IModel> clone() const override
     {
-        return std::unique_ptr<IModel>(new YamlModel(config_ ? config_->clone() : nullptr));
+        return std::unique_ptr<IModel>(new JsonModel(config_ ? config_->clone() : nullptr));
     }
 
 private:
-    explicit YamlModel(std::unique_ptr<IModelConfig> config)
+    explicit JsonModel(std::unique_ptr<IModelConfig> config)
         : IModel(std::move(config))
     {
     }
@@ -201,7 +202,7 @@ private:
 
 } // namespace
 
-std::unique_ptr<IModel> createYamlModel(const int method, const QString &framework_name,
+std::unique_ptr<IModel> createJsonModel(const int method, const QString &framework_name,
                                         const QString &model_architecture)
 {
     const QString trimmed_framework_name     = framework_name.trimmed();
@@ -209,8 +210,16 @@ std::unique_ptr<IModel> createYamlModel(const int method, const QString &framewo
     if (trimmed_framework_name.isEmpty() || trimmed_model_architecture.isEmpty())
         return nullptr;
 
-    ModelParamsSchema schema = loadModelParamsSchema(trimmed_framework_name, trimmed_model_architecture);
-    return std::make_unique<YamlModel>(method, trimmed_framework_name, trimmed_model_architecture, std::move(schema));
+    try
+    {
+        ModelParamsSchema schema = loadModelParamsSchema(trimmed_framework_name, trimmed_model_architecture);
+        return std::make_unique<JsonModel>(method, trimmed_framework_name, trimmed_model_architecture, std::move(schema));
+    }
+    catch (const std::exception &error)
+    {
+        spdlog::error("{}", error.what());
+        return nullptr;
+    }
 }
 
 } // namespace dltool::model

@@ -58,9 +58,9 @@ QString withProgressTimestamp(const QString &message)
  * @param stage 构建阶段
  * @return 是单步阶段返回 true
  */
-bool isOneStepStage(irt::features::ImageSearchBuildStage stage)
+bool isOneStepStage(irt::search::ImageSearchBuildStage stage)
 {
-    using Stage = irt::features::ImageSearchBuildStage;
+    using Stage = irt::search::ImageSearchBuildStage;
     switch (stage)
     {
     case Stage::LoadingModel:
@@ -72,25 +72,19 @@ bool isOneStepStage(irt::features::ImageSearchBuildStage stage)
     }
 }
 
-/**
- * @brief 将基础设置应用到搜索配置（模板实现）
- * @param config 目标搜索配置
- * @param settings 基础设置
- */
-template<typename Config>
-void applyBaseConfig(Config &config, const ImageSearchBaseSettings &settings)
+void applyFaissOptions(irt::search::FaissIndexOptions &options, const ImageSearchBaseSettings &settings)
 {
-    auto parsed_faiss_backend = static_cast<irt::features::ImageSearchFaissBackend>(settings.faiss_backend);
-    auto parsed_index_storage = static_cast<irt::features::ImageSearchIndexStorage>(settings.index_storage);
-    if (parsed_faiss_backend == irt::features::ImageSearchFaissBackend::GPU)
-        parsed_index_storage = irt::features::ImageSearchIndexStorage::RAM;
+    options.faiss_backend = static_cast<irt::search::FaissBackend>(settings.faiss_backend);
+    options.index_storage = options.faiss_backend == irt::search::FaissBackend::GPU
+        ? irt::search::IndexStorage::RAM : static_cast<irt::search::IndexStorage>(settings.index_storage);
+}
 
+void applyFeatureConfig(irt::features::FeatureExtractionConfig &config, const ImageSearchBaseSettings &settings)
+{
     config.model_name         = settings.model_name.toStdString();
     config.feature_name       = settings.feature_name.toStdString();
-    config.preprocess_backend = static_cast<irt::features::ImageSearchPreprocessBackend>(settings.preprocess_backend);
-    config.norm               = static_cast<irt::features::ImageSearchFeatureNorm>(settings.norm);
-    config.faiss_backend      = parsed_faiss_backend;
-    config.index_storage      = parsed_index_storage;
+    config.preprocess_backend = static_cast<irt::features::PreprocessBackend>(settings.preprocess_backend);
+    config.norm               = static_cast<irt::features::FeatureNorm>(settings.norm);
     config.model_batch_size = static_cast<size_t>(settings.model_batch_size);
     if (!settings.model_runtime.trimmed().isEmpty())
         config.model_runtime = irt::model::ModelRuntime::parse(settings.model_runtime.toStdString());
@@ -361,9 +355,10 @@ RoiClusterSettings readRoiClusterSettings(const dltool::settings::GlobalSettings
  * @param config 目标配置
  * @param settings 基础设置
  */
-void applyImageSearchBaseConfig(irt::features::ImageSearchConfig &config, const ImageSearchBaseSettings &settings)
+void applyImageSearchBaseConfig(irt::search::ImageSearchConfig &config, const ImageSearchBaseSettings &settings)
 {
-    applyBaseConfig(config, settings);
+    applyFeatureConfig(config, settings);
+    applyFaissOptions(config, settings);
 }
 
 /**
@@ -371,14 +366,15 @@ void applyImageSearchBaseConfig(irt::features::ImageSearchConfig &config, const 
  * @param config 目标配置
  * @param settings 基础设置
  */
-void applyImageSearchBaseConfig(irt::features::RoiSearchConfig &config, const ImageSearchBaseSettings &settings)
+void applyImageSearchBaseConfig(irt::search::RoiSearchConfig &config, const ImageSearchBaseSettings &settings)
 {
-    applyBaseConfig(config, settings);
+    applyFeatureConfig(config, settings);
+    applyFaissOptions(config, settings);
 }
 
 void applyImageClusterConfig(irt::features::ImageClusterConfig &config, const ImageClusterSettings &settings)
 {
-    applyBaseConfig(config, settings.base);
+    applyFeatureConfig(config, settings.base);
     config.use_pca                           = settings.use_pca;
     config.pca_dim                           = settings.pca_dim;
     config.hdbscan.min_cluster_size          = settings.min_cluster_size;
@@ -396,7 +392,7 @@ void applyImageClusterConfig(irt::features::ImageClusterConfig &config, const Im
 
 void applyRoiClusterConfig(irt::features::RoiClusterConfig &config, const RoiClusterSettings &settings)
 {
-    applyBaseConfig(config, settings.base);
+    applyFeatureConfig(config, settings.base);
     config.mode        = parseRoiFeatureMode(settings.mode);
     config.crop_margin = settings.crop_margin;
     config.patch_size  = std::max(1, settings.patch_size);
@@ -496,10 +492,10 @@ QString formatElapsed(qint64 elapsed_ms)
  * @param total 总数量（输出）
  * @return 解析成功返回 true
  */
-bool resolveProgressCount(const irt::features::ImageSearchBuildProgress &progress, size_t gallery_count,
+bool resolveProgressCount(const irt::search::ImageSearchBuildProgress &progress, size_t gallery_count,
                           size_t &processed, size_t &total)
 {
-    using Stage = irt::features::ImageSearchBuildStage;
+    using Stage = irt::search::ImageSearchBuildStage;
 
     if (progress.stage == Stage::Unknown)
         return false;
@@ -527,7 +523,7 @@ bool resolveProgressCount(const irt::features::ImageSearchBuildProgress &progres
  * @param gallery_count 搜索库项数量
  * @return 进度百分比（0-100），无法计算时返回 -1
  */
-int progressPercent(const irt::features::ImageSearchBuildProgress &progress, size_t gallery_count)
+int progressPercent(const irt::search::ImageSearchBuildProgress &progress, size_t gallery_count)
 {
     size_t processed = 0;
     size_t total     = 0;
@@ -542,14 +538,14 @@ int progressPercent(const irt::features::ImageSearchBuildProgress &progress, siz
  * @param gallery_count 搜索库项数量
  * @return 格式化的进度消息
  */
-QString formatBuildProgressMessage(const irt::features::ImageSearchBuildProgress &progress, size_t gallery_count)
+QString formatBuildProgressMessage(const irt::search::ImageSearchBuildProgress &progress, size_t gallery_count)
 {
-    using Stage = irt::features::ImageSearchBuildStage;
+    using Stage = irt::search::ImageSearchBuildStage;
 
     if (progress.stage == Stage::Unknown)
         return {};
 
-    const QString stage_name = QString::fromUtf8(irt::features::imageSearchBuildStageName(progress.stage));
+    const QString stage_name = QString::fromUtf8(irt::search::imageSearchBuildStageName(progress.stage));
 
     size_t processed = 0;
     size_t total     = 0;
@@ -752,7 +748,7 @@ void addProgressMessage(int level, const QString &message, const QString &task_i
  * @param box ROI 搜索框（输出）
  * @return 解析成功返回 true
  */
-bool roiFromLabelData(const QVariantMap &data, irt::features::RoiSearchBox &box)
+bool roiFromLabelData(const QVariantMap &data, irt::search::RoiSearchBox &box)
 {
     bool         ok_x = false, ok_y = false, ok_w = false, ok_h = false;
     const double x = data.value(QStringLiteral("x")).toDouble(&ok_x);
@@ -854,7 +850,7 @@ bool roiItemFromLabelData(int64_t roi_id, const std::filesystem::path &image_pat
         }
     }
 
-    irt::features::RoiSearchBox box;
+    irt::search::RoiSearchBox box;
     if (roiFromLabelData(data, box))
     {
         item.roi = box;

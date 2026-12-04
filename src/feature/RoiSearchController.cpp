@@ -5,7 +5,7 @@
 #include "settings/GlobalSettings.h"
 #include "settings/SettingsValue.h"
 
-#include <inferrt/features/RoiSearch.hpp>
+#include <inferrt/search/RoiSearch.hpp>
 #include <spdlog/spdlog.h>
 
 #include <QFileInfo>
@@ -166,7 +166,7 @@ void RoiSearchController::collectGallery(SearchRequest &request, const SearchSco
         if (!QFileInfo::exists(path))
             continue;
 
-        irt::features::RoiSearchItem item;
+        irt::search::RoiSearchItem item;
         if (!roiItemFromLabelData(label_id, toFsPath(QFileInfo(path).absoluteFilePath()),
                                   data_provider_->labelData(label_id), item))
             continue;
@@ -187,7 +187,7 @@ void RoiSearchController::collectQuery(SearchRequest &request, const std::vector
         if (!QFileInfo::exists(path))
             continue;
 
-        irt::features::RoiSearchItem item;
+        irt::search::RoiSearchItem item;
         if (!roiItemFromLabelData(label_id, toFsPath(QFileInfo(path).absoluteFilePath()),
                                   data_provider_->labelData(label_id), item))
             continue;
@@ -208,7 +208,7 @@ void RoiSearchController::executeRoiSearch(const SearchRequest &request, SearchR
 
     try
     {
-        irt::features::RoiSearch search(request.roi_config);
+        irt::search::RoiSearch search(request.roi_config);
         const auto               weights_path = toFsPath(request.weights_file);
         const auto               index_path   = toFsPath(request.index_file);
 
@@ -241,7 +241,7 @@ void RoiSearchController::executeRoiSearch(const SearchRequest &request, SearchR
         std::map<int64_t, float> result_scores;
         for (const auto &query_item : request.query_rois)
         {
-            std::vector<irt::features::RoiSearchResult> search_results;
+            std::vector<irt::search::RoiSearchResult> search_results;
             if (gallery_id_set.find(query_item.roi_id) != gallery_id_set.end())
             {
                 search_results = search.searchByRoiId(query_item.roi_id, request.top_k);

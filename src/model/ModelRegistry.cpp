@@ -263,7 +263,10 @@ std::vector<std::unique_ptr<IModel>> registeredModels(const int method)
     for (const RegisteredModel &model : registry)
     {
         if ((method < 0 || model.method == method) && model.factory)
-            models.emplace_back(model.factory());
+        {
+            if (auto instance = model.factory())
+                models.emplace_back(std::move(instance));
+        }
     }
     return models;
 }

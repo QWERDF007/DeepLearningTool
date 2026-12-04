@@ -64,7 +64,6 @@ add_subdirectory(src)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/config"
     DESTINATION "${CMAKE_INSTALL_BINDIR}"
     FILES_MATCHING
-        PATTERN "*.yaml"
         PATTERN "*.json"
 )
 

@@ -167,9 +167,9 @@ MODEL_API std::vector<std::unique_ptr<IModel>> registeredModels(int method);
         ModelMethod, QStringLiteral(#FrameworkName), ModelClass::staticTypeName(), \
         []() -> std::unique_ptr<dltool::model::IModel> { return std::make_unique<ModelClass>(); })
 
-/// 注册 YAML 配置模型的便利宏，使用 createYamlModel 工厂函数
-#define DLT_REGISTER_YAML_MODEL(ModelMethod, RegistrationName, FrameworkName, ModelArchitecture) \
+/// 注册 JSON 配置模型的便利宏，使用 createJsonModel 工厂函数
+#define DLT_REGISTER_JSON_MODEL(ModelMethod, RegistrationName, FrameworkName, ModelArchitecture) \
     const bool RegistrationName##Registered = dltool::model::registerModel(                      \
         ModelMethod, QStringLiteral(FrameworkName), QStringLiteral(ModelArchitecture),           \
         []() -> std::unique_ptr<dltool::model::IModel>                                           \
-        { return createYamlModel(ModelMethod, QStringLiteral(FrameworkName), QStringLiteral(ModelArchitecture)); })
+        { return createJsonModel(ModelMethod, QStringLiteral(FrameworkName), QStringLiteral(ModelArchitecture)); })

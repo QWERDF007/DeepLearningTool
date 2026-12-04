@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import glob
+import json
 import locale
 import os
 import re
@@ -12,7 +13,6 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable
 
-import yaml
 
 PROJECT_NAME = "dltool"
 PROJECT_DLL_PREFIX = f"{PROJECT_NAME}_"
@@ -34,7 +34,7 @@ def warn(message: str) -> None:
 
 
 def platform_key() -> str:
-    """返回 dependencies.yaml 使用的平台键名。"""
+    """返回 dependencies.json 使用的平台键名。"""
 
     if os.name == "nt":
         return "windows"
@@ -58,7 +58,7 @@ def resolve_project_path(path: str | Path, repo_root: Path = REPO_ROOT) -> Path:
 
 
 def normalize_list(value: Any) -> list[str]:
-    """把 YAML 中的标量或列表统一转换为字符串列表。"""
+    """把 JSON 中的标量或列表统一转换为字符串列表。"""
 
     if value is None:
         return []
@@ -67,24 +67,8 @@ def normalize_list(value: Any) -> list[str]:
     return [str(value)]
 
 
-def load_yaml_file(path: Path) -> dict[str, Any]:
-    """读取 YAML 文件并校验顶层对象是字典。"""
-
-    data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError(f"invalid YAML root in {path}")
-    return data
-
-
 def load_dependencies(path: Path) -> list[dict[str, Any]]:
-    """读取 dependencies.yaml 中的依赖条目列表。"""
-
-    # dependencies.yaml 的顶层固定为 dependencies: [...]，每个元素描述一个运行库来源。
-    data = load_yaml_file(path)
-    deps = data.get("dependencies", [])
-    if not isinstance(deps, list):
-        raise ValueError(f"dependencies must be a list in {path}")
-    return [dep for dep in deps if isinstance(dep, dict)]
+    return json.loads(path.read_text(encoding="utf-8"))["dependencies"]
 
 
 def dependency_matches_config(dep: dict[str, Any], config: str) -> bool:
@@ -209,8 +193,8 @@ def resolve_dependency_root(
 ) -> Path | None:
     """解析依赖条目的 root 目录。
 
-    解析顺序为：直接路径、环境变量、平台特定 root 缓存、YAML default 字段、
-    CMakeCache.txt、YAML 指定的 CMake 配置文件。
+    解析顺序为：直接路径、环境变量、平台特定 root 缓存、JSON default 字段、
+    CMakeCache.txt、JSON 指定的 CMake 配置文件。
     """
 
     if platform is None:

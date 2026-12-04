@@ -1,4 +1,4 @@
-#include <yaml-cpp/yaml.h>
+#include "SettingsConfig.h"
 
 #include <algorithm>
 #include <cctype>
@@ -26,7 +26,7 @@ struct FieldInfo
 struct GroupInfo
 {
     std::string            source_file;
-    std::string            yaml_key;
+    std::string            group_key;
     std::string            enum_name;
     std::string            table_name;
     std::string            accessor;
@@ -48,20 +48,6 @@ std::string usage()
 std::string toGenericPath(const std::filesystem::path &path)
 {
     return path.generic_string();
-}
-
-std::string scalar(const YAML::Node &node, const char *key, const std::string &context, bool required = true)
-{
-    const YAML::Node value = node[key];
-    if (!value || !value.IsScalar())
-    {
-        if (required)
-        {
-            fail(context + ": missing scalar '" + key + "'");
-        }
-        return {};
-    }
-    return value.as<std::string>();
 }
 
 std::string stripSuffix(std::string value, std::string_view suffix)
@@ -162,103 +148,47 @@ std::string cppStringLiteral(const std::string &value)
     return result;
 }
 
-std::vector<std::filesystem::path> yamlFiles(const std::filesystem::path &input_dir)
+GroupInfo parseGroup(const dltool::settings::ConfigGroup &source)
 {
-    if (!std::filesystem::is_directory(input_dir))
-    {
-        fail("input directory does not exist: " + toGenericPath(input_dir));
-    }
-
-    std::vector<std::filesystem::path> files;
-    for (const std::filesystem::directory_entry &entry : std::filesystem::directory_iterator(input_dir))
-    {
-        if (!entry.is_regular_file())
-        {
-            continue;
-        }
-
-        const std::string extension = entry.path().extension().string();
-        if (extension == ".yaml" || extension == ".yml")
-        {
-            files.push_back(entry.path());
-        }
-    }
-    std::sort(files.begin(), files.end());
-    return files;
-}
-
-GroupInfo parseGroup(const std::filesystem::path &file, const std::string &yaml_key, const YAML::Node &node)
-{
-    const std::string file_name = toGenericPath(file);
-    const std::string context   = file_name + ": group " + yaml_key;
-
-    GroupInfo         group;
-    const std::string derived_group_key = stripSuffix(stripSuffix(yaml_key, "Settings"), "Setting");
-    group.source_file                   = file_name;
-    group.yaml_key                      = yaml_key;
-    group.enum_name       = node["key"] ? toPascalIdentifier(node["key"].as<std::string>(), context + ".key")
-                                        : toPascalIdentifier(derived_group_key, context);
-    group.table_name      = scalar(node, "table", context);
-    group.accessor        = scalar(node, "accessor", context);
-    group.parent_accessor = scalar(node, "parent_accessor", context, false);
+    GroupInfo group;
+    group.source_file = source.file.toStdString();
+    group.group_key = source.key.toStdString();
+    const std::string context = group.source_file + ": " + group.group_key;
+    const auto &node = source.object;
+    const auto derived = stripSuffix(stripSuffix(group.group_key, "Settings"), "Setting");
+    group.enum_name = toPascalIdentifier(node.value("key").toString(QString::fromStdString(derived)).toStdString(), context);
+    group.table_name = node.value("table").toString().toStdString();
+    group.accessor = node.value("accessor").toString().toStdString();
+    group.parent_accessor = node.value("parent_accessor").toString().toStdString();
+    if (group.table_name.empty() || group.accessor.empty())
+        fail(context + ": table and accessor required");
     group.accessor_path = group.parent_accessor.empty() ? group.accessor : group.parent_accessor + "." + group.accessor;
-    const YAML::Node sections = node["sections"];
-    if (!sections || !sections.IsMap())
+    std::set<std::string> field_enum_names, field_names, property_names;
+    for (const auto &entry : source.fields)
     {
-        fail(context + ": missing sections map");
-    }
-
-    std::set<std::string> field_enum_names;
-    std::set<std::string> field_names;
-    std::set<std::string> property_names;
-
-    for (YAML::const_iterator section_it = sections.begin(); section_it != sections.end(); ++section_it)
-    {
-        if (!section_it->first.IsScalar())
+        const auto &object = entry.object;
+        FieldInfo field;
+        field.name_en = object.value("name_en").toString().toStdString();
+        field.property_name = object.value("property_name").toString().toStdString();
+        field.value_type = object.value("value_type").toString().toStdString();
+        const auto field_context = context + "." + field.name_en;
+        if (field.name_en.empty() || field.property_name.empty() || field.value_type.empty())
+            fail(field_context + ": field requires name_en, property_name and value_type");
+        field.enum_name = toPascalIdentifier(object.value("key").toString(object.value("name_en").toString()).toStdString(), field_context);
+        if (!field_enum_names.insert(field.enum_name).second)
         {
-            fail(context + ": section key must be a scalar");
+            fail(field_context + ": duplicate field key '" + field.enum_name + "'");
+        }
+        if (!field_names.insert(field.name_en).second)
+        {
+            fail(field_context + ": duplicate name_en '" + field.name_en + "'");
+        }
+        if (!property_names.insert(field.property_name).second)
+        {
+            fail(field_context + ": duplicate property_name '" + field.property_name + "'");
         }
 
-        const std::string section_name    = section_it->first.as<std::string>();
-        const YAML::Node  section_fields  = section_it->second;
-        const std::string section_context = context + ".sections[" + section_name + "]";
-        if (!section_fields || !section_fields.IsSequence())
-        {
-            fail(section_context + ": expected field sequence");
-        }
-
-        for (std::size_t i = 0; i < section_fields.size(); ++i)
-        {
-            const YAML::Node field_node = section_fields[i];
-            if (!field_node || !field_node.IsMap())
-            {
-                fail(section_context + ": field #" + std::to_string(i) + " is not a map");
-            }
-
-            const std::string field_context = section_context + "[" + std::to_string(i) + "]";
-            FieldInfo         field;
-            field.name_en       = scalar(field_node, "name_en", field_context);
-            field.property_name = scalar(field_node, "property_name", field_context);
-            field.value_type    = scalar(field_node, "value_type", field_context);
-            field.enum_name     = field_node["key"]
-                                    ? toPascalIdentifier(field_node["key"].as<std::string>(), field_context + ".key")
-                                    : toPascalIdentifier(field.name_en, field_context + ".name_en");
-
-            if (!field_enum_names.insert(field.enum_name).second)
-            {
-                fail(field_context + ": duplicate field key '" + field.enum_name + "'");
-            }
-            if (!field_names.insert(field.name_en).second)
-            {
-                fail(field_context + ": duplicate name_en '" + field.name_en + "'");
-            }
-            if (!property_names.insert(field.property_name).second)
-            {
-                fail(field_context + ": duplicate property_name '" + field.property_name + "'");
-            }
-
-            group.fields.push_back(std::move(field));
-        }
+        group.fields.push_back(std::move(field));
     }
 
     return group;
@@ -270,28 +200,18 @@ std::vector<GroupInfo> parseGroups(const std::filesystem::path &input_dir)
     std::set<std::string>  group_enum_names;
     std::set<std::string>  accessor_paths;
 
-    for (const std::filesystem::path &file : yamlFiles(input_dir))
+    for (const auto &source : dltool::settings::readSettingsGroups(QDir(QString::fromStdU16String(input_dir.u16string()))))
     {
-        YAML::Node root = YAML::LoadFile(file.string());
-        if (!root || !root.IsMap())
+        GroupInfo group = parseGroup(source);
+        if (!group_enum_names.insert(group.enum_name).second)
         {
-            fail(toGenericPath(file) + ": root must be a map");
+            fail(group.source_file + ": duplicate group key '" + group.enum_name + "'");
         }
-
-        for (YAML::const_iterator it = root.begin(); it != root.end(); ++it)
+        if (!accessor_paths.insert(group.accessor_path).second)
         {
-            const std::string yaml_key = it->first.as<std::string>();
-            GroupInfo         group    = parseGroup(file, yaml_key, it->second);
-            if (!group_enum_names.insert(group.enum_name).second)
-            {
-                fail(toGenericPath(file) + ": duplicate group key '" + group.enum_name + "'");
-            }
-            if (!accessor_paths.insert(group.accessor_path).second)
-            {
-                fail(toGenericPath(file) + ": duplicate accessor path '" + group.accessor_path + "'");
-            }
-            groups.push_back(std::move(group));
+            fail(group.source_file + ": duplicate accessor path '" + group.accessor_path + "'");
         }
+        groups.push_back(std::move(group));
     }
 
     std::sort(groups.begin(), groups.end(),
@@ -347,7 +267,7 @@ std::string generateHeader(const std::vector<GroupInfo> &groups)
     std::vector<std::pair<std::string, std::string>> accessor_path_cases;
     for (const GroupInfo &group : groups)
     {
-        group_key_cases.emplace_back(group.enum_name, group.yaml_key);
+        group_key_cases.emplace_back(group.enum_name, group.group_key);
         table_name_cases.emplace_back(group.enum_name, group.table_name);
         accessor_path_cases.emplace_back(group.enum_name, group.accessor_path);
     }

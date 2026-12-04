@@ -3,8 +3,8 @@
 #include "dltool/feature/Export.h"
 #include "settings/SettingsKeys.h"
 
-#include <inferrt/features/ImageSearch.hpp>
-#include <inferrt/features/RoiSearch.hpp>
+#include <inferrt/search/ImageSearch.hpp>
+#include <inferrt/search/RoiSearch.hpp>
 
 #include <QObject>
 #include <QPointer>
@@ -82,16 +82,16 @@ protected:
         bool rebuild_index{false};
         int  top_k{5};
 
-        irt::features::ImageSearchConfig image_config;
-        irt::features::RoiSearchConfig   roi_config;
+        irt::search::ImageSearchConfig image_config;
+        irt::search::RoiSearchConfig   roi_config;
 
         std::chrono::steady_clock::time_point started_at;
 
         std::vector<std::filesystem::path>          query_images;
-        std::vector<irt::features::ImageSearchItem> gallery_images;
+        std::vector<irt::search::ImageSearchItem> gallery_images;
 
-        std::vector<irt::features::RoiSearchItem> query_rois;
-        std::vector<irt::features::RoiSearchItem> gallery_rois;
+        std::vector<irt::search::RoiSearchItem> query_rois;
+        std::vector<irt::search::RoiSearchItem> gallery_rois;
 
         std::shared_ptr<std::atomic_bool> cancellation_token;
 
@@ -110,7 +110,7 @@ protected:
         std::vector<int64_t> result_ids;
     };
 
-    using BuildProgressCallback = std::function<void(const irt::features::ImageSearchBuildProgress &)>;
+    using BuildProgressCallback = std::function<void(const irt::search::ImageSearchBuildProgress &)>;
     using SearchExecutor = void (*)(const SearchRequest &, SearchResponse &, const BuildProgressCallback &);
 
     static SearchScope parseSearchScope(const QVariantList &search_scope);

@@ -1,6 +1,6 @@
 """DeepLearningTool 运行时依赖链接脚本。
 
-开发阶段用它把 build/dltool 中的项目 DLL 和 dependencies.yaml 中声明的第三方
+开发阶段用它把 build/dltool 中的项目 DLL 和 dependencies.json 中声明的第三方
 运行库链接到 build/bin，方便直接从构建目录启动程序或运行测试。默认链接 release 版本。
 """
 
@@ -40,7 +40,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Link DeepLearningTool runtime dependencies.")
     parser.add_argument("--build-dir", "-BuildDir", default="build")
     parser.add_argument("--config", "-Config", choices=["release", "debug"], default="release")
-    parser.add_argument("--dependencies", default="tools/dependencies.yaml")
+    parser.add_argument("--dependencies", default="tools/dependencies.json")
     parser.add_argument("--skip-external", action="store_true")
     return parser.parse_args()
 
@@ -79,12 +79,12 @@ def link_project_outputs(build_dir: Path, config: str) -> None:
 
 
 def link_external_dependencies(build_dir: Path, dependency_file: Path, config: str) -> None:
-    """按 dependencies.yaml 把第三方运行库链接到目标目录。"""
+    """按 dependencies.json 把第三方运行库链接到目标目录。"""
 
     platform = platform_key()
     dependencies = load_dependencies(dependency_file)
     for dep in dependencies:
-        # YAML 中 config: debug 的条目不会进入默认 release 链接。
+        # JSON 中 config: debug 的条目不会进入默认 release 链接。
         if not dependency_matches_config(dep, config):
             continue
 
@@ -128,10 +128,10 @@ def link_tests(build_dir: Path) -> None:
         warn(f"skip test link, missing {tests_dir}")
 
 
-def link_settings_config(build_dir: Path) -> None:
+def link_runtime_config(build_dir: Path) -> None:
     source = REPO_ROOT / "config"
     if not source.is_dir():
-        warn(f"skip settings config link, missing {source}")
+        warn(f"skip runtime config link, missing {source}")
         return
     link_dir(source, build_dir / "bin" / "config")
 
@@ -154,7 +154,7 @@ def main() -> int:
     link_project_outputs(build_dir, args.config)
     print("link dltool dll success")
 
-    link_settings_config(build_dir)
+    link_runtime_config(build_dir)
     print("link settings config success")
 
     link_easytrain_python_runtime(build_dir)

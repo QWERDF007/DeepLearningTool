@@ -7,7 +7,7 @@
 #include "ui/ProgressManager.h"
 #include "ui/SignalHelper.h"
 
-#include <inferrt/features/ImageSearch.hpp>
+#include <inferrt/search/ImageSearch.hpp>
 #include <spdlog/spdlog.h>
 
 #include <QFileInfo>
@@ -449,7 +449,7 @@ void SearchControllerBase::executeImageSearch(const SearchRequest &request, Sear
 
     try
     {
-        irt::features::ImageSearch search(request.image_config);
+        irt::search::ImageSearch search(request.image_config);
         const auto                 weights_path = toFsPath(request.weights_file);
         const auto                 index_path   = toFsPath(request.index_file);
 
@@ -563,7 +563,7 @@ SearchControllerBase::BuildProgressCallback SearchControllerBase::createBuildPro
     std::shared_ptr<std::atomic_bool> cancellation_token)
 {
     const QString task_id = controller ? controller->current_search_task_id_ : QString();
-    return [controller, gallery_count, cancellation_token, task_id](const irt::features::ImageSearchBuildProgress &progress)
+    return [controller, gallery_count, cancellation_token, task_id](const irt::search::ImageSearchBuildProgress &progress)
     {
         if (!controller || !cancellation_token
             || cancellation_token->load(std::memory_order_acquire)

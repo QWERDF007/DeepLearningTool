@@ -3,26 +3,36 @@ set(PLUGIN_NAME settings)
 add_plugin_library(${PLUGIN_NAME}
     QML_URI "dltool.settings"
     PUBLIC_LIBS dltool_parameter
-    PRIVATE_LIBS Qt6::Core Qt6::Qml Qt6::Quick quickui dltool_common dltool_database dltool_ui yaml-cpp::yaml-cpp
+    PRIVATE_LIBS Qt6::Core Qt6::Qml Qt6::Quick quickui dltool_common dltool_database dltool_ui
 )
 
 add_executable(dltool_settings_keygen
     ${CMAKE_SOURCE_DIR}/tools/settings_keygen.cpp
 )
 set_target_properties(dltool_settings_keygen PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/keygen/$<CONFIG>"
     AUTOMOC OFF
     AUTOUIC OFF
     AUTORCC OFF
 )
 target_link_libraries(dltool_settings_keygen
-    PRIVATE yaml-cpp::yaml-cpp
+    PRIVATE Qt6::Core
 )
+foreach(config IN LISTS CMAKE_CONFIGURATION_TYPES)
+    string(TOUPPER "${config}" config_upper)
+    set_target_properties(dltool_settings_keygen PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${config_upper} "${CMAKE_CURRENT_BINARY_DIR}/keygen/${config}")
+endforeach()
+target_include_directories(dltool_settings_keygen PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/src/common/include")
+if(WIN32)
+    add_custom_command(TARGET dltool_settings_keygen POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "$<TARGET_FILE:Qt6::Core>" "$<TARGET_FILE_DIR:dltool_settings_keygen>" VERBATIM)
+endif()
 if(MSVC)
     target_compile_options(dltool_settings_keygen PRIVATE /wd4067)
 endif()
 
 file(GLOB SETTINGS_SCHEMA_FILES CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/config/settings/*.yaml"
+    "${CMAKE_SOURCE_DIR}/config/settings/*.json"
 )
 
 set(SETTINGS_GENERATED_INCLUDE_DIR

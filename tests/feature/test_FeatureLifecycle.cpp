@@ -203,7 +203,7 @@ SearchExecutorGate search_executor_gate;
 std::atomic_bool   search_executor_saw_cancellation{false};
 std::atomic_bool   search_executor_delay_progress{false};
 std::mutex         delayed_search_progress_mutex;
-std::vector<std::function<void(const irt::features::ImageSearchBuildProgress &)>> delayed_search_progress;
+std::vector<std::function<void(const irt::search::ImageSearchBuildProgress &)>> delayed_search_progress;
 
 void clearDelayedSearchProgress()
 {
@@ -211,11 +211,11 @@ void clearDelayedSearchProgress()
     delayed_search_progress.clear();
 }
 
-std::function<void(const irt::features::ImageSearchBuildProgress &)> delayedSearchProgressAt(const size_t index)
+std::function<void(const irt::search::ImageSearchBuildProgress &)> delayedSearchProgressAt(const size_t index)
 {
     std::lock_guard lock(delayed_search_progress_mutex);
     return index < delayed_search_progress.size() ? delayed_search_progress[index]
-                                                   : std::function<void(const irt::features::ImageSearchBuildProgress &)>{};
+                                                   : std::function<void(const irt::search::ImageSearchBuildProgress &)>{};
 }
 
 class SearchLifecycleProvider final : public dltool::feature::FeatureDataProvider
@@ -284,8 +284,8 @@ private:
             return;
         }
 
-        irt::features::ImageSearchBuildProgress build_progress;
-        build_progress.stage          = irt::features::ImageSearchBuildStage::LoadingModel;
+        irt::search::ImageSearchBuildProgress build_progress;
+        build_progress.stage          = irt::search::ImageSearchBuildStage::LoadingModel;
         build_progress.processed_count = 1;
         build_progress.total_count     = 1;
         if (search_executor_delay_progress.load(std::memory_order_acquire))
@@ -649,8 +649,8 @@ private slots:
         QVERIFY(second_run_progress != nullptr);
 
         QSignalSpy progress_spy(&controller, &SearchLifecycleController::buildProgressChanged);
-        irt::features::ImageSearchBuildProgress late_progress;
-        late_progress.stage           = irt::features::ImageSearchBuildStage::LoadingModel;
+        irt::search::ImageSearchBuildProgress late_progress;
+        late_progress.stage           = irt::search::ImageSearchBuildStage::LoadingModel;
         late_progress.processed_count = 1;
         late_progress.total_count     = 1;
         first_run_progress(late_progress);

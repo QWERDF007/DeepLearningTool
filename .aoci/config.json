@@ -275,6 +275,61 @@
         "created_by": "aoci-init",
         "order": 119,
         "enabled": true
+      },
+      {
+        "rule_id": "exclude-install-output",
+        "action": "exclude",
+        "pattern": "install",
+        "pattern_kind": "directory",
+        "reason": "发布目录是从源码和依赖生成的副本，不重复维护索引或观察指纹。",
+        "source": "user",
+        "created_by": "codex",
+        "order": 200,
+        "enabled": true
+      },
+      {
+        "rule_id": "exclude-local-agents",
+        "action": "exclude",
+        "pattern": ".agents",
+        "pattern_kind": "directory",
+        "reason": "本地开发工具的配置和运行状态不属于项目代码或运行时契约。",
+        "source": "user",
+        "created_by": "codex",
+        "order": 200,
+        "enabled": true
+      },
+      {
+        "rule_id": "exclude-local-codex",
+        "action": "exclude",
+        "pattern": ".codex",
+        "pattern_kind": "directory",
+        "reason": "本地开发工具的配置和运行状态不属于项目代码或运行时契约。",
+        "source": "user",
+        "created_by": "codex",
+        "order": 200,
+        "enabled": true
+      },
+      {
+        "rule_id": "exclude-local-kiro",
+        "action": "exclude",
+        "pattern": ".kiro",
+        "pattern_kind": "directory",
+        "reason": "本地开发工具的配置和运行状态不属于项目代码或运行时契约。",
+        "source": "user",
+        "created_by": "codex",
+        "order": 200,
+        "enabled": true
+      },
+      {
+        "rule_id": "exclude-local-opencode",
+        "action": "exclude",
+        "pattern": ".opencode",
+        "pattern_kind": "directory",
+        "reason": "本地开发工具的配置和运行状态不属于项目代码或运行时契约。",
+        "source": "user",
+        "created_by": "codex",
+        "order": 200,
+        "enabled": true
       }
     ]
   },

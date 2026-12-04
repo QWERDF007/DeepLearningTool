@@ -8,7 +8,7 @@
 - `ParameterOption`：动态选项的显示值和后端实际值组合。
 - `DynamicOptionsProvider`：动态选项来源的抽象接口。
 - `DynamicOptionsRegistry`：进程级 provider 注册表。
-- `parseParameterSpec()`：复用 `common::yaml` 工具解析 YAML 公共字段。
+- `parseParameterSpec()`：读取 JSON 对象中的公共参数字段。
 - `resolveParameterOptions()`：查询 provider、生成选项和选择默认实际值。
 - `normalizeParameterValue()`：统一 settings/model 的输入值转换和动态值规范化。
 
@@ -46,16 +46,12 @@ TensorRT 运行时；没有 GPU 时推荐 CPU 的 ONNX Runtime。
 `cuda:<id>`，CPU 使用 `cpu`。它与 InferRT provider 分开，避免把
 `tensorrt:<id>` 等推理运行时值传给训练引擎。
 
-## YAML 字段规范
+## JSON 字段规范
 
-参数 YAML 使用统一字段名，不再解析旧字段别名。公共展示字段包括 `description` 和
+参数 JSON 使用统一字段名，不再解析旧字段别名。公共展示字段包括 `description` 和
 `display_type`；静态显示值映射使用 `options_values`，联动选项使用 `options_map` 与
 `options_key_field`：
 
-```yaml
-param_type: dynamic
-display_type: combo
-backend_key: inferrt.compute_devices
-```
+配置示例见[区域检索设置](../../config/settings/RegionSearchSettings.json)。
 
 settings 和 model 只解析自己的分组/业务字段，公共参数字段统一由本模块解析。

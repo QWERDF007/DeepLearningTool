@@ -76,7 +76,7 @@
       "id": "settings",
       "type": "backend",
       "label": "Settings",
-      "sublabel": "GlobalSettings · YAML schema",
+      "sublabel": "GlobalSettings · JSON schema",
       "tag": "应用级配置",
       "pos": [400, 40],
       "size": [200, 78],

@@ -9,7 +9,7 @@ dlt_dependency_resolve_path(
     VARIABLES INFERRT_ROOT InferRT_ROOT INFERRT_DIR InferRT_DIR
     ENVIRONMENT_VARIABLES INFERRT_ROOT InferRT_ROOT INFERRT_DIR InferRT_DIR
     PREFIX_PATHS ${CMAKE_PREFIX_PATH}
-    REQUIRED_FILES include/inferrt/features/features.h
+    REQUIRED_FILES include/inferrt/features/FeatureConfig.hpp include/inferrt/search/ImageSearch.hpp
 )
 if(_dlt_inferrt_root)
     dlt_dependency_cache_set(
@@ -35,7 +35,7 @@ if(DEFINED INFERRT_ROOT AND NOT INFERRT_ROOT STREQUAL "")
     list(PREPEND CMAKE_PREFIX_PATH "${INFERRT_ROOT}")
 endif()
 
-find_package(InferRT CONFIG REQUIRED COMPONENTS features)
+find_package(InferRT CONFIG REQUIRED COMPONENTS features search)
 
 if(InferRT_FOUND)
     if(NOT DEFINED INFERRT_ROOT OR INFERRT_ROOT STREQUAL "")
@@ -60,5 +60,6 @@ function(setup_inferrt target)
     target_link_libraries(${TARGET_NAME}
         PUBLIC
             InferRT::features
+            InferRT::search
     )
 endfunction()

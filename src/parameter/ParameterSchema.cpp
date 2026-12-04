@@ -1,6 +1,6 @@
 #include "parameter/ParameterSchema.h"
 
-#include "common/YamlUtils.h"
+#include <QJsonArray>
 #include "parameter/DynamicOptions.h"
 
 #include <spdlog/spdlog.h>
@@ -12,9 +12,6 @@
 namespace dltool::parameter {
 
 namespace {
-
-using dltool::common::yaml::nodeString;
-using dltool::common::yaml::nodeVariant;
 
 bool optionValueMatches(const QVariant &lhs, const QVariant &rhs)
 {
@@ -91,55 +88,43 @@ void appendCurrentValueOption(ParameterSpec &parameter, const QVariant &value,
 
 } // namespace
 
-ParameterSpec parseParameterSpec(const YAML::Node &node)
+ParameterSpec parseParameterSpec(const QJsonObject &node)
 {
     ParameterSpec parameter;
-    if (!node || !node.IsMap())
-        return parameter;
 
-    parameter.name_en       = nodeString(node["name_en"]);
-    parameter.name_cn       = nodeString(node["name_cn"], parameter.name_en);
-    parameter.description   = nodeString(node["description"]);
-    parameter.value         = nodeVariant(node["value"]);
-    parameter.default_value = nodeVariant(node["default_value"]);
+    parameter.name_en       = node.value("name_en").toString();
+    parameter.name_cn       = node.value("name_cn").toString(parameter.name_en);
+    parameter.description   = node.value("description").toString();
+    parameter.value         = node.value("value").toVariant();
+    parameter.default_value = node.value("default_value").toVariant();
     if (!parameter.default_value.isValid())
         parameter.default_value = parameter.value;
     if (!parameter.value.isValid())
         parameter.value = parameter.default_value;
 
-    parameter.value_type      = nodeString(node["value_type"], QStringLiteral("string"));
-    parameter.value_range     = nodeVariant(node["value_range"]).toList();
-    parameter.display_type    = nodeString(node["display_type"], QStringLiteral("text"));
-    parameter.backend_key     = nodeString(node["backend_key"]);
-    parameter.options_map     = nodeVariant(node["options_map"]).toMap();
-    parameter.options_key_field = nodeString(node["options_key_field"]);
-    const bool dynamic_type = nodeString(node["param_type"]).trimmed().compare(QStringLiteral("dynamic"),
+    parameter.value_type      = node.value("value_type").toString(QStringLiteral("string"));
+    parameter.value_range     = node.value("value_range").toVariant().toList();
+    parameter.display_type    = node.value("display_type").toString(QStringLiteral("text"));
+    parameter.backend_key     = node.value("backend_key").toString();
+    parameter.options_map     = node.value("options_map").toVariant().toMap();
+    parameter.options_key_field = node.value("options_key_field").toString();
+    const bool dynamic_type = node.value("param_type").toString().trimmed().compare(QStringLiteral("dynamic"),
                                                                                   Qt::CaseInsensitive)
                               == 0;
     parameter.kind = dynamic_type || !parameter.backend_key.trimmed().isEmpty() ? ParameterKind::Dynamic
                                                                                   : ParameterKind::Static;
-    parameter.options_value_map = nodeVariant(node["options_values"]).toMap();
-    parameter.enabled = node["enabled"] ? node["enabled"].as<bool>() : true;
-    parameter.unit    = nodeString(node["unit"]);
-    parameter.enabled_when = nodeString(node["enabled_when"]);
-    parameter.model_param_name = nodeString(node["model_param_name"]);
-    parameter.official_weight = node["official_weight"] ? node["official_weight"].as<bool>() : false;
-    parameter.variant_param = nodeString(node["variant_param"]);
+    parameter.options_value_map = node.value("options_values").toVariant().toMap();
+    parameter.enabled = node.value("enabled").toBool(true);
+    parameter.unit    = node.value("unit").toString();
+    parameter.enabled_when = node.value("enabled_when").toString();
+    parameter.model_param_name = node.value("model_param_name").toString();
+    parameter.official_weight = node.value("official_weight").toBool(false);
+    parameter.variant_param = node.value("variant_param").toString();
 
-    const YAML::Node variants_node = node["variants"];
-    if (variants_node && variants_node.IsSequence())
-    {
-        for (const YAML::Node &entry : variants_node)
-            parameter.variants.append(nodeString(entry));
-    }
-    parameter.variant_name_template = nodeString(node["variant_name_template"]);
-
-    const YAML::Node options_node = node["options"];
-    if (options_node && options_node.IsSequence())
-    {
-        for (const YAML::Node &entry : options_node)
-            parameter.options.append(nodeVariant(entry));
-    }
+    for (const auto &entry : node.value("variants").toArray())
+        parameter.variants.append(entry.toString());
+    parameter.variant_name_template = node.value("variant_name_template").toString();
+    parameter.options = node.value("options").toArray().toVariantList();
 
     if (parameter.kind == ParameterKind::Dynamic)
         resolveParameterOptions(parameter);

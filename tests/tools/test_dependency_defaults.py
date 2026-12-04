@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -22,7 +23,7 @@ from tools.dependency_utils import (
     read_cmake_cache_value,
     resolve_dependency_root,
 )
-from tools.package_app import copy_file, copy_yaml_dependencies, project_version, verify_package
+from tools.package_app import copy_file, copy_manifest_dependencies, copy_runtime_config, project_version, qt_roots, verify_package
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,21 +46,21 @@ def test_dependency_configs_have_no_hardcoded_paths() -> None:
         )
 
 
-def test_dependencies_yaml_contains_expected_defaults() -> None:
-    """Verify dependencies.yaml contains the expected dependencies with valid defaults."""
+def test_dependencies_json_contains_expected_defaults() -> None:
+    """Verify dependencies.json contains the expected dependencies with valid defaults."""
     deps = {
         str(dep["name"]): dep
-        for dep in load_dependencies(ROOT / "tools" / "dependencies.yaml")
+        for dep in load_dependencies(ROOT / "tools" / "dependencies.json")
     }
 
     expected = ["qt", "sqlite", "opencv", "inferrt", "cuda", "tensorrt", "faiss", "mkl"]
     for name in expected:
-        assert name in deps, f"Missing {name} in tools/dependencies.yaml"
-        assert deps[name].get("default"), f"Missing default path for {name} in dependencies.yaml"
+        assert name in deps, f"Missing {name} in tools/dependencies.json"
+        assert deps[name].get("default"), f"Missing default path for {name} in dependencies.json"
 
 
 def test_cmake_default_reader_returns_manifest_values(tmp_path: Path) -> None:
-    """Test dlt_dependency_default reads values from tools/dependencies.yaml."""
+    """Test dlt_dependency_default reads values from tools/dependencies.json."""
     if shutil.which("cmake") is None:
         pytest.skip("CMake is required")
 
@@ -68,7 +69,7 @@ def test_cmake_default_reader_returns_manifest_values(tmp_path: Path) -> None:
     source.mkdir()
 
     defaults_module = (ROOT / "cmake" / "ConfigDependencyDefaults.cmake").as_posix()
-    manifest_file = (ROOT / "tools" / "dependencies.yaml").as_posix()
+    manifest_file = (ROOT / "tools" / "dependencies.json").as_posix()
 
     (source / "CMakeLists.txt").write_text(
         "cmake_minimum_required(VERSION 3.20)\n"
@@ -94,7 +95,7 @@ def test_cmake_default_reader_returns_manifest_values(tmp_path: Path) -> None:
     assert len(lines) == 4
     deps = {
         str(dep["name"]): str(dep.get(f"{platform_key()}_default", dep.get("default", "")))
-        for dep in load_dependencies(ROOT / "tools" / "dependencies.yaml")
+        for dep in load_dependencies(ROOT / "tools" / "dependencies.json")
     }
     assert lines[0] == deps["sqlite"]
     assert lines[1] == deps["opencv"]
@@ -103,22 +104,22 @@ def test_cmake_default_reader_returns_manifest_values(tmp_path: Path) -> None:
 
 
 def test_cmake_precedence_rules(tmp_path: Path, monkeypatch) -> None:
-    """Test precedence: -D > ENV > dependencies.yaml > CMakeCache."""
+    """Test precedence: -D > ENV > dependencies.json > CMakeCache."""
     if shutil.which("cmake") is None:
         pytest.skip("CMake is required")
 
     defaults_module = (ROOT / "cmake" / "ConfigDependencyDefaults.cmake").as_posix()
 
-    mock_default = tmp_path / "from_yaml"
+    mock_default = tmp_path / "from_json"
     mock_env = tmp_path / "from_env"
     mock_cmd = tmp_path / "from_cmd"
     mock_default.mkdir()
     mock_env.mkdir()
     mock_cmd.mkdir()
 
-    mock_manifest = tmp_path / "manifest.yaml"
+    mock_manifest = tmp_path / "manifest.json"
     mock_manifest.write_text(
-        f"dependencies:\n  - name: test_pkg\n    default: {mock_default.as_posix()}\n",
+        json.dumps({"dependencies": [{"name": "test_pkg", "default": mock_default.as_posix()}]}),
         encoding="utf-8",
     )
 
@@ -214,8 +215,6 @@ def test_verify_package_checks_required_windows_runtime(tmp_path: Path) -> None:
     (module_dir / "dltool_core.dll").write_bytes(b"module")
 
     package_dir = tmp_path / "package"
-    (package_dir / "config" / "settings").mkdir(parents=True)
-    (package_dir / "config" / "models").mkdir(parents=True)
     (package_dir / "python").mkdir(parents=True)
     executable_name = "dltool.exe" if os.name == "nt" else "dltool"
     (package_dir / executable_name).write_bytes(b"executable")
@@ -224,7 +223,24 @@ def test_verify_package_checks_required_windows_runtime(tmp_path: Path) -> None:
     for name in ("Qt6Core.dll", "Qt6Gui.dll", "Qt6Qml.dll", "Qt6Quick.dll"):
         (package_dir / name).write_bytes(b"qt")
 
+    copy_runtime_config(package_dir)
+    source = ROOT / "config"
+    expected = {path.relative_to(source): path.read_bytes() for path in source.rglob("*.json")}
+    delivered = {path.relative_to(package_dir / "config"): path.read_bytes()
+                 for path in (package_dir / "config").rglob("*") if path.is_file()}
+    assert delivered == expected
     verify_package(package_dir, build_dir, require_qt_runtime=True)
+    (package_dir / "config/profiles/dinov2_vits14_reg4.json").unlink()
+    with pytest.raises(RuntimeError, match="dinov2_vits14_reg4"):
+        verify_package(package_dir, build_dir, require_qt_runtime=True)
+
+
+def test_qt_deployment_uses_selected_manifest(tmp_path: Path) -> None:
+    qt = tmp_path / "qt"
+    qt.mkdir()
+    manifest = tmp_path / "selected.json"
+    manifest.write_text(json.dumps({"dependencies": [{"name": "qt", "default": str(qt)}]}), encoding="utf-8")
+    assert qt_roots(tmp_path, manifest)[0] == qt
 
 
 def test_release_filter_excludes_debug_suffix_variants() -> None:
@@ -394,7 +410,9 @@ def test_cmake_install_and_independent_consumer(tmp_path: Path) -> None:
     assert (install_prefix / "bin" / exe_name).is_file()
     assert (install_prefix / "include" / "core" / "CoreDef.h").is_file()
     assert (install_prefix / "include" / "dltool" / "core" / "Export.h").is_file()
-    assert (install_prefix / "bin" / "config" / "settings" / "SoftwareSetting.yaml").is_file()
+    assert (install_prefix / "bin" / "config" / "settings" / "SoftwareSetting.json").is_file()
+    for profile in (ROOT / "config" / "profiles").glob("*.json"):
+        assert (install_prefix / "bin" / "config" / "profiles" / profile.name).read_bytes() == profile.read_bytes()
     assert (install_prefix / "bin" / "python").is_dir()
 
     # Consume an exported function, not just header-only declarations.
@@ -458,7 +476,7 @@ def test_cmake_install_and_independent_consumer(tmp_path: Path) -> None:
     runtime_dir = install_prefix / "bin"
     env = os.environ.copy()
     if os.name == "nt":
-        copy_yaml_dependencies(build_dir, runtime_dir, ROOT / "tools/dependencies.yaml", "release", allow_missing=True)
+        copy_manifest_dependencies(build_dir, runtime_dir, ROOT / "tools/dependencies.json", "release", allow_missing=True)
         qt_bin = Path(qt6_core_dir).parents[2] / "bin"
         for name in ("Qt6Core.dll", "Qt6Cored.dll"):
             candidate = qt_bin / name

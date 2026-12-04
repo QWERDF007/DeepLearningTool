@@ -9,6 +9,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QImage>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -213,6 +216,7 @@ private slots:
         QVERIFY(temp.isValid());
         InMemoryExportSource source;
         populateSource(source, temp.path());
+        source.addClass(20, QStringLiteral("007"), QStringLiteral("anomaly"));
         auto request = baseRequest(temp.path(), source, QStringLiteral("custom-framework"),
                                    dltool::core::DeepLearningMethod::Detection, ModelTaskType::Train);
         QString error;
@@ -229,9 +233,12 @@ private slots:
         QVERIFY(QFileInfo::exists(labels_path));
         QFile labels(labels_path);
         QVERIFY(labels.open(QIODevice::ReadOnly));
-        const QByteArray json = labels.readAll();
-        QVERIFY(json.contains("\"id\":101"));
-        QVERIFY(json.contains("\"label_class_id\":20"));
+        const auto images = QJsonDocument::fromJson(labels.readAll()).array();
+        const auto first = images.at(0).toObject();
+        QCOMPARE(first.value("id").toInteger(), 101);
+        const auto label = first.value("labels").toArray().at(0).toObject();
+        QCOMPARE(label.value("label_class_id").toInteger(), 20);
+        QCOMPARE(label.value("label_class_name").toString(), QStringLiteral("007"));
     }
 
     void anomalyAndDinomalyLayoutsWriteMasksAndValues()

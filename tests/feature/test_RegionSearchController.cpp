@@ -1,5 +1,7 @@
 #include "feature/RegionSearchController.h"
 #include "feature/SearchControllerUtils.h"
+#include "feature/RegionIndexScope.h"
+#include "common/Utils.h"
 #include "core/CoreDef.h"
 #include "data/DataManager.h"
 #include "data/GlobalFilter.h"
@@ -147,6 +149,17 @@ private slots:
         QCOMPARE(controller.queryRect(), QRectF(100, 100, 80, 80));
     }
 
+    void shippedProfilesParseWithInferRT()
+    {
+        for (const QString &name : {QStringLiteral("dinov2_vits14_reg4"), QStringLiteral("dinov3_vits16")})
+        {
+            QFile file(dltool::common::runtimePath("config/profiles/" + name + ".json"));
+            QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.fileName()));
+            const auto config = irt::features::dinoConfigFromJson(file.readAll().toStdString());
+            QCOMPARE(QString::fromStdString(config.model.model_name), name);
+        }
+    }
+
     void checkNeedsBuildTracksScope()
     {
         TestFixture fixture;
@@ -159,54 +172,60 @@ private slots:
         QVERIFY(controller.needsBuild());
         QCOMPARE(controller.indexedImageCount(), 0);
         QVERIFY(!controller.buildReason().isEmpty());
-        QVERIFY(controller.buildReason().contains(QStringLiteral("index.yaml")));
+        QVERIFY(controller.buildReason().contains(QStringLiteral("index.json")));
 
-        // Create index files
+        // Scope inspection only needs the SDK index metadata and the application scope.
         const QString index_dir = QDir(fixture.dir.path()).filePath(QStringLiteral("region_search"));
         QDir().mkpath(index_dir);
 
         {
-            std::ofstream f_idx(QDir(index_dir).filePath(QStringLiteral("index.yaml")).toStdString());
-            f_idx << "manifest:\n"
-                  << "  schema_version: \"1.0\"\n"
-                  << "  feature_version: \"v4_hadamard_sparse_fine\"\n"
-                  << "  model_name: dinov2_vits14_reg4\n"
-                  << "  weights_id: dinov2_vits14_reg4.wts\n"
-                  << "  encoder_edge: 518\n"
-                  << "  gallery_tile_edges:\n"
-                  << "    - 512\n"
-                  << "    - 1024\n"
-                  << "    - 2048\n"
-                  << "  view_overlap: 0.25\n"
-                  << "  region_window_ratios:\n"
-                  << "    - 1.0\n"
-                  << "    - 0.5\n"
-                  << "  region_window_stride_ratio: 0.5\n"
-                  << "  region_min_valid_fraction: 0.5\n"
-                  << "  coarse_dimension: 96\n"
-                  << "  local_representatives: 64\n"
-                  << "  merge_enabled: true\n"
-                  << "  merge_epsilon: 0.1\n"
-                  << "  max_leaf_side_patches: 4\n"
-                  << "  quantize_int8: true\n"
-                  << "  patch_size: 14\n"
-                  << "  token_dimension: 384\n"
-                  << "  preprocess_description: \"bgr8->rgb32f;scale=0.003922;mean0=0.485000;mean1=0.456000;mean2=0.406000;std0=0.229000;std1=0.224000;std2=0.225000;resize=linear;letterbox=topleft;pad=mean\"\n"
-                  << "images:\n"
-                  << "  - image_id: 1\n"
-                  << "  - image_id: 2\n"
-                  << "total_images: 2\n";
+            std::ofstream f_idx(QDir(index_dir).filePath(QStringLiteral("index.json")).toStdString());
+            f_idx << R"({
+  "manifest": {
+    "model_name": "dinov2_vits14_reg4",
+    "weights_id": "dinov2_vits14_reg4.wts",
+    "encoder_edge": 518,
+    "gallery_tile_edges": [
+      512,
+      1024,
+      2048
+    ],
+    "view_overlap": 0.25,
+    "region_window_ratios": [
+      1.0,
+      0.5
+    ],
+    "region_window_stride_ratio": 0.5,
+    "region_min_valid_fraction": 0.5,
+    "coarse_dimension": 96,
+    "local_representatives": 64,
+    "merge_enabled": true,
+    "merge_epsilon": 0.1,
+    "max_leaf_side_patches": 4,
+    "quantize_int8": true,
+    "patch_size": 14,
+    "token_dimension": 384,
+    "preprocess_description": "bgr8->rgb32f;scale=0.003922;mean0=0.485000;mean1=0.456000;mean2=0.406000;std0=0.229000;std1=0.224000;std2=0.225000;resize=linear;letterbox=topleft;pad=mean"
+  },
+  "images": [
+    {
+      "image_id": 1
+    },
+    {
+      "image_id": 2
+    }
+  ]
+})";
         }
-        for (const auto &bin_name : {"views.npy", "offsets.npy", "region_meta.npy", "local_meta.npy",
-                                     "region_scales.f32", "local_scales.f32", "region_vectors.i8", "local_vectors.i8"})
-        {
-            std::ofstream f_bin(QDir(index_dir).filePath(QString::fromLatin1(bin_name)).toStdString(), std::ios::binary);
-            f_bin.put(0);
-        }
-        {
-            std::ofstream f_scope(QDir(index_dir).filePath(QStringLiteral("index_scope.yaml")).toStdString());
-            f_scope << "dataset_ids:\n  - " << fixture.dataset_id << "\nfailed_paths: []\n";
-        }
+        using dltool::feature::RegionIndexScope;
+        const QString scope_path = QDir(index_dir).filePath("index_scope.json");
+        QVERIFY(controller.checkNeedsBuild({fixture.dataset_id}));
+        const RegionIndexScope written{{fixture.dataset_id, 9007199254740993LL}, {"图库/未读.png"}};
+        written.save(scope_path);
+        const auto scope = RegionIndexScope::read(scope_path);
+        QVERIFY(scope.has_value());
+        QVERIFY(scope->dataset_ids == written.dataset_ids);
+        QVERIFY(scope->failed_paths == written.failed_paths);
 
         // Now scope covers dataset1
         QVERIFY(!controller.checkNeedsBuild({fixture.dataset_id}));
@@ -528,41 +547,51 @@ private slots:
 
         QTemporaryDir temp_dir;
         QVERIFY(temp_dir.isValid());
-        const QString profile_path = QDir(temp_dir.path()).filePath(QStringLiteral("custom_profile.yaml"));
+        const QString profile_path = QDir(temp_dir.path()).filePath(QStringLiteral("custom_profile.json"));
         {
             std::ofstream f(profile_path.toStdString());
-            f << "preset_id: test_preset\n"
-              << "model:\n"
-              << "  model_name: dinov3_vits16\n"
-              << "  weights_file: custom_models/dinov3.wts\n"
-              << "  encoder_edge: 512\n"
-              << "gallery_views:\n"
-              << "  gallery_tile_edges:\n"
-              << "    - 512\n"
-              << "    - 1024\n"
-              << "  view_overlap: 0.30\n"
-              << "descriptors:\n"
-              << "  quantize_int8: false\n"
-              << "coarse_scan:\n"
-              << "  coarse_k: 128\n"
-              << "  coarse_dedup_iou: 0.70\n"
-              << "  final_k: 30\n"
-              << "fine_match:\n"
-              << "  fine_verify_k: 96\n"
-              << "  fine_match_cosine_threshold: 0.65\n"
-              << "  fine_nms_iou: 0.45\n"
-              << "  consistency_mode: instance\n"
-              << "  score_weight_template: 0.50\n"
-              << "  score_weight_coverage: 0.30\n"
-              << "  score_weight_consistency: 0.20\n"
-              << "decision:\n"
-              << "  enable_decision_threshold: true\n"
-              << "  decision_threshold: 0.75\n"
-              << "runtime:\n"
-              << "  model_precision: fp16\n"
-              << "  model_batch_size: 16\n"
-              << "  query_deadline_ms: 45000\n"
-              << "  scan_backend: cpu\n";
+            f << R"({
+  "preset_id": "test_preset",
+  "model": {
+    "model_name": "dinov3_vits16",
+    "weights_file": "custom_models/dinov3.wts",
+    "encoder_edge": 512
+  },
+  "gallery_views": {
+    "gallery_tile_edges": [
+      512,
+      1024
+    ],
+    "view_overlap": 0.3
+  },
+  "descriptors": {
+    "quantize_int8": false
+  },
+  "coarse_scan": {
+    "coarse_k": 128,
+    "coarse_dedup_iou": 0.7,
+    "final_k": 30
+  },
+  "fine_match": {
+    "fine_verify_k": 96,
+    "fine_match_cosine_threshold": 0.65,
+    "fine_nms_iou": 0.45,
+    "consistency_mode": "instance",
+    "score_weight_template": 0.5,
+    "score_weight_coverage": 0.3,
+    "score_weight_consistency": 0.2
+  },
+  "decision": {
+    "enable_decision_threshold": true,
+    "decision_threshold": 0.75
+  },
+  "runtime": {
+    "model_precision": "fp16",
+    "model_batch_size": 16,
+    "query_deadline_ms": 45000,
+    "scan_backend": "cpu"
+  }
+})";
         }
 
         QVERIFY(controller.applyProfileToSettings(profile_path));

@@ -26,7 +26,7 @@ struct MODEL_API ModelParamsSchema
  * @brief 加载指定框架和模型架构的参数模式
  * @param framework_name 框架名称
  * @param model_architecture 模型架构名称
- * @return 解析后的模式，文件未找到或解析失败时返回空模式
+ * @return 解析后的模式，读取失败时抛出含文件路径的异常
  */
 MODEL_API ModelParamsSchema loadModelParamsSchema(const QString &framework_name, const QString &model_architecture);
 

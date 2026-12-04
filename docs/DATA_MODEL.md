@@ -82,7 +82,7 @@ prediction     image_id 到预测数据的映射
 
 ## 参数与结果生命周期
 
-模型定义位于 [`config/models/`](../config/models/)，训练参数和测试参数由 YAML 生成运行时参数模型，再在任务准备时写入对应数据库。测试参数按行为分为 `inference` 和 `evaluation`：
+模型定义位于 [`config/models/`](../config/models/)，训练参数和测试参数由 JSON 生成运行时参数模型，再在任务准备时写入对应数据库。测试参数按行为分为 `inference` 和 `evaluation`：
 
 - 推理参数改变下一次推理输入或预测产物；需要用户重新启动测试任务。
 - 评估参数只作用于已有预测结果；已有预测时可以重新评估，不重复推理。
@@ -94,23 +94,7 @@ prediction     image_id 到预测数据的映射
 
 ### DINO 区域检索索引 (`region_search/`)
 
-DINO 区域检索由 [`RegionSearchController`](../src/feature/RegionSearchController.cpp) 管理，特征数据保存在项目根目录下的 `region_search/`：
-
-```text
-region_search/
-├── index.yaml         索引元数据与强契约清单 (包含 manifest 与 images 记录)
-├── index_scope.yaml   索引覆盖的数据集范围 (indexed_datasets) 与图像统计
-├── views.npy          瓦片视图几何信息
-├── offsets.npy        图像视图偏移量
-├── region_meta.npy    区域级特征元数据
-├── local_meta.npy     局部 Patch 特征元数据
-├── global.bin         全局特征向量库
-├── region.bin         区域特征向量库
-└── local.bin          局部特征向量库
-```
-
-- **强一致契约校验**：`index.yaml` 中的 `manifest` 记录建库时的关键参数（`model_name`、`weights_id`、`encoder_edge`、`view_overlap`、`quantize_int8` 等）。
-- **重建决策规则**：当 `index.yaml` 或 `index_scope.yaml` 缺失、当前配置与契约清单不一致（通过 `irt::features::DinoRegionSearch::needsRebuild` 比对）、或搜索目标数据集未被 `index_scope.yaml` 完整覆盖时，控制器判定需要重新建库，并通过 `buildReason` 记录具体触发差异。
+项目的 `region_search/` 由两方写入：InferRT 管理 `index.json` 和特征文件；DeepLearningTool 写入 `index_scope.json`，记录已建库的数据集和失败的图片路径。索引摘要、重建原因和数据集范围的读取入口见 [`RegionSearchController::checkNeedsBuild`](../src/feature/RegionSearchController.cpp)，应用预设见 [`config/profiles/`](../config/profiles/)。
 
 ### 向量搜索索引 (`image_search/` 与 `roi_search/`)
 
@@ -120,7 +104,7 @@ region_search/
 ### 特征聚类产物与 Tag 映射
 
 - **图像聚类**：由 `ImageClusterController` 调用 HDBSCAN，聚类结果通过 `ClusterWritebackService` 复制或移动至按聚类簇新划分的数据集中。
-- **标注 ROI 聚类**：由 [`RoiClusterController`](../src/feature/include/feature/RoiClusterController.h) 执行，配置见 [`config/settings/RoiClusterSettings.yaml`](../config/settings/RoiClusterSettings.yaml)。支持按类别独立聚类（`RoiClusterScope::ByClass`）或全局聚类（`RoiClusterScope::Global`）；聚类完成后通过 `DataManager` 映射为标注 Tag（命名规范：按类别为 `%1-%2` / `%1-noise`，全局为 `roi-cluster-%1` / `roi-cluster-noise`）写回数据库，不产生新物理文件。
+- **标注 ROI 聚类**：由 [`RoiClusterController`](../src/feature/include/feature/RoiClusterController.h) 执行，配置见 [`config/settings/RoiClusterSettings.json`](../config/settings/RoiClusterSettings.json)。支持按类别独立聚类（`RoiClusterScope::ByClass`）或全局聚类（`RoiClusterScope::Global`）；聚类完成后通过 `DataManager` 映射为标注 Tag（命名规范：按类别为 `%1-%2` / `%1-noise`，全局为 `roi-cluster-%1` / `roi-cluster-noise`）写回数据库，不产生新物理文件。
 
 ## 数据导出边界
 

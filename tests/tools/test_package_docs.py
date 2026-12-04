@@ -451,8 +451,8 @@ def test_production_main_preserves_incomplete_marker_when_verify_fails(
     (build_dir / "bin" / "dltool").write_text("binary", encoding="utf-8")
 
     install_dir = tmp_path / "install"
-    dep_file = tmp_path / "dependencies.yaml"
-    dep_file.write_text("dependencies: []\n", encoding="utf-8")
+    dep_file = tmp_path / "dependencies.json"
+    dep_file.write_text('{"dependencies": []}', encoding="utf-8")
 
     monkeypatch.setattr(sys, "argv", [
         "package_app.py",
@@ -464,8 +464,7 @@ def test_production_main_preserves_incomplete_marker_when_verify_fails(
 
     # Mock heavy external boundaries (both Windows and Unix)
     monkeypatch.setattr(pkg_app, "copy_project_runtime", lambda *a, **kw: None)
-    monkeypatch.setattr(pkg_app, "copy_settings_config", lambda *a, **kw: None)
-    monkeypatch.setattr(pkg_app, "copy_model_configs", lambda *a, **kw: None)
+    monkeypatch.setattr(pkg_app, "copy_runtime_config", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "copy_easytrain_python_runtime", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "build_documentation", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "copy_documentation", lambda *a, **kw: None)
@@ -510,21 +509,9 @@ def test_production_main_marks_incomplete_when_dependencies_missing_under_allow_
     (build_dir / "bin" / "dltool").write_text("binary", encoding="utf-8")
 
     install_dir = tmp_path / "install"
-    dep_file = tmp_path / "dependencies.yaml"
+    dep_file = tmp_path / "dependencies.json"
     dep_file.write_text(
-        """
-dependencies:
-  - name: missing_runtime
-    root: F:/definitely_absent_path
-    all:
-      - missing_runtime.*
-    windows:
-      - missing_runtime.dll
-    linux:
-      - libmissing_runtime.so*
-    macos:
-      - libmissing_runtime.dylib
-""",
+        '{"dependencies": [{"name": "missing_runtime", "root": "F:/definitely_absent_path", "all": ["missing_runtime.*"], "windows": ["missing_runtime.dll"], "linux": ["libmissing_runtime.so*"], "macos": ["libmissing_runtime.dylib"]}]}',
         encoding="utf-8",
     )
 
@@ -539,8 +526,7 @@ dependencies:
 
     # Mock heavy external boundaries (both Windows and Unix)
     monkeypatch.setattr(pkg_app, "copy_project_runtime", lambda *a, **kw: None)
-    monkeypatch.setattr(pkg_app, "copy_settings_config", lambda *a, **kw: None)
-    monkeypatch.setattr(pkg_app, "copy_model_configs", lambda *a, **kw: None)
+    monkeypatch.setattr(pkg_app, "copy_runtime_config", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "copy_easytrain_python_runtime", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "build_documentation", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "copy_documentation", lambda *a, **kw: None)
@@ -577,8 +563,8 @@ def test_production_main_commits_complete_marker_on_clean_success(
     (build_dir / "bin" / "dltool").write_text("binary", encoding="utf-8")
 
     install_dir = tmp_path / "install"
-    dep_file = tmp_path / "dependencies.yaml"
-    dep_file.write_text("dependencies: []\n", encoding="utf-8")
+    dep_file = tmp_path / "dependencies.json"
+    dep_file.write_text('{"dependencies": []}', encoding="utf-8")
 
     monkeypatch.setattr(sys, "argv", [
         "package_app.py",
@@ -590,8 +576,7 @@ def test_production_main_commits_complete_marker_on_clean_success(
 
     # Mock heavy external boundaries (both Windows and Unix)
     monkeypatch.setattr(pkg_app, "copy_project_runtime", lambda *a, **kw: None)
-    monkeypatch.setattr(pkg_app, "copy_settings_config", lambda *a, **kw: None)
-    monkeypatch.setattr(pkg_app, "copy_model_configs", lambda *a, **kw: None)
+    monkeypatch.setattr(pkg_app, "copy_runtime_config", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "copy_easytrain_python_runtime", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "build_documentation", lambda *a, **kw: None)
     monkeypatch.setattr(pkg_app, "copy_documentation", lambda *a, **kw: None)

@@ -4,7 +4,7 @@
 
 当前工程由根 [`CMakeLists.txt`](../CMakeLists.txt) 启用 C、C++ 和 CUDA。C++ 标准在 [`cmake/ConfigCompiler.cmake`](../cmake/ConfigCompiler.cmake) 中设为 C++20。Qt、SQLite、OpenCV、InferRT 和 CUDA 的查找及本机路径配置位于 [`cmake/`](../cmake/)，换机器时先检查这些配置，不要把个人绝对路径当成通用默认值。
 
-Qt 配置需要包含 Core、Gui、Quick、QML、Widgets、Charts、Network、WebEngineQuick 和 QuickTest 等当前 CMake 所需组件。第三方代码和依赖入口位于 [`3rdparty/`](../3rdparty/) 与 [`tools/dependencies.yaml`](../tools/dependencies.yaml)。
+Qt 配置需要包含 Core、Gui、Quick、QML、Widgets、Charts、Network、WebEngineQuick 和 QuickTest 等当前 CMake 所需组件。第三方代码和依赖入口位于 [`3rdparty/`](../3rdparty/) 与 [`tools/dependencies.json`](../tools/dependencies.json)。
 
 ## 获取依赖
 

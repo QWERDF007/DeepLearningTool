@@ -1,24 +1,24 @@
 # settings 模块
 
-`src/settings` 提供应用级设置的加载、运行时访问、QML 暴露和持久化能力。模块目标是让设置项完全由 `config/settings/*.yaml` 描述，C++ 不再为每一类设置维护固定参数类或硬编码参数名称。
+`src/settings` 提供应用级设置的加载、运行时访问、QML 暴露和持久化能力。模块目标是让设置项完全由 `config/settings/*.json` 描述，C++ 不再为每一类设置维护固定参数类或硬编码参数名称。
 
 ## 模块边界
 
 - CMake 目标为 `dltool_settings`，QML URI 为 `dltool.settings`。
-- 依赖 Qt Core/QML、`dltool_common`、`dltool_parameter` 和 `dltool_database`；YAML 读写工具由 `dltool_common` 统一提供。
-- YAML 配置只从应用程序目录下的 `config/settings` 读取，即 `QCoreApplication::applicationDirPath()/config/settings`。
+- 依赖 Qt Core/QML、`dltool_common`、`dltool_parameter` 和 `dltool_database`；JSON 读写工具由 `dltool_common` 统一提供。
+- JSON 配置只从应用程序目录下的 `config/settings` 读取，即 `QCoreApplication::applicationDirPath()/config/settings`。
 - 设置数据库路径由 `DataBase::applicationDatabasePath("settings.db")` 生成。
 
 ## 核心文件
 
-- `SettingsSchema.h/.cpp`：定义 YAML schema、字段模型、分组目录和数据库同步逻辑。
+- `SettingsSchema.h/.cpp`：定义 JSON schema、字段模型、分组目录和数据库同步逻辑。
 - `SettingsObjects.h/.cpp`：把字段模型转换为 QML 可直接访问的动态属性对象。
-- `SettingsKeys.h/.cpp`：定义 QML 可用的 accessor/field 枚举，并集中映射到 YAML 中的字符串 key。
+- `SettingsKeys.h/.cpp`：定义 QML 可用的 accessor/field 枚举，并集中映射到 JSON 中的字符串 key。
 - `GlobalSettings.h/.cpp`：QML 单例入口，负责加载、保存、重置和运行时对象树重建。
 
-## YAML 到运行时模型
+## JSON 到运行时模型
 
-`SettingsCatalog` 通过 `dltool_common` 的 YAML 工具加载并解析应用目录 `config/settings` 下的 `.yaml` / `.yml` 文件。每个 YAML 顶层 group 会生成一个 `SettingsFieldModel`，并通过 catalog 暴露给设置页面。
+[SettingsConfig.h](SettingsConfig.h) 是运行时和构建期共用的设置读取入口。
 
 每个 group 支持的主要元数据：
 
@@ -48,7 +48,7 @@
 
 ## QML 访问方式
 
-`GlobalSettings` 是 QML 侧统一入口，不再暴露 `project`、`data`、`ui`、`advanced` 这类固定属性。运行时对象树由 YAML 的 `accessor` 和 `parent_accessor` 动态构建，并通过 `SettingsAccessor` 枚举访问：
+`GlobalSettings` 是 QML 侧统一入口，不再暴露 `project`、`data`、`ui`、`advanced` 这类固定属性。运行时对象树由 JSON 的 `accessor` 和 `parent_accessor` 动态构建，并通过 `SettingsAccessor` 枚举访问：
 
 ```qml
 readonly property var uiSettings: GlobalSettings.settingsObjectFor(SettingsAccessor.Ui)
@@ -109,14 +109,7 @@ QML 侧优先使用枚举入口，避免手写 accessor path：
 
 动态设置示例：
 
-```yaml
-- name_en: device
-  name_cn: 计算设备
-  value_type: string
-  param_type: dynamic
-  display_type: combo
-  backend_key: inferrt.compute_devices
-```
+示例见[区域检索设置](../../config/settings/RegionSearchSettings.json)。
 
 provider 抽象和全局注册表位于 `dltool_parameter`，模型、设置和 feature 模块可以共享；新增 provider 只需继承 `DynamicOptionsProvider` 并注册即可。显示值只用于界面，实际值用于数据库和后端配置。
 
@@ -127,11 +120,11 @@ provider 抽象和全局注册表位于 `dltool_parameter`，模型、设置和 
 同步流程：
 
 1. `GlobalSettings::load()` 调用 `SettingsCatalog::syncAndLoad()`。
-2. catalog 首次加载 YAML schema。
+2. catalog 首次加载 JSON schema。
 3. 每个 group 以自己的 `table` 对应一张数据库表。
 4. 表结构使用数据库模块中的统一 settings 表模板。
 5. `syncSettingsSchema()` 同步 schema 行。
-6. `loadSettings()` 读取已保存值并覆盖 YAML 默认值。
+6. `loadSettings()` 读取已保存值并覆盖 JSON 默认值。
 
 保存流程：
 
@@ -142,17 +135,17 @@ provider 抽象和全局注册表位于 `dltool_parameter`，模型、设置和 
 
 ## 重置行为
 
-`GlobalSettings::reset()` 会把所有字段恢复为 YAML 中的 `default_value`，如果没有单独配置 `default_value`，则使用 `value`。重置后会重新加载各 `SettingsGroup` 的动态属性，并调度自动保存。
+`GlobalSettings::reset()` 会把所有字段恢复为 JSON 中的 `default_value`，如果没有单独配置 `default_value`，则使用 `value`。重置后会重新加载各 `SettingsGroup` 的动态属性，并调度自动保存。
 
 `SettingsFieldModel::resetValues()` 会对实际变化的字段发出 `valueChanged`，用于同步 QML 控件和动态属性对象。
 
 ## 扩展设置项
 
-新增或删除设置项时优先修改 `config/settings/*.yaml`：
+新增或删除设置项时优先修改 `config/settings/*.json`：
 
-1. 新增 group：添加一个 YAML 顶层 group，并配置 `table`、`accessor`、`label` 和 `sections`。
+1. 新增 group：添加一个 JSON 顶层 group，并配置 `table`、`accessor`、`label` 和 `sections`。
 2. 新增字段：在 group 的对应 section 节点下添加 field，并配置 `name_en`、`property_name`、`description`、`value_type`、`value`、`display_type` 等。
 3. 动态列表：简单列表使用 `options`；需要显示值和保存值不一致时，使用 `options_values`；如果列表依赖其它字段值，使用 `options_map` 这类 key-values 结构，例如按 `model` 映射到不同特征层名列表。
 4. 访问路径：通过 `accessor` 和 `parent_accessor` 决定，例如 `parent_accessor: advanced` + `accessor: roiSearch` 对应内部路径 `advanced.roiSearch`，QML 使用 `SettingsAccessor.RoiSearch` 访问。
 
-只要 YAML schema、数据库模板和设置页面控件类型支持，对应设置无需新增 C++ 参数类。
+只要 JSON schema、数据库模板和设置页面控件类型支持，对应设置无需新增 C++ 参数类。

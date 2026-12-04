@@ -3,7 +3,7 @@
 # Installed packages may omit the source-tree manifest; callers then continue
 # with environment and CMake prefix discovery.
 function(dlt_dependency_default dependency_name output_variable)
-    set(_manifest "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/dependencies.yaml")
+    set(_manifest "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../tools/dependencies.json")
     if(DEFINED DLT_DEPENDENCY_MANIFEST AND NOT DLT_DEPENDENCY_MANIFEST STREQUAL "")
         set(_manifest "${DLT_DEPENDENCY_MANIFEST}")
     elseif(DEFINED INFERRT_DEPENDENCY_MANIFEST AND NOT INFERRT_DEPENDENCY_MANIFEST STREQUAL "")
@@ -20,61 +20,26 @@ function(dlt_dependency_default dependency_name output_variable)
         set(_platform_default_key "linux_default")
     endif()
 
-    set(_platform_result "")
-    set(_fallback_result "")
     if(EXISTS "${_manifest}")
-        file(STRINGS "${_manifest}" _manifest_lines)
-        set(_in_dependency OFF)
-        foreach(_line IN LISTS _manifest_lines)
-            string(REGEX MATCH
-                "^[ ]*-[ ]+name:[ ]*([A-Za-z0-9_.-]+)[ ]*$"
-                _name_match "${_line}")
-            if(_name_match)
-                set(_entry_name "${_name_match}")
-                string(REGEX REPLACE "^[ ]*-[ ]+name:[ ]*"
-                    "" _entry_name "${_entry_name}")
-                if(_entry_name STREQUAL "${dependency_name}")
-                    set(_in_dependency ON)
-                    set(_platform_result "")
-                    set(_fallback_result "")
-                else()
-                    set(_in_dependency OFF)
+        file(READ "${_manifest}" _document)
+        string(JSON _count LENGTH "${_document}" dependencies)
+        math(EXPR _last "${_count} - 1")
+        if(_count GREATER 0)
+            foreach(_i RANGE 0 ${_last})
+                string(JSON _entry GET "${_document}" dependencies ${_i})
+                string(JSON _name GET "${_entry}" name)
+                if(_name STREQUAL dependency_name)
+                    foreach(_key IN ITEMS ${_platform_default_key} default)
+                        string(JSON _value ERROR_VARIABLE _error GET "${_entry}" ${_key})
+                        if(NOT _error AND NOT _value STREQUAL "")
+                            set(_result "${_value}")
+                            break()
+                        endif()
+                    endforeach()
+                    break()
                 endif()
-                continue()
-            endif()
-
-            if(_in_dependency)
-                if(_platform_default_key)
-                    string(REGEX MATCH
-                        "^[ ]*${_platform_default_key}:[ ]*(.+)[ ]*$"
-                        _platform_default_match "${_line}")
-                    if(_platform_default_match)
-                        set(_platform_result "${_platform_default_match}")
-                        string(REGEX REPLACE
-                            "^[ ]*${_platform_default_key}:[ ]*"
-                            "" _platform_result "${_platform_result}")
-                        string(REGEX REPLACE "^[ ]*[\"'](.*)[\"'][ ]*$"
-                            "\\1" _platform_result "${_platform_result}")
-                    endif()
-                endif()
-
-                string(REGEX MATCH "^[ ]*default:[ ]*(.+)[ ]*$"
-                    _default_match "${_line}")
-                if(_default_match)
-                    set(_fallback_result "${_default_match}")
-                    string(REGEX REPLACE "^[ ]*default:[ ]*"
-                        "" _fallback_result "${_fallback_result}")
-                    string(REGEX REPLACE "^[ ]*[\"'](.*)[\"'][ ]*$"
-                        "\\1" _fallback_result "${_fallback_result}")
-                endif()
-            endif()
-        endforeach()
-    endif()
-
-    if(_platform_result)
-        set(_result "${_platform_result}")
-    else()
-        set(_result "${_fallback_result}")
+            endforeach()
+        endif()
     endif()
 
     set(${output_variable} "${_result}" PARENT_SCOPE)
@@ -125,7 +90,7 @@ endfunction()
 # 1. Command-line -D / user explicit variable
 # 2. Environment variables
 # 3. CMake prefix paths (if matching required files)
-# 4. Manifest default (tools/dependencies.yaml)
+# 4. Manifest default (tools/dependencies.json)
 # 5. Legacy CMake cache
 function(dlt_dependency_resolve_path output_variable origin_variable dependency_name)
     set(_options)
@@ -202,7 +167,7 @@ function(dlt_dependency_resolve_path output_variable origin_variable dependency_
         endforeach()
     endif()
 
-    # 4. dependencies.yaml 清单默认值
+    # 4. dependencies.json 清单默认值
     if(NOT _resolved_value)
         dlt_dependency_default("${dependency_name}" _default_value)
         if(_default_value AND EXISTS "${_default_value}")

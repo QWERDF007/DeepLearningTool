@@ -72,14 +72,14 @@ QuiComboBox {
         editText = text
     }
 
-    function yamlFeatureNames() {
+    function configuredFeatureNames() {
         let names = GlobalSettings.catalog.optionsForField(settingsAccessor, featureNameField, modelName)
         return names ? names : []
     }
 
     function refreshFeatureNames() {
         let names = []
-        let configuredNames = yamlFeatureNames()
+        let configuredNames = configuredFeatureNames()
         for (let k = 0; k < configuredNames.length; ++k) {
             appendUnique(names, configuredNames[k])
         }

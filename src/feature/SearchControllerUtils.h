@@ -6,10 +6,11 @@
 #include "settings/SettingsKeys.h"
 
 #include <inferrt/features/DinoRegionSearch.hpp>
+#include <inferrt/features/FeatureConfig.hpp>
 #include <inferrt/features/ImageCluster.hpp>
-#include <inferrt/features/ImageSearch.hpp>
+#include <inferrt/search/ImageSearch.hpp>
 #include <inferrt/features/RoiCluster.hpp>
-#include <inferrt/features/RoiSearch.hpp>
+#include <inferrt/search/RoiSearch.hpp>
 
 #include <QString>
 #include <QVariantList>
@@ -141,14 +142,14 @@ FEATURE_API RoiClusterSettings readRoiClusterSettings(const dltool::settings::Gl
  * @param config 目标配置
  * @param settings 基础设置
  */
-FEATURE_API void applyImageSearchBaseConfig(irt::features::ImageSearchConfig &config, const ImageSearchBaseSettings &settings);
+FEATURE_API void applyImageSearchBaseConfig(irt::search::ImageSearchConfig &config, const ImageSearchBaseSettings &settings);
 
 /**
  * @brief 将基础设置应用到 RoiSearchConfig
  * @param config 目标配置
  * @param settings 基础设置
  */
-FEATURE_API void applyImageSearchBaseConfig(irt::features::RoiSearchConfig &config, const ImageSearchBaseSettings &settings);
+FEATURE_API void applyImageSearchBaseConfig(irt::search::RoiSearchConfig &config, const ImageSearchBaseSettings &settings);
 
 /**
  * @brief 将图像聚类设置应用到 ImageClusterConfig
@@ -192,12 +193,12 @@ FEATURE_API QString indexPathForRequest(const QString &index_dir_path, const QSt
 
 FEATURE_API QString formatElapsed(qint64 elapsed_ms);
 
-FEATURE_API bool resolveProgressCount(const irt::features::ImageSearchBuildProgress &progress, size_t gallery_count,
+FEATURE_API bool resolveProgressCount(const irt::search::ImageSearchBuildProgress &progress, size_t gallery_count,
                                       size_t &processed, size_t &total);
 
-FEATURE_API int progressPercent(const irt::features::ImageSearchBuildProgress &progress, size_t gallery_count);
+FEATURE_API int progressPercent(const irt::search::ImageSearchBuildProgress &progress, size_t gallery_count);
 
-FEATURE_API QString formatBuildProgressMessage(const irt::features::ImageSearchBuildProgress &progress, size_t gallery_count);
+FEATURE_API QString formatBuildProgressMessage(const irt::search::ImageSearchBuildProgress &progress, size_t gallery_count);
 
 FEATURE_API bool resolveProgressCount(const irt::features::DinoBuildProgress &progress, size_t gallery_count,
                                       size_t &processed, size_t &total);
@@ -212,7 +213,7 @@ FEATURE_API void addProgressMessage(int level, const QString &message, const QSt
 
 FEATURE_API irt::features::RoiFeatureMode parseRoiFeatureMode(const QString &mode_str);
 
-FEATURE_API bool roiFromLabelData(const QVariantMap &data, irt::features::RoiSearchBox &box);
+FEATURE_API bool roiFromLabelData(const QVariantMap &data, irt::search::RoiSearchBox &box);
 
 FEATURE_API bool roiItemFromLabelData(int64_t roi_id, const std::filesystem::path &image_path,
                                       const QVariantMap &data, irt::features::RoiFeatureItem &item);

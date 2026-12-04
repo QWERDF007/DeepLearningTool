@@ -2,14 +2,14 @@
 
 #include "common/MaskPolygonUtils.h"
 #include "common/Utils.h"
-#include "common/YamlUtils.h"
+#include "common/JsonUtils.h"
 #include "core/CoreDef.h"
 #include "data/DatasetExportSource.h"
 #include "data/DatasetIO.h"
 #include "model/ModelTaskTypes.h"
 
 #include <spdlog/spdlog.h>
-#include <yaml-cpp/yaml.h>
+#include <QJsonArray>
 
 #include <QDir>
 #include <QFile>
@@ -33,8 +33,6 @@
 
 using dltool::common::cleanPath;
 using dltool::common::ensureDirectory;
-using dltool::common::yaml::setMapValue;
-using dltool::common::yaml::variantToYaml;
 
 namespace dltool::model {
 
@@ -456,52 +454,6 @@ bool writeUltralyticsDatasetConfig(const QString &path, const QString &dataset_d
     return true;
 }
 
-void removeLegacyAnomalibSplitFiles(const QString &dataset_dir, const QString &train_dir)
-{
-    const auto remove_if_inside = [](const QString &root, const QString &name)
-    {
-        const QString clean_root = cleanPath(QFileInfo(root).absoluteFilePath());
-        if (clean_root.isEmpty())
-            return;
-        const QString path = cleanPath(QFileInfo(QDir(clean_root).filePath(name)).absoluteFilePath());
-        if (path.startsWith(clean_root + QStringLiteral("/"), Qt::CaseInsensitive) && QFileInfo::exists(path))
-            QFile::remove(path);
-    };
-
-    const QStringList dataset_names = {QStringLiteral("train.txt"),         QStringLiteral("validation.txt"),
-                                       QStringLiteral("train_labels.json"), QStringLiteral("validation_labels.json"),
-                                       QStringLiteral("train.yaml"),        QStringLiteral("validation.yaml")};
-    const QStringList train_names   = {QStringLiteral("train.yaml"), QStringLiteral("validation.yaml")};
-    for (const QString &name : dataset_names) remove_if_inside(dataset_dir, name);
-    for (const QString &name : train_names) remove_if_inside(train_dir, name);
-}
-
-bool writeJsonFile(const QString &path, const QVariant &value, QString *err_msg, const QString &message)
-{
-    const QByteArray encoded = QJsonDocument::fromVariant(value).toJson(QJsonDocument::Compact);
-    if (encoded.isEmpty())
-    {
-        if (err_msg != nullptr)
-            *err_msg = QString("%1: JSON 编码失败").arg(message);
-        return false;
-    }
-
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-    {
-        if (err_msg != nullptr)
-            *err_msg = QString("%1: %2").arg(message, file.errorString());
-        return false;
-    }
-    if (file.write(encoded) != encoded.size() || !file.commit())
-    {
-        if (err_msg != nullptr)
-            *err_msg = QString("%1: %2").arg(message, file.errorString());
-        return false;
-    }
-    return true;
-}
-
 QString writeFsSam2LabelMask(const QVariantMap &label_data, int image_width, int image_height, const QString &masks_dir,
                              qint64 image_id, qint64 label_id, QString *err_msg)
 {
@@ -631,7 +583,7 @@ struct SplitExportContext
     QString                                  split_name;
     QString                                  split_dir;
     QString                                  masks_dir;
-    YAML::Node                               images{YAML::NodeType::Sequence};
+    QJsonArray images;
     std::map<qint64, int>                    class_indices;
     QMap<int, QString>                       class_names;
     std::set<qint64>                         good_classes;
@@ -746,7 +698,7 @@ public:
             if (!readSelectedImage(ctx, image_id, image))
                 continue;
 
-            YAML::Node labels(YAML::NodeType::Sequence);
+            QJsonArray labels;
             if (!appendSelectedLabels(ctx, image, labels, err_msg))
                 return {};
 
@@ -784,7 +736,7 @@ protected:
 
     virtual LabelExportDecision augmentLabel(SplitExportContext &ctx, ImageExportContext &image, qint64 label_id,
                                              qint64 label_class_id, const QString &class_group,
-                                             const QVariantMap &label_data, YAML::Node &label, QString *err_msg) const
+                                             const QVariantMap &label_data, QJsonObject &label, QString *err_msg) const
     {
         Q_UNUSED(ctx)
         Q_UNUSED(image)
@@ -797,7 +749,7 @@ protected:
         return LabelExportDecision::Keep;
     }
 
-    virtual bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const YAML::Node &labels,
+    virtual bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const QJsonArray &labels,
                              QString *err_msg) const = 0;
 
     virtual QString imageListPath(const SplitExportContext &ctx, const ImageExportContext &image) const
@@ -808,17 +760,17 @@ protected:
 
     virtual QVariantMap finishSplit(SplitExportContext &ctx, QString *err_msg) const = 0;
 
-    YAML::Node baseLabelNode(SplitExportContext &ctx, qint64 label_id, qint64 label_class_id, const QString &class_name,
+    QJsonObject baseLabelNode(SplitExportContext &ctx, qint64 label_id, qint64 label_class_id, const QString &class_name,
                              const QString &class_group, const QVariantMap &label_data) const
     {
-        YAML::Node node(YAML::NodeType::Map);
-        setMapValue(node, mappedValue(genericLabelFieldNames(), GenericLabelField::LabelId), label_id);
-        setMapValue(node, mappedValue(genericLabelFieldNames(), GenericLabelField::LabelClassId), label_class_id);
-        setMapValue(node, mappedValue(genericLabelFieldNames(), GenericLabelField::LabelClassName), class_name);
-        setMapValue(node, mappedValue(genericLabelFieldNames(), GenericLabelField::LabelClassGroup), class_group);
-        setMapValue(node, mappedValue(genericLabelFieldNames(), GenericLabelField::ClassIndex),
+        QJsonObject node;
+        node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::LabelId), label_id);
+        node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::LabelClassId), label_class_id);
+        node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::LabelClassName), class_name);
+        node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::LabelClassGroup), class_group);
+        node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::ClassIndex),
                     classIndex(label_class_id, ctx.class_indices));
-        setMapValue(node, mappedValue(genericLabelFieldNames(), GenericLabelField::Data), variantToYaml(label_data));
+        node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::Data), QJsonObject::fromVariantMap(label_data));
         return node;
     }
 
@@ -850,7 +802,7 @@ private:
         return true;
     }
 
-    bool appendSelectedLabels(SplitExportContext &ctx, ImageExportContext &image, YAML::Node &labels,
+    bool appendSelectedLabels(SplitExportContext &ctx, ImageExportContext &image, QJsonArray &labels,
                               QString *err_msg) const
     {
         for (const int64_t label_id : ctx.source->imageLabelIds(image.image_id))
@@ -862,7 +814,7 @@ private:
             const QString     class_name  = ctx.source->labelClassName(label_class_id);
             const QString     class_group = ctx.source->labelClassGroup(label_class_id);
             const QVariantMap label_data  = ctx.source->labelData(label_id);
-            YAML::Node        label = baseLabelNode(ctx, label_id, label_class_id, class_name, class_group, label_data);
+            QJsonObject        label = baseLabelNode(ctx, label_id, label_class_id, class_name, class_group, label_data);
 
             const LabelExportDecision decision
                 = augmentLabel(ctx, image, label_id, label_class_id, class_group, label_data, label, err_msg);
@@ -888,31 +840,31 @@ private:
 class GenericDatasetOrganizer : public DatasetOrganizerBase
 {
 protected:
-    bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const YAML::Node &labels,
+    bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const QJsonArray &labels,
                      QString *err_msg) const override
     {
         Q_UNUSED(err_msg)
 
-        YAML::Node image_node(YAML::NodeType::Map);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::Id), image.image_id);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::Path),
+        QJsonObject image_node;
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::Id), image.image_id);
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::Path),
                     cleanPath(image.image_path));
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::DatasetId), image.dataset_id);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::DatasetName),
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::DatasetId), image.dataset_id);
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::DatasetName),
                     ctx.source->datasetName(image.dataset_id));
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::Width), image.width);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::Height), image.height);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::ImageLabelClassId),
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::Width), image.width);
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::Height), image.height);
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::ImageLabelClassId),
                     image.image_label_class_id);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::ImageLabelClassName),
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::ImageLabelClassName),
                     image.image_label_class_name);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::ImageLabelGroup),
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::ImageLabelGroup),
                     image.image_label_group);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::Anomaly),
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::Anomaly),
                     image.has_anomaly_label);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::LabelIndex),
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::LabelIndex),
                     image.has_anomaly_label ? 1 : 0);
-        setMapValue(image_node, mappedValue(genericImageFieldNames(), GenericImageField::Labels), labels);
+        image_node.insert(mappedValue(genericImageFieldNames(), GenericImageField::Labels), labels);
         ctx.images.push_back(image_node);
         return true;
     }
@@ -927,8 +879,7 @@ protected:
         if (ctx.split != DatasetSplit::Test)
         {
             const QString  labels_path = splitLabelsPath(ctx.request->dataset_dir, ctx.split_name);
-            const QVariant labels      = common::yaml::nodeVariant(ctx.images);
-            if (!writeJsonFile(labels_path, labels, err_msg, QString("写入数据集标注文件失败")))
+            if (!common::json::writeFileAtomic(labels_path, QJsonDocument(ctx.images), err_msg))
                 return {};
         }
 
@@ -951,7 +902,7 @@ protected:
                                        + (suffix.isEmpty() ? QStringLiteral(".jpg") : QStringLiteral(".") + suffix)));
     }
 
-    bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const YAML::Node &labels,
+    bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const QJsonArray &labels,
                      QString *err_msg) const override
     {
         if (!GenericDatasetOrganizer::appendImage(ctx, image, labels, err_msg))
@@ -979,13 +930,13 @@ protected:
         }
         QTextStream stream(&label_file);
         stream.setEncoding(QStringConverter::Utf8);
-        for (const YAML::Node &entry : labels)
+        for (const QJsonValue &entry : labels)
         {
-            const int class_index = entry["class_index"] ? entry["class_index"].as<int>() : -1;
+            const int class_index = entry["class_index"].toInt(-1);
             if (class_index < 0)
                 continue;
 
-            const QVariantMap data = common::yaml::nodeVariant(entry["data"]).toMap();
+            const QVariantMap data = entry["data"].toObject().toVariantMap();
             QStringList       values;
             values << QString::number(image.image_id) << QString::number(class_index);
             if (ctx.request->method == dltool::core::DeepLearningMethod::Segmentation)
@@ -1001,7 +952,7 @@ protected:
             }
             else
             {
-                const QVariantMap yolo = entry["yolo"].IsMap() ? common::yaml::nodeVariant(entry["yolo"]).toMap()
+                const QVariantMap yolo = entry["yolo"].isObject() ? entry["yolo"].toObject().toVariantMap()
                                                                : labelYoloData(data, image.width, image.height);
                 const QStringList keys
                     = {QStringLiteral("cx"), QStringLiteral("cy"), QStringLiteral("width"), QStringLiteral("height")};
@@ -1042,7 +993,7 @@ protected:
 
     LabelExportDecision augmentLabel(SplitExportContext &ctx, ImageExportContext &image, qint64 label_id,
                                      qint64 label_class_id, const QString &class_group, const QVariantMap &label_data,
-                                     YAML::Node &label, QString *err_msg) const override
+                                     QJsonObject &label, QString *err_msg) const override
     {
         Q_UNUSED(ctx)
         Q_UNUSED(label_id)
@@ -1052,7 +1003,7 @@ protected:
 
         const QVariantMap yolo = labelYoloData(label_data, image.width, image.height);
         if (!yolo.isEmpty())
-            setMapValue(label, mappedValue(yoloLabelFieldNames(), YoloLabelField::Yolo), variantToYaml(yolo));
+            label.insert(mappedValue(yoloLabelFieldNames(), YoloLabelField::Yolo), QJsonObject::fromVariantMap(yolo));
         return LabelExportDecision::Keep;
     }
 };
@@ -1077,7 +1028,7 @@ protected:
 
     LabelExportDecision augmentLabel(SplitExportContext &ctx, ImageExportContext &image, qint64 label_id,
                                      qint64 label_class_id, const QString &class_group, const QVariantMap &label_data,
-                                     YAML::Node &label, QString *err_msg) const override
+                                     QJsonObject &label, QString *err_msg) const override
     {
         Q_UNUSED(label_class_id)
         Q_UNUSED(class_group)
@@ -1091,7 +1042,7 @@ protected:
                 return LabelExportDecision::Skip;
 
             const QString mask_path = cleanPath(fsSam2MaskPath(ctx.masks_dir, image.image_id, label_id));
-            setMapValue(label, mappedValue(fsSam2LabelFieldNames(), FsSam2LabelField::MaskPath), mask_path);
+            label.insert(mappedValue(fsSam2LabelFieldNames(), FsSam2LabelField::MaskPath), mask_path);
             return LabelExportDecision::Keep;
         }
 
@@ -1107,7 +1058,7 @@ protected:
         if (mask_path.isEmpty())
             return LabelExportDecision::Skip;
 
-        setMapValue(label, mappedValue(fsSam2LabelFieldNames(), FsSam2LabelField::MaskPath), mask_path);
+        label.insert(mappedValue(fsSam2LabelFieldNames(), FsSam2LabelField::MaskPath), mask_path);
         return LabelExportDecision::Keep;
     }
 
@@ -1147,21 +1098,8 @@ protected:
         {
             const QString label_file_path
                 = QDir(ctx.request->dataset_dir).filePath(QString("%1_labels.json").arg(ctx.split_name));
-            QSaveFile label_file(label_file_path);
-            if (!label_file.open(QIODevice::WriteOnly | QIODevice::Text))
-            {
-                if (err_msg != nullptr)
-                    *err_msg = QString("打开 FS-SAM2 标注文件失败: %1").arg(label_file.errorString());
+            if (!common::json::writeFileAtomic(label_file_path, QJsonDocument(ctx.images), err_msg))
                 return {};
-            }
-            const QByteArray labels_json
-                = QJsonDocument::fromVariant(common::yaml::nodeVariant(ctx.images)).toJson(QJsonDocument::Compact);
-            if (label_file.write(labels_json) != labels_json.size() || !label_file.commit())
-            {
-                if (err_msg != nullptr)
-                    *err_msg = QString("写入 FS-SAM2 标注文件失败: %1").arg(label_file.errorString());
-                return {};
-            }
         }
 
         return {
@@ -1193,7 +1131,7 @@ protected:
 
     LabelExportDecision augmentLabel(SplitExportContext &ctx, ImageExportContext &image, qint64 label_id,
                                      qint64 label_class_id, const QString &class_group, const QVariantMap &label_data,
-                                     YAML::Node &label, QString *err_msg) const override
+                                     QJsonObject &label, QString *err_msg) const override
     {
         Q_UNUSED(ctx)
         Q_UNUSED(label_id)
@@ -1210,7 +1148,7 @@ protected:
         return LabelExportDecision::Keep;
     }
 
-    bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const YAML::Node &labels,
+    bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const QJsonArray &labels,
                      QString *err_msg) const override
     {
         Q_UNUSED(labels)
@@ -1292,7 +1230,7 @@ protected:
 
     LabelExportDecision augmentLabel(SplitExportContext &ctx, ImageExportContext &image, qint64 label_id,
                                      qint64 label_class_id, const QString &class_group, const QVariantMap &label_data,
-                                     YAML::Node &label, QString *err_msg) const override
+                                     QJsonObject &label, QString *err_msg) const override
     {
         Q_UNUSED(label_id)
         Q_UNUSED(label)
@@ -1317,7 +1255,7 @@ protected:
         return LabelExportDecision::Keep;
     }
 
-    bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const YAML::Node &labels,
+    bool appendImage(SplitExportContext &ctx, const ImageExportContext &image, const QJsonArray &labels,
                      QString *err_msg) const override
     {
         Q_UNUSED(labels)
@@ -1478,7 +1416,6 @@ QVariantMap ModelDatasetOrganizer::organize(const ModelDatasetExportRequest &req
 
     if (file_list_layout)
     {
-        removeLegacyAnomalibSplitFiles(request.dataset_dir, request.train_dir);
         if (isTrainModelTask(request.task_type) && !request.train_dir.trimmed().isEmpty()
             && !datasets.contains(mappedValue(datasetConfigFieldNames(), DatasetConfigField::Validation)))
         {

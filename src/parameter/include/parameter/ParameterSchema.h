@@ -2,14 +2,14 @@
 
 #include "parameter/ParameterTypes.h"
 
-#include <yaml-cpp/yaml.h>
+#include <QJsonObject>
 
 #include <QVector>
 
 namespace dltool::parameter {
 
-/** 从 YAML 节点解析公共参数字段。 */
-PARAMETER_API ParameterSpec parseParameterSpec(const YAML::Node &node);
+/** 从 JSON 节点解析公共参数字段。 */
+PARAMETER_API ParameterSpec parseParameterSpec(const QJsonObject &node);
 
 /** 解析参数的动态选项，并更新显示值、实际值映射和默认值。 */
 PARAMETER_API bool resolveParameterOptions(ParameterSpec &parameter, const QVariantMap &context = {});

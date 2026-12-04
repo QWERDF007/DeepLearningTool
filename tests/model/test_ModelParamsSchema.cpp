@@ -51,7 +51,7 @@ bool writeConfig(const QString &runtime_root, const QString &framework, const QS
     if (!QDir().mkpath(directory))
         return false;
 
-    const QString path = QDir(directory).filePath(architecture + QStringLiteral(".yaml"));
+    const QString path = QDir(directory).filePath(architecture + QStringLiteral(".json"));
     QFile         file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
         return false;
@@ -93,17 +93,9 @@ private slots:
         QCOMPARE(combo.options, QVariantList({QStringLiteral("a"), QStringLiteral("b")}));
     }
 
-    void missingOrInvalidSchemaReturnsSafeEmptyValueObject()
+    void missingSchemaReportsError()
     {
-        const ModelParamsSchema empty = loadModelParamsSchema({}, {});
-        QVERIFY(empty.framework_name.isEmpty());
-        QVERIFY(empty.train_groups.empty());
-        const ModelParamsSchema missing
-            = loadModelParamsSchema(QStringLiteral("missing-framework"), QStringLiteral("missing-model"));
-        QCOMPARE(missing.framework_name, QStringLiteral("missing-framework"));
-        QCOMPARE(missing.model_architecture, QStringLiteral("missing-model"));
-        QVERIFY(missing.config_path.isEmpty());
-        QVERIFY(missing.test_groups.empty());
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, loadModelParamsSchema("missing-framework", "missing-model"));
     }
 
     void loadsDirectModelNodeFromIsolatedRuntimeRoot()
@@ -115,31 +107,48 @@ private slots:
         QString config_path;
         QVERIFY(writeConfig(
             temp.path(), QStringLiteral("fixture-framework"), QStringLiteral("DirectModel"),
-            QByteArrayLiteral(
-                "framework: fixture-framework\n"
-                "model_architecture: DirectModel\n"
-                "model_name: Direct Display\n"
-                "method: Detection\n"
-                "train_params:\n"
-                "  - name_en: training\n"
-                "    name_cn: Training\n"
-                "    description: Main training settings\n"
-                "    enabled: false\n"
-                "    part_index: 2\n"
-                "    params:\n"
-                "      - name_en: epochs\n"
-                "        name_cn: Epochs\n"
-                "        value: 12\n"
-                "        value_type: int\n"
-                "        value_range: [1, 100, 1]\n"
-                "        display_type: spin\n"
-                "test_params:\n"
-                "  - name_en: inference\n"
-                "    params:\n"
-                "      - name_en: threshold\n"
-                "        value: 0.75\n"
-                "        value_type: double\n"
-                "        display_type: slider\n"),
+            QByteArrayLiteral(R"({
+  "framework": "fixture-framework",
+  "model_architecture": "DirectModel",
+  "model_name": "Direct Display",
+  "method": "Detection",
+  "train_params": [
+    {
+      "name_en": "training",
+      "name_cn": "Training",
+      "description": "Main training settings",
+      "enabled": false,
+      "part_index": 2,
+      "params": [
+        {
+          "name_en": "epochs",
+          "name_cn": "Epochs",
+          "value": 12,
+          "value_type": "int",
+          "value_range": [
+            1,
+            100,
+            1
+          ],
+          "display_type": "spin"
+        }
+      ]
+    }
+  ],
+  "test_params": [
+    {
+      "name_en": "inference",
+      "params": [
+        {
+          "name_en": "threshold",
+          "value": 0.75,
+          "value_type": "double",
+          "display_type": "slider"
+        }
+      ]
+    }
+  ]
+})"),
             &config_path));
 
         const ModelParamsSchema schema
@@ -166,7 +175,7 @@ private slots:
         QCOMPARE(schema.test_groups.front().params.front().display_type, QStringLiteral("slider"));
     }
 
-    void loadsNestedModelNodeByArchitectureName()
+    void rejectsWrappedModel()
     {
         QTemporaryDir temp = makeTemporaryRuntimeRoot();
         QVERIFY(temp.isValid());
@@ -174,33 +183,32 @@ private slots:
 
         QVERIFY(writeConfig(
             temp.path(), QStringLiteral("fixture-framework"), QStringLiteral("NestedModel"),
-            QByteArrayLiteral(
-                "NestedModel:\n"
-                "  framework: nested-framework\n"
-                "  model_architecture: NestedArchitecture\n"
-                "  model_name: Nested Display\n"
-                "  method: Segmentation\n"
-                "  train_params:\n"
-                "    - name_en: network\n"
-                "      params:\n"
-                "        - name_en: depth\n"
-                "          value: 4\n"
-                "          value_type: int\n"
-                "  test_params: []\n")));
+            QByteArrayLiteral(R"({
+  "NestedModel": {
+    "framework": "nested-framework",
+    "model_architecture": "NestedArchitecture",
+    "model_name": "Nested Display",
+    "method": "Segmentation",
+    "train_params": [
+      {
+        "name_en": "network",
+        "params": [
+          {
+            "name_en": "depth",
+            "value": 4,
+            "value_type": "int"
+          }
+        ]
+      }
+    ],
+    "test_params": []
+  }
+})")));
 
-        const ModelParamsSchema schema
-            = loadModelParamsSchema(QStringLiteral("fixture-framework"), QStringLiteral("NestedModel"));
-        QCOMPARE(schema.framework_name, QStringLiteral("nested-framework"));
-        QCOMPARE(schema.model_architecture, QStringLiteral("NestedArchitecture"));
-        QCOMPARE(schema.model_name, QStringLiteral("Nested Display"));
-        QCOMPARE(schema.method, QStringLiteral("Segmentation"));
-        QVERIFY(!schema.config_path.isEmpty());
-        QCOMPARE(schema.train_groups.size(), size_t(1));
-        QCOMPARE(schema.train_groups.front().params.front().value.toInt(), 4);
-        QVERIFY(schema.test_groups.empty());
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, loadModelParamsSchema("fixture-framework", "NestedModel"));
     }
 
-    void invalidYamlReturnsSafeSchemaAndRestoresRuntimeRoot()
+    void invalidJsonReportsErrorAndRestoresRuntimeRoot()
     {
         const QByteArray previous_value = qgetenv("DLT_RUNTIME_ROOT");
         const bool       was_set       = qEnvironmentVariableIsSet("DLT_RUNTIME_ROOT");
@@ -211,15 +219,8 @@ private slots:
             RuntimeRootGuard runtime_root(temp.path());
 
             QVERIFY(writeConfig(temp.path(), QStringLiteral("fixture-framework"), QStringLiteral("BrokenModel"),
-                                QByteArrayLiteral("framework: fixture-framework\ntrain_params: [\n")));
-            const ModelParamsSchema schema
-                = loadModelParamsSchema(QStringLiteral("fixture-framework"), QStringLiteral("BrokenModel"));
-            QCOMPARE(schema.framework_name, QStringLiteral("fixture-framework"));
-            QCOMPARE(schema.model_architecture, QStringLiteral("BrokenModel"));
-            QCOMPARE(schema.model_name, QStringLiteral("BrokenModel"));
-            QVERIFY(schema.config_path.isEmpty());
-            QVERIFY(schema.train_groups.empty());
-            QVERIFY(schema.test_groups.empty());
+                                QByteArrayLiteral("{broken")));
+            QVERIFY_THROWS_EXCEPTION(std::runtime_error, loadModelParamsSchema("fixture-framework", "BrokenModel"));
         }
 
         if (was_set)

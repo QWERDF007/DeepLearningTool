@@ -31,3 +31,11 @@ dlt_add_test_executable(dltool_common_async_operation_workflow_tests
         "PATH=path_list_prepend:${OpenCV_BIN_DIR}"
         "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
 )
+
+dlt_add_test_executable(dltool_common_json_tests
+    SOURCES test_JsonUtils.cpp
+    LINK_LIBRARIES Qt6::Core Qt6::Test dltool_common
+    INCLUDE_DIRECTORIES ${CMAKE_SOURCE_DIR}/src/common/include
+    LABELS "ordinary;common"
+    ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
+)

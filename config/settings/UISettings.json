@@ -1,0 +1,44 @@
+{
+  "UISettings": {
+    "table": "ui_settings",
+    "accessor": "ui",
+    "category": "general",
+    "ordinal_index": 30,
+    "label": "界面设置",
+    "sections": [
+      {
+        "name": "图像",
+        "fields": [
+          {
+            "name_en": "brightness",
+            "name_cn": "图像亮度",
+            "description": "用于配置界面设置中图像相关的图像亮度。",
+            "property_name": "imageBrightness",
+            "value": 0.0,
+            "value_type": "double",
+            "value_range": [
+              -1.0,
+              1.0,
+              0.1
+            ],
+            "display_type": "slider"
+          },
+          {
+            "name_en": "contrast",
+            "name_cn": "图像对比度",
+            "description": "用于配置界面设置中图像相关的图像对比度。",
+            "property_name": "imageContrast",
+            "value": 0.0,
+            "value_type": "double",
+            "value_range": [
+              -1.0,
+              1.0,
+              0.1
+            ],
+            "display_type": "slider"
+          }
+        ]
+      }
+    ]
+  }
+}
