@@ -4,22 +4,15 @@
 .clang-format[FQ4S]: F:配置C++格式化的缩进、换行、限定符和头文件排序 | R:- | A:BasedOnStyle,IncludeCategories,QualifierOrder | S:-
 .gitattributes[FV5T]: F:统一文本检出的换行字节并自动识别二进制 | R:- | A:text=auto,eol=lf | S:覆盖autocrlf以保持AOCI原始字节基线跨平台一致
 .gitignore[FV4T]: F:排除编译产物、缓存、日志和机器绑定的宿主配置 | R:code:.gitmodules | A:- | S:-
-.gitmodules[FV6T]: F:声明SQL、日志、QML组件、YAML与训练依赖的子模块来源 | R:code:3rdparty/CMakeLists.txt | A:sqlpp11,spdlog,QuickUI,yaml-cpp,EasyTrain | S:-
+.gitmodules[FV6T]: F:声明sqlpp11、spdlog、QuickUI与EasyTrain子模块来源 | R:code:3rdparty/CMakeLists.txt | A:sqlpp11,spdlog,QuickUI,EasyTrain | S:-
 AGENTS.md[SG8S]: F:定义工程维护纪律、任务账本和AOCI认知治理入口 | R:code:WORKLOG.md,code:aoci.txt | A:- | S:源码变更需更新唯一任务账本；索引语义必须由模型阅读证据后创作
-CMakeLists.txt[FV8S]: F:装配依赖、业务模块、离线手册、安装和测试目标 | R:code:src/CMakeLists.txt,code:config/doc_contract.json,code:cmake/AddPluginLibrary.cmake | A:DLT_BUILD_TESTS,DLT_BUILD_DOCS,DLT_ENABLE_SANITIZER | S:CUDA为必需语言；离线文档安装后完整性验证失败会中止安装
+CMakeLists.txt[FV8S]: F:装配依赖、业务模块、JSON配置、离线手册、安装与测试目标 | R:code:src/CMakeLists.txt,code:config/doc_contract.json,code:cmake/AddPluginLibrary.cmake | A:DLT_BUILD_TESTS,DLT_BUILD_DOCS,DLT_ENABLE_SANITIZER | S:CUDA为必需语言；仅安装config下JSON文件；文档校验失败中止安装
 LICENSE[SG3M]: F:声明Apache 2.0项目许可文本 | R:code:README.md | A:- | S:-
 README.md[SG5T]: F:提供桌面工具的功能、技术栈、构建与文档导航 | R:code:docs/README.md,code:CMakeLists.txt | A:- | S:-
 WORKLOG.md[SW6S]: F:维护唯一任务账本、验证证据、续接动作和待裁决事项 | R:code:AGENTS.md | A:- | S:日志最新在前并保留固定示例；完成状态必须有验证证据
-final_plan.md[SG6L]: F:定义长期架构收敛的领域边界、实施顺序和验证标准 | R:code:docs/README.md,code:src/CMakeLists.txt | A:- | S:先确保所有权、任务终态与数据一致性，再引入缓存和吞吐优化
-
-===/<repository>/.codex/===
-hooks.json[FW4T]: F:注册Codex结束回合前的任务账本检查钩子 | R:code:.codex/hooks/worklog_reminder.py | A:Stop | S:-
-
-===/<repository>/.codex/hooks/===
-worklog_reminder.py[XW5S]: F:检查Git改动并在任务账本未更新时要求继续一轮 | R:code:.codex/hooks.json,code:WORKLOG.md | A:main | S:stop_hook_active时直接放行；输入或Git异常不阻断宿主
 
 ===/<repository>/3rdparty/===
-CMakeLists.txt[FV6T]: F:把SQL连接器、QuickUI、spdlog和yaml-cpp加入构建 | R:code:.gitmodules,code:CMakeLists.txt | A:BUILD_SQLITE3_CONNECTOR | S:必须启用SQLite3连接器供项目持久化模块链接
+CMakeLists.txt[FV6T]: F:把sqlpp11、QuickUI和spdlog加入构建 | R:code:.gitmodules,code:CMakeLists.txt | A:BUILD_SQLITE3_CONNECTOR | S:必须启用SQLite3连接器供项目持久化模块链接
 
 ===/<repository>/3rdparty/nlohmann/===
 json.hpp[LD6L]: F:提供JSON容器、类型转换、文本与二进制序列化的单头实现 | R:code:3rdparty/nlohmann/json_fwd.hpp | A:basic_json,parse,dump,accept,sax_parse | S:解析默认抛异常且不忽略注释；dump默认严格检查字符编码
@@ -34,8 +27,8 @@ AddTest.cmake[FQ7S]: F:统一测试源码发现、可执行目标、CTest标签�
 ConfigBuildTree.cmake[FV6T]: F:配置构建输出、安装目录、子模块检查和共享库裁剪 | R:code:CMakeLists.txt | A:setup_dso | S:未指定构建类型时使用Release；缺少子模块初始化会终止配置
 ConfigCUDA.cmake[FH7S]: F:查找CUDA与NVML并按平台和工具链选择GPU编译架构 | R:code:cmake/ConfigDependencyDefaults.cmake | A:DLT_CUDA_TOOLKIT_OPTIONS,CMAKE_CUDA_ARCHITECTURES | S:CUDA最低11.8；CUDA13不再添加Volta与compute70虚拟架构
 ConfigCompiler.cmake[FV6T]: F:统一C++20、平台警告、LTO检测与Sanitizer选项 | R:code:CMakeLists.txt | A:DLT_ENABLE_SANITIZER,ENABLE_SANITIZER | S:MSVC启用UTF8和bigobj；两个Sanitizer开关同步
-ConfigDependencyDefaults.cmake[FV7M]: F:从共享依赖清单解析平台默认值并追踪CMake缓存来源 | R:code:tools/dependencies.yaml | A:dlt_dependency_default,dlt_dependency_resolve_path,dlt_dependency_cache_set | S:平台默认值优先于通用默认值；用户显式配置不能被项目默认覆盖
-ConfigInferRT.cmake[FV7T]: F:解析InferRT安装位置并导入features目标 | R:code:cmake/ConfigDependencyDefaults.cmake | A:setup_inferrt,INFERRT_ROOT | S:要求InferRT CONFIG包与features组件
+ConfigDependencyDefaults.cmake[FV7M]: F:从共享JSON依赖清单解析平台默认值并追踪CMake缓存来源 | R:code:tools/dependencies.json | A:dlt_dependency_default,dlt_dependency_resolve_path,dlt_dependency_cache_set | S:平台默认值优先于通用默认值；用户显式配置不可被覆盖
+ConfigInferRT.cmake[FV7T]: F:解析InferRT安装位置并导入features与search目标 | R:code:cmake/ConfigDependencyDefaults.cmake | A:setup_inferrt,INFERRT_ROOT | S:要求InferRT CONFIG包同时提供features与search组件
 ConfigOpenCV.cmake[FV6S]: F:解析OpenCV包位置并定位运行库目录 | R:code:cmake/ConfigDependencyDefaults.cmake | A:OpenCV_DIR,OpenCV_BIN_DIR | S:显式OpenCV_DIR优先于默认安装根目录
 ConfigQT.cmake[FV7S]: F:查找Qt组件、设置QML策略及自动生成测试名称头 | R:code:cmake/ConfigDependencyDefaults.cmake | A:generate_qml_test_list,QML_IMPORT_PATH | S:WebEngineQuick和QuickTest均为必需组件；Qt6.8启用QTP0004
 ConfigSQLite.cmake[FV6T]: F:查找SQLite头文件与库并统一导入目标 | R:code:cmake/ConfigDependencyDefaults.cmake | A:SQLite3::SQLite3,SQLITE_ROOT | S:-
@@ -46,36 +39,36 @@ PrintConfig.cmake[FO4S]: F:输出构建选项、平台、编译参数和依赖�
 doc_contract.json[FC6T]: F:定义随程序发布的离线帮助相对入口 | R:code:CMakeLists.txt,code:tools/build_docs.py | A:doc_dir_name,doc_entry_file | S:构建、运行时和发布共用此路径契约
 
 ===/<repository>/config/models/FS-SAM2/===
-FS-SAM2.yaml[FA6S]: F:定义FS-SAM2小样本模型的训练与推理参数表单 | R:code:src/model/FsSam2Models.cpp | A:FS-SAM2,train_params,test_params | S:-
+FS-SAM2.json[FC5M]: F:定义FS-SAM2小样本分割模型的训练与推理参数架构 | R:code:src/model/JsonModel.cpp | A:FS-SAM2,FewShotLearning | S:默认SAM2权重指向python/fornib/FS-SAM2目录下checkpoint文件
 
 ===/<repository>/config/models/anomalib/===
-dinomaly2.yaml[FA6M]: F:定义anomalib Dinomaly2编码器、训练及评估参数 | R:code:src/model/AnomalyDetectionModels.cpp | A:framework,train_params,test_params | S:分类阈值同时用于区域提取；热力图阈值只影响显示
-patchcore.yaml[FA6S]: F:定义PatchCore骨干、特征层与训练推理表单 | R:code:src/model/AnomalyDetectionModels.cpp | A:framework,train_params,test_params | S:输入限定RGB三通道；热力图显示阈值不参与评估指标
+dinomaly2.json[FC5M]: F:定义anomalib框架下Dinomaly2异常检测模型的训练与评估参数 | R:code:src/model/JsonModel.cpp | A:Dinomaly2,AnomalyDetection | S:输入固定为3通道RGB，评估阈值基于原始像素异常分数最大值
+patchcore.json[FC5M]: F:定义anomalib框架下PatchCore异常检测模型的训练与评估参数 | R:code:src/model/JsonModel.cpp | A:PatchCore,AnomalyDetection | S:输入固定为3通道RGB；center_crop_size设为0表示不裁剪
 
 ===/<repository>/config/models/dinomaly2/===
-dinomaly2.yaml[FA6M]: F:定义独立Dinomaly2框架网络、裁剪和任务参数 | R:code:src/model/Dinomaly2Models.cpp | A:framework,train_params,test_params | S:训练与预测共用缩放后中心裁剪；检查点为模型状态字典
+dinomaly2.json[FC5L]: F:定义自研dinomaly2框架的异常检测与Mask约束损失参数 | R:code:src/model/JsonModel.cpp | A:Dinomaly2,AnomalyDetection | S:good/anomaly/ignore像素值在项目中由数据管理类别值动态覆盖
 
 ===/<repository>/config/models/ultralytics/===
-YOLOv5.yaml[FA6M]: F:声明YOLOv5检测架构、官方权重和训练评估选项 | R:code:src/model/DetectionModels.cpp | A:YOLOv5,train_params,test_params | S:推理参数与已有预测上的置信度、IoU及匹配策略分组独立
-YOLOv8-seg.yaml[FA6M]: F:声明YOLOv8实例分割模型与训练推理评估选项 | R:code:src/model/SegmentationModels.cpp | A:YOLOv8-seg,train_params,test_params | S:权重选择按模型规格过滤；匹配支持贪心与匈牙利策略
-YOLOv8.yaml[FA6M]: F:声明YOLOv8检测规格、初始权重和任务参数 | R:code:src/model/DetectionModels.cpp | A:YOLOv8,train_params,test_params | S:评估conf和IoU作用于已有预测，区别于推理设备参数
+YOLOv5.json[FC5L]: F:定义ultralytics框架下YOLOv5目标检测模型的训练、增强与评估参数 | R:code:src/model/JsonModel.cpp | A:YOLOv5,Detection | S:-
+YOLOv8-seg.json[FC5L]: F:定义ultralytics框架下YOLOv8-seg实例分割模型的训练与评估参数 | R:code:src/model/JsonModel.cpp | A:YOLOv8-seg,Segmentation | S:-
+YOLOv8.json[FC5L]: F:定义ultralytics框架下YOLOv8目标检测模型的训练、增强与评估参数 | R:code:src/model/JsonModel.cpp | A:YOLOv8,Detection | S:-
 
 ===/<repository>/config/profiles/===
-dinov2_vits14_reg4.yaml[FA5T]: F:提供DINOv2区域检索的模型、瓦片、粗筛与细匹配预设 | R:code:src/feature/RegionSearchController.cpp | A:preset_id,model,gallery_views,fine_match,runtime | S:编码边长518，权重身份参与检索索引契约
-dinov3_vits16.yaml[FA5T]: F:提供DINOv3区域检索的特征压缩、匹配与运行时预设 | R:code:src/feature/RegionSearchController.cpp | A:preset_id,model,descriptors,decision,runtime | S:编码边长512，默认FP16与批量4
+dinov2_vits14_reg4.json[FC6T]: F:定义基于dinov2_vits14_reg4的区域检索InferRT预设参数 | R:code:src/feature/RegionIndexScope.h,code:config/settings/RegionSearchSettings.json | A:dinov2_vits14_reg4 | S:默认encoder_edge为518，启用INT8描述符量化与FP16推理
+dinov3_vits16.json[FC6T]: F:定义基于dinov3_vits16的区域检索InferRT预设参数 | R:code:src/feature/RegionIndexScope.h,code:config/settings/RegionSearchSettings.json | A:dinov3_vits16 | S:默认encoder_edge为512，启用INT8描述符量化与FP16推理
 
 ===/<repository>/config/settings/===
-DataSettings.yaml[FC6S]: F:声明图库缩略图、标注显示和导入导出设置 | R:code:src/settings/SettingsSchema.cpp | A:DataSettings,data | S:轮廓拟合系数0表示不压缩点；并行数由同一schema提供
-FewShotLearningSettings.yaml[FA5M]: F:声明SAM2小样本模型、训练和增强预测设置 | R:code:src/feature/FewShotLearningController.cpp | A:advanced.fewShotLearning | S:最少一致投票数覆盖原图加七类增强共八个结果
-ImageClusterSettings.yaml[FA5M]: F:声明图像聚类的特征模型及推理设备设置 | R:code:src/feature/ImageClusterController.cpp | A:advanced.imageCluster | S:特征层选项随模型变化；设备由动态provider提供
-ImageSearchSettings.yaml[FA5S]: F:声明以图搜图的骨干、特征层和FAISS后端设置 | R:code:src/feature/ImageSearchController.cpp | A:advanced.imageSearch | S:-
-README.md[SC5S]: F:说明设置schema字段、动态对象路径和类型化访问约定 | R:code:src/settings/SettingsSchema.cpp,code:src/parameter/DynamicOptions.cpp | A:- | S:数据库保存选项实际值；固定字段使用生成枚举访问
-RegionSearchSettings.yaml[FA6M]: F:定义区域检索预设、模型身份和评分判定设置 | R:code:src/feature/RegionSearchController.cpp | A:advanced.regionSearch | S:修改骨干模型或编码边长必须重建特征索引
-RoiClusterSettings.yaml[FA5M]: F:声明标注ROI聚类范围、模型和运行时设置 | R:code:src/feature/RoiClusterController.cpp | A:advanced.roiCluster | S:聚类范围区分按类别与全局
-RoiSearchSettings.yaml[FA5M]: F:声明ROI检索模型、裁剪留边与特征提取方式 | R:code:src/feature/RoiSearchController.cpp | A:advanced.roiSearch | S:默认采用原图裁剪掩膜汇聚而非ROIAlign
-SmartAnnotationSettings.yaml[FA5S]: F:声明SAM智能标注模型、掩膜和预览设置 | R:code:src/feature/SmartAnnotationController.cpp | A:advanced.smartAnnotation | S:-
-SoftwareSetting.yaml[FC5T]: F:定义最近项目数量、自动保存和Python环境目录设置 | R:code:src/settings/GlobalSettings.cpp | A:software | S:-
-UISettings.yaml[FU4T]: F:定义图像亮度与对比度设置字段 | R:code:src/settings/SettingsSchema.cpp | A:ui,imageBrightness,imageContrast | S:-
+DataSettings.json[FC5M]: F:定义缩略图、图像单元、标注显示与导入导出数据设置schema | R:code:src/settings/SettingsConfig.h | A:DataSettings,data | S:polygonApproxEpsilonRatio设为0表示导入时不压缩轮廓点
+FewShotLearningSettings.json[FC5M]: F:定义小样本学习模块及预测增强投票的参数配置schema | R:code:src/settings/SettingsConfig.h | A:FewShotLearningSettings,fewShotLearning | S:预测增强投票默认关闭；最少一致投票数上限为8个视图结果
+ImageClusterSettings.json[FC5M]: F:定义图像聚类模型、特征归一化、HDBSCAN与运行时设备设置schema | R:code:src/settings/SettingsConfig.h | A:ImageClusterSettings,imageCluster | S:modelRuntime字段由inferrt.compute_devices动态后端提供选项
+ImageSearchSettings.json[FC5M]: F:定义图像搜索模型、FAISS索引及运行时设备配置schema | R:code:src/settings/SettingsConfig.h | A:ImageSearchSettings,imageSearch | S:modelRuntime字段由inferrt.compute_devices动态后端提供选项
+README.md[SC5T]: F:说明JSON设置配置规范、字段顺序与类型化键生成引用关系 | R:code:src/settings/SettingsConfig.h,code:config/settings/RegionSearchSettings.json | A:- | S:-
+RegionSearchSettings.json[FC5M]: F:定义区域检索预设、骨干模型、图库切片、粗精排及判定参数schema | R:code:src/settings/SettingsConfig.h,code:src/feature/RegionIndexScope.h | A:RegionSearchSettings,regionSearch | S:更改modelName、encoderEdge、viewOverlap或quantizeInt8需重建特征索引
+RoiClusterSettings.json[FC5L]: F:定义标注聚类的聚类范围、特征提取模式、HDBSCAN与运行时配置schema | R:code:src/settings/SettingsConfig.h | A:RoiClusterSettings,roiCluster | S:modelRuntime字段由inferrt.compute_devices动态后端提供选项
+RoiSearchSettings.json[FC5M]: F:定义标注搜索的模型、精确内积检索、特征模式及运行时配置schema | R:code:src/settings/SettingsConfig.h | A:RoiSearchSettings,roiSearch | S:默认启用exactSearch精确内积搜索并由inferrt.compute_devices提供设备选项
+SmartAnnotationSettings.json[FC5M]: F:定义智能标注模型、运行时设备、Mask后处理与预览参数schema | R:code:src/settings/SettingsConfig.h | A:SmartAnnotationSettings,smartAnnotation | S:modelRuntime字段由inferrt.compute_devices动态后端提供选项
+SoftwareSetting.json[FC5T]: F:定义最近项目数、自动保存与Python环境目录的软件基础设置schema | R:code:src/settings/SettingsConfig.h | A:SoftwareSetting,software | S:-
+UISettings.json[FC5T]: F:定义工作区图像亮度与对比度显示调节的界面设置schema | R:code:src/settings/SettingsConfig.h | A:UISettings,ui | S:-
 
 ===/<repository>/docs/===
 ARCHITECTURE.md[SG6S]: F:索引模块边界、项目聚合、异步任务和QML职责 | R:code:src/CMakeLists.txt,code:src/project/Projects.cpp,code:src/model/README.md | A:- | S:后台只接收纯值；GUI线程持有QObject和Qt模型
@@ -86,7 +79,7 @@ MODULES.md[SG5T]: F:按业务目的导航构建目标、QML模块与源码入口
 README.md[SG5T]: F:集中导航架构、存储、开发、测试和AOCI认知入口 | R:code:aoci.txt,code:docs/ARCHITECTURE.md | A:- | S:-
 TESTING.md[SQ6S]: F:索引CTest分层、夹具约定和项目级真实流程执行方式 | R:code:cmake/AddTest.cmake,code:tools/run_project_tests.py | A:- | S:复用模式禁止fixture隐式补齐前置产物；全流程才自动准备
 requirements.txt[FV5T]: F:锁定Sphinx、MyST、Furo及中文分词的文档依赖 | R:code:docs/manual/conf.py | A:- | S:-
-分析.md[SG5L]: F:按模块和运行链路索引代码结构、持久化与架构风险 | R:code:docs/ARCHITECTURE.md,code:final_plan.md | A:- | S:静态审计结论不等于真实运行验证
+分析.md[SG5L]: F:按模块和运行链路索引代码结构、持久化与架构风险 | R:code:docs/ARCHITECTURE.md | A:- | S:静态审计结论不等于真实运行验证
 系统架构图.architecture.json[SG5M]: F:定义系统架构图节点、关系、视图和源码证据 | R:code:docs/系统架构图.html | A:components,edges,meta.views | S:-
 系统架构图.html[SU4L]: F:提供含源码导航和多视图的独立交互架构图 | R:code:docs/系统架构图.architecture.json | A:Archify | S:字体和查看器内嵌；主题可由URL或本地偏好确定
 
@@ -103,7 +96,7 @@ chinese_search.js[LU5T]: F:依据Sphinx索引词典拆分中文混合查询并�
 
 ===/<repository>/docs/manual/===
 conf.py[FU5T]: F:配置中文MyST手册、Furo主题和本地搜索脚本 | R:code:docs/requirements.txt,code:docs/manual/_static/chinese_search.js | A:extensions,html_theme,html_js_files | S:不复制正文源码到HTML产物
-guide_advanced.md[SU4T]: F:说明特征搜索、聚类、小样本、统计与任务中心的用户操作 | R:code:docs/manual/index.md | A:- | S:-
+guide_advanced.md[SU4T]: F:说明特征搜索、聚类、小样本、统计、任务中心与系统设置的用户操作 | R:code:docs/manual/index.md | A:- | S:-
 guide_annotation.md[SU4T]: F:指导类别配置、矩形多边形绘制、SAM提示和画布编辑 | R:code:docs/manual/guide_inspection.md | A:- | S:-
 guide_evaluation.md[SU4T]: F:指导测试任务、混淆矩阵和评估结果阅读 | R:code:docs/manual/guide_training.md | A:- | S:-
 guide_export.md[SU4T]: F:说明图库格式导出与模型权重提取的实际入口 | R:code:docs/manual/guide_gallery.md | A:- | S:顶层导出页为预留入口，实际能力位于图库和训练产物
@@ -120,28 +113,27 @@ CMakeLists.txt[FV7T]: F:按基础层到应用装配层顺序加入业务模块 |
 
 ===/<repository>/src/common/===
 AsyncOperationWorkflow.cpp[RW8M]: F:执行可取消后台工作并将结果和收敛通知投递回上下文 | R:code:src/common/include/common/AsyncOperationWorkflow.h | A:startCore,cancelAndWait | S:提交成功不能因迟到取消改为失败；上下文销毁抑制领域回调，收敛钩子仍执行一次
-CMakeLists.txt[FV5T]: F:构建无QML的公共基础库并连接日志、YAML、OpenCV及平台诊断库 | R:code:cmake/AddPluginLibrary.cmake | A:dltool_common | S:-
+CMakeLists.txt[FV5T]: F:构建无QML的公共基础库并连接日志、OpenCV及平台诊断库 | R:code:cmake/AddPluginLibrary.cmake | A:dltool_common | S:-
 CrashHandler.cpp[CR5T]: F:将统一崩溃设置入口转发到操作系统实现 | R:code:src/common/WindowsCCrashHandler.cpp,code:src/common/LinuxCCrashHandler.cpp | A:CrashHandler::setup | S:-
 GeometryKernel.cpp[KG7S]: F:统一矩形转多边形、裁剪、缩放和边界计算 | R:code:src/common/include/common/GeometryKernel.h | A:rectangleToPolygon,clipPolygon,polygonBounds | S:拒绝非有限坐标和退化图形；缩放结果裁剪到目标图像边界
 LinuxCCrashHandler.cpp[CR5M]: F:捕获Linux信号并生成模块和回溯诊断 | R:code:src/common/include/common/LinuxCCrashHandler.h | A:setup,SingalHandler | S:信号处理后调用崩溃回调并按信号值退出
 Logger.cpp[CO6T]: F:创建共享spdlog日志器及控制台和每日文件输出 | R:code:src/common/include/common/Logger.h | A:setupLogger,defaultSinks | S:首次注册的dltool日志器被复用；文件sink创建失败保留控制台
 MaskPolygonUtils.cpp[KA7M]: F:在二值掩膜和规范化多边形之间转换并细化轮廓 | R:code:src/common/GeometryKernel.cpp | A:polygons2Mask,maskToPolygons,normalizePolygon | S:只提取外轮廓，按面积降序；keep_max仅保留最大连通外轮廓
-README.md[SG4T]: F:索引日志、崩溃处理、单例和通用路径工具的模块边界 | R:code:src/common/CMakeLists.txt | A:- | S:-
+README.md[SG4T]: F:索引日志、崩溃处理、单例、JSON与通用路径工具的模块边界 | R:code:src/common/CMakeLists.txt,code:src/common/include/common/JsonUtils.h | A:- | S:-
 Utils.cpp[CG6M]: F:提供UUID、路径解析、Python定位和图像目录遍历工具 | R:code:src/common/include/common/Utils.h | A:runtimePath,resolvePath,pythonExecutableFromEnvPath,FileReader | S:相对运行路径以DLT_RUNTIME_ROOT或可执行目录为基准，UNC路径保持绝对语义
 WindowsCCrashHandler.cpp[CR5L]: F:处理Windows异常与CRT故障并生成诊断回溯 | R:code:src/common/include/common/WindowsCCrashHandler.h | A:setup,SetProcessExceptionHandlder,SetThreadExceptionHandlder | S:线程级terminate等处理器需要在线程中安装
-YamlUtils.cpp[CC6M]: F:统一YAML与Qt类型转换、配置查找及普通和原子写入 | R:code:src/common/include/common/YamlUtils.h | A:nodeVariant,variantToYaml,loadFile,writeFileAtomic,configFiles | S:原子写入用QSaveFile且短写即取消；普通writeFile会先截断目标
 
 ===/<repository>/src/common/include/common/===
 AsyncOperationWorkflow.h[RW8M]: F:定义异步结果、取消句柄、执行和完成排空契约 | R:code:src/common/AsyncOperationWorkflow.cpp | A:AsyncOperationResult,AsyncOperationWorkflow,AsyncOperationOptions | S:worker退出与GUI完成回调收敛是两个状态；排空必须在context线程执行
 CrashHandler.h[CR5T]: F:公开跨平台崩溃回调安装接口 | R:code:src/common/CrashHandler.cpp | A:CrashHandler::setup | S:-
 GeometryKernel.h[KG6T]: F:声明矩形、多边形裁剪映射和边界计算 | R:code:src/common/GeometryKernel.cpp | A:rectangleToPolygon,clipPolygon,mapPolygon,polygonBounds | S:使用像素边界坐标，右和下可等于图像宽高
+JsonUtils.h[CG6T]: F:提供JSON对象严格读取与基于QSaveFile的原子JSON写入工具 | R:- | A:loadObject,writeFileAtomic | S:loadObject要求根节点必须为JSON对象，失败抛出runtime_error
 LinuxCCrashHandler.h[CR4T]: F:声明Linux信号诊断与崩溃回调 | R:code:src/common/LinuxCCrashHandler.cpp | A:LinuxCCrashHandler::setup | S:-
 Logger.h[CO5T]: F:公开默认sink与共享日志器创建接口 | R:code:src/common/Logger.cpp | A:defaultSinks,setupLogger | S:-
 MaskPolygonUtils.h[KA6T]: F:声明面积、轮廓规范化和掩膜转换接口 | R:code:src/common/MaskPolygonUtils.cpp | A:polygonArea,normalizePolygon,polygons2Mask,maskToPolygons | S:默认仅保留最大轮廓；默认前景灰度255
 Singleton.h[CG6T]: F:提供C++静态实例和QML堆实例的单例模板及注册宏 | R:- | A:Singleton,SINGLETON,QT_QML_SINGLETON | S:QML实例声明CppOwnership；不得混用静态对象造成重复释放
 Utils.h[CG5T]: F:公开路径、目录、图片遍历和Python定位工具 | R:code:src/common/Utils.cpp | A:runtimePath,pythonExecutableFromEnvPath,FileReader | S:-
 WindowsCCrashHandler.h[CR4S]: F:声明Windows异常、转储和CRT处理器安装 | R:code:src/common/WindowsCCrashHandler.cpp | A:WindowsCCrashHandler::setup | S:-
-YamlUtils.h[CC6T]: F:公开Qt与YAML转换、配置定位和原子写入接口 | R:code:src/common/YamlUtils.cpp | A:nodeVariant,variantToYaml,loadFile,writeFileAtomic | S:原子写入在commit成功前不替换目标
 
 ===/<repository>/src/core/===
 CMakeLists.txt[FV5T]: F:构建核心定义QML库并链接公共基础与Qt | R:code:src/core/include/core/CoreDef.h | A:dltool_core | S:-
@@ -170,7 +162,7 @@ DataManagerServices.h[AD6T]: F:以共享依赖和回调连接数据门面与私�
 DataNameUtils.cpp[CD5T]: F:校验数据对象名称并替换非法字符 | R:code:src/data/include/data/DataNameUtils.h | A:isValidNameCharacter,invalidNameError,sanitizeName | S:允许Unicode字母数字及连字符、下划线
 DataOperationWorkflow.cpp[RW7T]: F:为公共异步生命周期接入数据进度和worker本地数据库 | R:code:src/common/AsyncOperationWorkflow.cpp,code:src/data/include/data/DataOperationWorkflow.h | A:start,startDatabase,waitForCompletions | S:数据库工作函数按路径在worker内创建独立连接
 DataSelectionTreeModel.cpp[DU6L]: F:将数据集类别或平面数据源映射为可选择树模型 | R:code:src/data/include/data/DataSelectionTreeModel.h | A:DataSelectionTreeModel | S:选择以稳定ID及数据集类别复合键保存，数据源同步时去重
-DataViewModels.cpp[DU6L]: F:提供图像标注代理、选择恢复和选中信息投影 | R:code:src/data/include/data/DataViewModels.h,code:src/data/SelectionSupport.cpp | A:ImageInstancesViewModel,LabelInstancesViewModel | S:选择变化按合并行区间通知，避免展开全量索引
+DataViewModels.cpp[DU6L]: F:提供图像标注代理、选择恢复及所选标注信息投影与同步刷新 | R:code:src/data/include/data/DataViewModels.h,code:src/data/SelectionSupport.cpp,code:src/data/ImageTags.cpp | A:ImageInstancesViewModel,LabelInstancesViewModel,SelectedLabelsInfoModel | S:监听layoutChanged及Tag/类别/数据集变更防过滤丢选区后信息滞留
 DatasetExportSource.cpp[AD7M]: F:冻结导出所需实体快照并在后台只访问值数据 | R:code:src/data/include/data/DatasetExportSource.h,code:src/data/DataManager.cpp | A:DatasetExportSnapshot,runDatasetExportAsync | S:快照在GUI线程建立；worker不回读DataManager或Qt模型
 DatasetIO.cpp[CD6L]: F:提供文件扫描、图像尺寸、标注转换、颜色和输出路径工具 | R:code:src/data/include/data/DatasetIO.h,code:src/common/GeometryKernel.cpp | A:DatasetIO | S:相对导出路径必须显式提供绝对根目录，禁止依赖当前工作目录
 DatasetSelectionStatisticsModel.cpp[DU6M]: F:根据数据选择树计算图像和实例分布图表 | R:code:src/data/CategoryStatisticsCalculator.cpp,code:src/data/DataSelectionTreeModel.cpp | A:DatasetSelectionStatisticsModel | S:遍历全量源实体；导入批次期间延迟统计到导入完成
@@ -187,7 +179,7 @@ FilterItemsModel.cpp[DU5L]: F:提供类别、Tag和自定义条件的勾选筛�
 FolderDataIO.cpp[ID6L]: F:将目录层级映射为图像级类别并导入导出Folder数据 | R:code:src/data/ExportPipeline.cpp,code:src/data/DataNameUtils.cpp | A:FolderIO | S:根目录直属图片也形成类别；清洗后同名类别合并
 GlobalFilter.cpp[DD7L]: F:统一组合数据集、类别、Tag、重复文件和搜索结果过滤 | R:code:src/data/include/data/GlobalFilter.h,code:src/data/DataViewModels.cpp | A:GlobalFilter,acceptsImage,acceptsLabel | S:重复路径按绝对路径清洗并大小写折叠；名称或路径变化使索引失效
 ImageInstanceImageProvider.cpp[IU5S]: F:按图像ID读取缩略图并生成失败占位图 | R:code:src/data/include/data/ImageInstanceImageProvider.h | A:requestImage | S:忽略URL查询参数；缺省缩略尺寸240乘240并保持比例
-ImageTags.cpp[DD6L]: F:维护图像和标注Tag定义、快捷键、关联与选择统计 | R:code:src/data/include/data/ImageTags.h | A:ImageTagsListModel | S:删除标注前同步移除内存Tag关系；快捷键存在extra_data JSON
+ImageTags.cpp[DD6L]: F:维护图像和标注Tag定义、快捷键、关联统计与覆盖设置持久化 | R:code:src/data/include/data/ImageTags.h,code:src/database/DataBase.cpp | A:ImageTagsListModel | S:删除标注前同步移除内存Tag关系；快捷键存在extra_data JSON
 ImageTransferService.cpp[AD6L]: F:编排图像复制、移动、删除与数据库及GUI模型提交 | R:code:src/data/ImageTransferService.h,code:src/data/DataOperationWorkflow.cpp | A:deleteSelectedImages,copyToDatasetAsync,moveToDatasetAsync | S:跨线程只传实体快照；原子数据库成功后才发布内存变更
 ImageTransferService.h[AD5T]: F:定义图像流转用例和完成回调边界 | R:code:src/data/ImageTransferService.cpp | A:ImageTransferService | S:复制包括标注和Tag关系，移动仅改数据集归属
 Images.cpp[DD6L]: F:维护图像实体、图像级类别、数据集关系、信息列表与后台图像尺寸预取缓存 | R:code:src/data/include/data/Images.h | A:ImageInstancesListModel,ImageInfoListModel,normalizedImagePath | S:图像类别保存于extra_data；增图自动增量预取并去重attempted_size_ids_，删图与重载同步清理尺寸缓存；完成发sizePrefetchFinished
@@ -202,7 +194,7 @@ Logger.cpp[CO3T]: F:向数据模块注册默认spdlog日志器 | R:code:src/data
 MaskDataIO.cpp[ID6L]: F:导入掩膜为标注并导出二值或类别掩膜与映射元数据 | R:code:src/data/ExportPipeline.cpp,code:src/common/MaskPolygonUtils.cpp | A:MaskIO | S:非零灰度作为前景；导出需要生成classes.json
 README.md[SD4T]: F:索引数据工作区、统计计算入口、私有用例服务和扩展边界 | R:code:src/data/DataManager.cpp,code:src/data/include/data/DistributionHeatmapCalculator.h,code:src/data/include/data/CategoryStatisticsModel.h | A:- | S:-
 SafeExportScope.cpp[IR7S]: F:以同父目录暂存、备份和重命名发布导出目录 | R:code:src/data/ExportPipeline.cpp | A:SafeExportScope,publish,discard | S:发布失败尝试恢复旧目标；恢复失败保留备份路径，不销毁原内容
-SelectionSupport.cpp[CU5S]: F:统一可见行选择、范围锚点与按稳定ID恢复选择 | R:code:src/data/include/data/SelectionSupport.h | A:SelectionSupport | S:恢复选择时合并连续行区间并独立恢复当前行
+SelectionSupport.cpp[CU5S]: F:统一可见行选择、范围锚点与按稳定ID原子恢复选择 | R:code:src/data/include/data/SelectionSupport.h | A:SelectionSupport | S:非空选区恢复使用ClearAndSelect合并连续区间，避免短暂清空抖动
 ShortcutManager.cpp[DU5T]: F:统一校验类别和Tag快捷键并查找目标 | R:code:src/data/include/data/ShortcutManager.h | A:validateLabelShortcut,validateTagShortcut | S:快捷键只能为单个可打印字符，类别与Tag之间也不得重复
 
 ===/<repository>/src/data/include/data/===
@@ -211,11 +203,11 @@ CategoryStatisticsModel.h[DU5S]: F:声明QML类别统计角色、三维分布热
 DataDef.h[DU5T]: F:集中定义画布工具、交互状态与SAM提示枚举 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:LabelCanvasEnums | S:-
 DataFormat.h[CD6S]: F:集中定义数据格式ID及按任务类型的导入导出能力 | R:code:src/core/include/core/CoreDef.h | A:DataFormat | S:异常检测可导入Folder但不导出Folder；分类仅支持Folder
 DataIO.h[ID7M]: F:定义格式I/O工厂、异步信号、批次和安全发布接口 | R:code:src/data/DataIO.cpp,code:src/data/ImportBatchEmitter.cpp | A:DataIO,COCOIO,LabelMeIO,MaskIO,FolderIO,SafeExportScope | S:导入批次上限256，同步交接GUI形成背压；waitForDone不等于回调已投递
-DataManager.h[AD8L]: F:公开项目数据门面、模型属性、数据操作与关闭契约 | R:code:src/data/DataManager.cpp | A:DataManager,beginShutdown,shutdown,waitForOperations | S:shutdown幂等，返回后才能释放数据模型和项目数据库
+DataManager.h[AD8L]: F:公开项目数据门面、模型属性、标签Tag覆盖与关闭契约 | R:code:src/data/DataManager.cpp | A:DataManager,beginShutdown,shutdown,waitForOperations,replaceLabelsTag | S:shutdown幂等，返回后才能释放数据模型和项目数据库
 DataNameUtils.h[CD4T]: F:公开名称合法性校验与清洗接口 | R:code:src/data/DataNameUtils.cpp | A:isValidNameCharacter,invalidNameError,sanitizeName | S:-
 DataOperationWorkflow.h[RW7T]: F:定义数据异步工作、线程本地数据库与进度适配接口 | R:code:src/data/DataOperationWorkflow.cpp | A:DataOperationWorkflow | S:worker只消费冻结纯值；Completion在context线程执行
 DataSelectionTreeModel.h[DU6S]: F:公开平面与数据集类别树选择模型及部分选中角色 | R:code:src/data/DataSelectionTreeModel.cpp | A:DataSelectionTreeModel | S:类别选择身份由dataset_id与label_class_id共同确定
-DataViewModels.h[DU6M]: F:定义图像标注代理、排序、选择和选中信息模型 | R:code:src/data/DataViewModels.cpp | A:ImageInstancesViewModel,LabelInstancesViewModel,SelectedLabelsInfoModel | S:可见ID和选择属于代理，原始模型仅存实体
+DataViewModels.h[DU6M]: F:定义图像标注代理、排序、选择和选中信息摘要与变更模型 | R:code:src/data/DataViewModels.cpp | A:ImageInstancesViewModel,LabelInstancesViewModel,SelectedLabelsInfoModel | S:可见ID和选择属于代理，原始模型仅存实体
 DatasetExportSource.h[DD7S]: F:定义后台导出只读源、不可变快照及请求值 | R:code:src/data/DatasetExportSource.cpp | A:DatasetExportSource,DatasetExportSnapshot,DatasetExportRequest | S:快照生命周期独立于项目，图像和标注ID按升序返回
 DatasetIO.h[CD6T]: F:定义导出实体值和共享格式、文件及颜色工具 | R:code:src/data/DatasetIO.cpp | A:ExportDataset,DatasetIO | S:-
 DatasetSelectionStatisticsModel.h[DU5T]: F:公开选择范围的图像和标注统计图表属性 | R:code:src/data/DatasetSelectionStatisticsModel.cpp | A:DatasetSelectionStatisticsModel | S:-
@@ -226,7 +218,7 @@ DistributionHeatmapCalculator.h[KD6T]: F:定义二维分布热力图网格单元
 FilterItemsModel.h[DU5S]: F:定义带启用和勾选状态的各维度筛选项模型 | R:code:src/data/FilterItemsModel.cpp | A:FilterItem,FilterItemsModel,CustomFilterItemsModel | S:-
 GlobalFilter.h[DD7M]: F:定义统一筛选条件与图像、标注、区域搜索结果接口 | R:code:src/data/GlobalFilter.cpp | A:GlobalFilter | S:只保存条件而不保存可见行；区域结果就绪允许空结果
 ImageInstanceImageProvider.h[IU4T]: F:声明图像实体到QML缩略图的提供器 | R:code:src/data/ImageInstanceImageProvider.cpp | A:ImageInstanceImageProvider | S:-
-ImageTags.h[DD6M]: F:定义Tag实体、图像标注双向关联和统计列表接口 | R:code:src/data/ImageTags.cpp | A:Tag,ImageTagsListModel | S:批量数据操作期间可阻断Tag变更
+ImageTags.h[DD6M]: F:定义Tag实体、图像标注双向关联、覆盖替换和统计列表接口 | R:code:src/data/ImageTags.cpp | A:Tag,ImageTagsListModel | S:批量数据操作期间可阻断Tag变更
 Images.h[DD6L]: F:定义图像实体、加载值、全量源模型、尺寸预取接口与当前图像信息 | R:code:src/data/Images.cpp | A:LoadedImageInstance,ImageInstance,ImageInstancesListModel,ImageInfoListModel | S:FromMemory入口用于已提交数据库结果，避免重复写库；size_lock_保护image_sizes_与attempted_size_ids_跨线程读写
 ImportDatabaseWriter.h[PD6T]: F:定义流式导入批次写入槽和最终统计通知 | R:code:src/data/ImportDatabaseWriter.cpp | A:ImportDatabaseWriter,Stats | S:通过Pimpl封装连接和事务生命周期
 LabelClasses.h[DD6M]: F:定义标注类别实体、分组、排序及列表管理接口 | R:code:src/data/LabelCLasses.cpp | A:LabelClass,LabelClassesListModel | S:导入添加类别时可禁用自动选择，避免触发编辑
@@ -241,7 +233,7 @@ ShortcutManager.h[DU5T]: F:定义项目内类别与Tag共用的快捷键注册�
 ===/<repository>/src/data/qml/===
 GalleryPage.qml[AU5T]: F:装配数据集、图库、显示调整、图像信息和Tag侧栏 | R:code:src/data/qml/gallery/GalleryView.qml | A:dataManager,featureManager | S:-
 LabelPage.qml[AU4T]: F:为标注工作区传入数据与特征管理器并暴露当前信息 | R:code:src/data/qml/label/LabelPageContent.qml | A:currentSidebarState,currentImageName,currentDatasetName | S:-
-ReviewPage.qml[AU5T]: F:组合数据集类别筛选、实例网格与选中信息复核工作区 | R:code:src/data/qml/review/LabelInstancesGridView.qml | A:dataManager,featureManager | S:-
+ReviewPage.qml[AU5T]: F:组合数据集类别筛选、实例网格与选中信息复核工作区 | R:code:src/data/qml/review/LabelInstancesGridView.qml,code:src/data/qml/review/SelectedLabelsInfoPanel.qml | A:dataManager,featureManager | S:-
 
 ===/<repository>/src/data/qml/component/===
 CategoryStatisticsDialog.qml[DU5M]: F:以Tab页展示类别分布表及图像宽高、实例外接矩形宽高、实例中心位置三张分布热力图 | R:code:src/data/CategoryStatisticsModel.cpp,code:src/ui/qml/HeatmapChart.qml | A:open,close,applyFilter | S:弹窗visible同步绑定statisticsModel.active；图像分类项目隐藏实例几何Tab；仅尺寸预取中显示加载提示
@@ -254,6 +246,7 @@ ImageTagDelegate.qml[DU3T]: F:显示Tag名称、快捷键和选择统计并派�
 ImageTagFormDialog.qml[DU4T]: F:统一Tag创建编辑表单与名称快捷键校验 | R:code:src/data/qml/component/DataFormDialog.qml | A:openForCreate,openForEdit,submitted | S:-
 ImageTagView.qml[DU6S]: F:管理图像或标注Tag赋予、编辑、删除及快捷键 | R:code:src/data/ImageTags.cpp,code:src/data/ShortcutManager.cpp | A:toggleTag,handleShortcutEvent | S:多选模式作用于图像；否则优先选中标注再当前图像
 InfoTextItem.qml[CU3T]: F:显示标题和值，截断时提供提示并派发右键事件 | R:- | A:title,text,clicked | S:-
+LabelTagSelector.qml[CU5S]: F:基于QuiComboBox实现标注Tag下拉选择器，支持多选不同Tag与无Tag禁用 | R:code:src/data/ImageTags.cpp | A:imageTagsModel,currentTagId,fallbackText,tagChanged | S:项目无可用Tag时禁用；未设或相同多Tag时展示fallbackText
 SidebarPanelBase.qml[CU5T]: F:封装带标题、操作按钮和插槽的数据侧栏布局 | R:- | A:content,headerRightItem,actionClicked | S:-
 
 ===/<repository>/src/data/qml/gallery/===
@@ -316,7 +309,7 @@ ClassFilterView.qml[DU4T]: F:按类别应用或清除全局标注筛选 | R:code
 LabelInstanceThumbnail.qml[DU5L]: F:渲染标注ROI图像、矩形多边形轮廓和增强效果 | R:code:src/data/LabelInstanceImageProvider.cpp | A:labelId,labelData,providerCacheKey | S:分类模式不绘制区域；边距与轮廓使用同一裁剪坐标
 LabelInstancesGridView.qml[DU5L]: F:提供标注网格选择、缩放、搜索聚类与删除操作 | R:code:src/data/qml/review/LabelInstanceThumbnail.qml | A:dataManager,featureManager | S:图片提供器URL绑定项目缓存身份，避免跨项目复用缩略图
 ReviewAdjustmentPanel.qml[DU4S]: F:调整复核缩略图比例、边距、亮度和对比度 | R:code:config/settings/DataSettings.yaml | A:refreshSettings | S:-
-SelectedLabelsInfoPanel.qml[DU4S]: F:展示所选实例统计、所属图像Tag并批量修改类别 | R:code:src/data/DataViewModels.cpp | A:dataManager | S:-
+SelectedLabelsInfoPanel.qml[DU4S]: F:展示所选标注统计并支持批量下拉修改Tag与类别 | R:code:src/data/DataViewModels.cpp,code:src/data/qml/component/LabelTagSelector.qml,code:src/data/qml/label/LabelClassSelector.qml | A:dataManager | S:-
 
 ===/<repository>/src/database/===
 CMakeLists.txt[FV6T]: F:构建数据库库并将唯一SQL建表源打入Qt资源 | R:code:src/database/DatabaseSchema.cpp | A:dltool_database | S:SQL资源前缀为/dltool/database/schema，不生成QML模块
@@ -343,8 +336,8 @@ ModelRepository.h[PD5T]: F:声明模型记录仓储的增删改查接口 | R:cod
 ProjectRepository.cpp[PD6M]: F:读写项目信息并提供按路径查询和统计 | R:code:src/database/Repositories/ProjectRepository.h | A:ProjectRepository | S:打开或初始化时验证项目schema；路径工具自行创建连接
 ProjectRepository.h[PD5T]: F:定义项目仓储和一次性路径查询契约 | R:code:src/database/Repositories/ProjectRepository.cpp | A:ProjectRepository | S:路径接口单语句自动提交，不使用共享事务上下文
 TagIdCodec.h[PD6T]: F:统一Tag ID集合的二进制编码、解码和增删 | R:code:src/database/Repositories/TagRepository.cpp | A:encodeTagIds,decodeTagIds,appendTagId,removeTagId | S:每ID定长八字节小端；长度非八倍数则拒绝解码
-TagRepository.cpp[PD6M]: F:持久化Tag类别与图像标注的完整Tag集合关系 | R:code:src/database/Repositories/TagIdCodec.h | A:TagRepository | S:关系行按Image或Label类型区分，删除类别同步清关系集合
-TagRepository.h[PD5T]: F:声明Tag类别和图像标注关系的仓储接口 | R:code:src/database/Repositories/TagRepository.cpp | A:TagRepository | S:事务由门面裁决，跨实体写入复用共享上下文
+TagRepository.cpp[PD6M]: F:持久化Tag类别与图像标注Tag集合的增删与覆盖替换关系 | R:code:src/database/Repositories/TagIdCodec.h | A:TagRepository | S:关系行按Image或Label类型区分；replaceLabelsTag逐标注原位更新防变量上限
+TagRepository.h[PD5T]: F:声明Tag类别和图像标注关系的仓储读写与覆盖接口 | R:code:src/database/Repositories/TagRepository.cpp | A:TagRepository | S:事务由门面裁决，跨实体写入复用共享上下文
 
 ===/<repository>/src/database/include/database/===
 DataBase.h[PD8M]: F:定义连接池、项目原子操作及设置和近期项目持久化门面 | R:code:src/database/DataBase.cpp | A:DataBase,ProjectDataBase,SettingsDataBase,RecentProjectsDataBase | S:应用数据库位于可执行目录db子目录；原子操作以纯值快照跨线程
@@ -394,8 +387,9 @@ FewShotLearningController.cpp[AW6L]: F:配置隐藏FS-SAM2模型并编排准备�
 ImageClusterController.cpp[AA6L]: F:冻结图像聚类输入并把HDBSCAN分组写回数据集 | R:code:src/data/ClusterWritebackService.cpp | A:ImageClusterController | S:目标名由源数据集和簇ID组成；关闭或取消后不再投递进度
 ImageSearchController.cpp[AA6T]: F:为共享搜索流程提供图像查询和结果过滤适配 | R:code:src/feature/SearchControllerBase.cpp | A:searchSelectedImages,applyResults | S:仅非空结果自动启用搜索过滤
 Logger.cpp[CO3T]: F:注册特征模块默认日志器 | R:code:src/feature/include/feature/Logger.h | A:registerLogger | S:-
-README.md[SA5S]: F:索引检索、聚类、智能标注和小样本任务的模块边界 | R:code:src/feature/FeatureManager.cpp | A:- | S:-
-RegionSearchController.cpp[AA7L]: F:维护DINO区域索引、冻结查询、执行检索并回写候选标注 | R:code:src/feature/include/feature/RegionSearchController.h,code:config/settings/RegionSearchSettings.yaml | A:RegionSearchController,shutdown | S:缺少index.yaml或范围文件触发重建；关闭取消并等待worker后释放运行时
+README.md[SA5S]: F:索引检索、聚类、智能标注和小样本任务的模块边界与运行流程 | R:code:src/feature/FeatureManager.cpp | A:- | S:-
+RegionIndexScope.h[CD6T]: F:读写区域检索数据集范围与失败路径JSON文件index_scope.json | R:code:src/common/include/common/JsonUtils.h | A:RegionIndexScope,read,save | S:读取缺失或字段非法返回nullopt；保存使用原子文件写入
+RegionSearchController.cpp[AA7L]: F:维护DINO区域索引、冻结查询、执行检索并回写候选标注 | R:code:src/feature/include/feature/RegionSearchController.h,code:config/settings/RegionSearchSettings.json,code:src/feature/RegionIndexScope.h | A:RegionSearchController,shutdown | S:缺少index.json或index_scope.json触发重建；关闭取消并等待worker后释放运行时
 RoiClusterController.cpp[AA6L]: F:按类别或全局执行标注ROI聚类并生成簇Tag | R:code:src/feature/include/feature/RoiClusterController.h | A:cluster | S:噪声簇使用noise命名，关闭和取消后抑制进度回调
 RoiSearchController.cpp[AA6M]: F:适配标注ROI特征收集、检索和结果过滤 | R:code:src/feature/SearchControllerBase.cpp | A:RoiSearchController | S:配置特征层无效时使用schema最后一个空间层并写回设置
 SearchControllerBase.cpp[AW7L]: F:统一搜索校验、冻结请求、后台执行和结果进度收敛 | R:code:src/feature/include/feature/SearchControllerBase.h,code:src/feature/SearchControllerUtils.cpp | A:search,shutdown,requestShutdown | S:关闭幂等并等待搜索线程；关闭后不向全局进度投递迟到消息
@@ -434,7 +428,7 @@ RoiSearchDialog.qml[DU4S]: F:以查询标注和选定类别范围启动ROI检索
 ===/<repository>/src/model/===
 AggregateEvaluation.cpp[KA6L]: F:按筛选范围重算评估计数、异常混淆及图表投影 | R:code:src/model/include/model/AggregateEvaluation.h | A:AggregateEvaluation | S:异常图像判断使用类别1；聚合测试屏障可携带取消令牌
 AnomalyDetectionFramework.cpp[FA5T]: F:注册anomalib异常训练预测脚本与检查点扩展 | R:code:src/model/ModelRegistry.cpp | A:Anomalib | S:运行根为python/open-edge-platform/anomalib，权重扩展ckpt
-AnomalyDetectionModels.cpp[FA5T]: F:注册anomalib下PatchCore和Dinomaly2的YAML模型 | R:code:config/models/anomalib/patchcore.yaml,code:config/models/anomalib/dinomaly2.yaml | A:Patchcore,Dinomaly2 | S:-
+AnomalyDetectionModels.cpp[FA5T]: F:注册anomalib下PatchCore和Dinomaly2的JSON模型 | R:code:config/models/anomalib/patchcore.json,code:config/models/anomalib/dinomaly2.json,code:src/model/include/model/JsonModel.h | A:Patchcore,Dinomaly2 | S:-
 AnomalyEvaluationEngine.cpp[KA7M]: F:从异常分数图派生区域、图像判定与混淆指标 | R:code:src/model/AnomalyPreprocessingTransform.cpp,code:src/model/EvaluationArtifactCache.cpp | A:AnomalyEvaluationEngine | S:阈值以大于等于判异常；区域缓存绑定预测文件身份、尺寸、阈值和预处理
 AnomalyEvaluationViewModel.cpp[DU5T]: F:将异常评估结果分类阈值同步到界面属性 | R:code:src/model/ModelEvaluationViewModel.cpp | A:applyMethodSpecificData | S:-
 AnomalyPreprocessingTransform.cpp[KA7M]: F:统一异常模型缩放、填充、中心裁剪与坐标反映射 | R:code:src/model/include/model/AnomalyPreprocessingTransform.h | A:fromConfig,applyToImage | S:CenterCrop输入过小时对称补黑，奇数余量放右下；像素中心采用半像素映射
@@ -442,9 +436,9 @@ CMakeLists.txt[FV5T]: F:构建模型QML库并连接数据、参数、数据库�
 DetectionEvaluationEngine.cpp[KA4T]: F:以检测方法复用实例匹配评估引擎 | R:code:src/model/InstanceMatchingEvaluationEngine.cpp | A:DetectionEvaluationEngine | S:-
 DetectionEvaluationViewModel.cpp[DU4T]: F:为检测评估复用实例匹配视图模型 | R:code:src/model/InstanceMatchingEvaluationViewModel.cpp | A:DetectionEvaluationViewModel | S:-
 DetectionFramework.cpp[FA5T]: F:注册Ultralytics训练预测脚本、搜索路径和pt权重类型 | R:code:src/model/ModelRegistry.cpp | A:Ultralytics | S:-
-DetectionModels.cpp[FA5T]: F:注册检测任务的YOLOv5及YOLOv8 YAML模型 | R:code:config/models/ultralytics/YOLOv5.yaml,code:config/models/ultralytics/YOLOv8.yaml | A:YoloV5,YoloV8 | S:-
+DetectionModels.cpp[FA5T]: F:注册检测任务的YOLOv5及YOLOv8 JSON模型 | R:code:config/models/ultralytics/YOLOv5.json,code:config/models/ultralytics/YOLOv8.json,code:src/model/include/model/JsonModel.h | A:YoloV5,YoloV8 | S:-
 Dinomaly2Framework.cpp[FA5T]: F:注册独立Dinomaly2训练预测框架和pth权重类型 | R:code:src/model/ModelRegistry.cpp | A:Dinomaly2 | S:-
-Dinomaly2Models.cpp[FA5T]: F:注册使用Mask约束的Dinomaly2异常模型 | R:code:config/models/dinomaly2/dinomaly2.yaml | A:Dinomaly2Mask | S:-
+Dinomaly2Models.cpp[FA5T]: F:注册使用Mask约束的Dinomaly2异常JSON模型 | R:code:config/models/dinomaly2/dinomaly2.json,code:src/model/include/model/JsonModel.h | A:Dinomaly2Mask | S:-
 EvaluationAnomalyConfusion.cpp[KA6S]: F:构造异常预测轴与完整真值类别轴的混淆矩阵 | R:code:src/model/include/model/EvaluationAnomalyConfusion.h | A:buildAnomalyConfusionCells | S:类别轴不随筛选缩小；错误同时进入预测与真值边际
 EvaluationArtifactCache.cpp[CP7S]: F:缓存阈值、TIFF最大分数、完整分数图与区域几何 | R:code:src/model/include/model/EvaluationArtifactCache.h | A:EvaluationArtifactCache | S:作用域变化清全部缓存；分数图和区域各按64MiB计费，文件身份变化失效
 EvaluationCharts.cpp[KA6L]: F:生成PR、分数分布、阈值指标与混淆图表描述 | R:code:src/model/EvaluationMatching.cpp,code:src/model/EvaluationThresholdSearch.cpp | A:evaluationConfusionCells | S:分数直方图固定24箱；阈值仅扩展坐标范围不参与计数
@@ -458,15 +452,16 @@ EvaluationThumbnailImageProvider.cpp[IU6M]: F:生成评估实例裁剪图与原�
 EvaluationViewModelRegistry.cpp[CA5T]: F:按方法创建评估ViewModel并注入项目评估线程池 | R:code:src/model/include/model/EvaluationViewModelRegistry.h | A:registerViewModel,createViewModel | S:-
 ExternalModelTaskRunner.cpp[IW7L]: F:启动跟踪Python子进程，收集日志并执行停止等待 | R:code:src/model/include/model/ExternalProcessSpec.h,code:src/model/include/model/TaskIdentity.h | A:ExternalModelTaskRunner,start,stop,deleteTask | S:日志64KiB或200毫秒冲刷；删除校验完整任务身份，停止宽限5秒
 FsSam2Framework.cpp[FA6T]: F:注册隐藏FS-SAM2框架及BoxToMask、训练和预测能力 | R:code:src/model/ModelRegistry.cpp | A:FS-SAM2 | S:以few_shot能力标识分支；测试目录固定fs_sam2且无UUID任务记录
-FsSam2Models.cpp[FA5T]: F:为检测分割和异常任务注册FS-SAM2模型 | R:code:config/models/FS-SAM2/FS-SAM2.yaml | A:FsSam2DetectionModel,FsSam2SegmentationModel,FsSam2AnomalyModel | S:-
+FsSam2Models.cpp[FA5T]: F:为检测分割和异常任务注册FS-SAM2 JSON模型 | R:code:config/models/FS-SAM2/FS-SAM2.json,code:src/model/include/model/JsonModel.h | A:FsSam2DetectionModel,FsSam2SegmentationModel,FsSam2AnomalyModel | S:-
 IEvaluationEngine.cpp[KA7M]: F:组织评估输入、可取消计算、阈值搜索与统一结果 | R:code:src/model/include/model/IEvaluationEngine.h,code:src/model/EvaluationArtifactCache.cpp | A:IEvaluationEngine | S:缺预测图像按空预测计；阈值缓存键绑定预测快照、方法、IoU和匹配策略
 IModel.cpp[DA5S]: F:实现模型身份、配置所有权和训练测试数据选择绑定 | R:code:src/model/include/model/IModel.h | A:IModel,IModelConfig | S:QML使用CppOwnership；无父的选择模型转归模型持有
 IParams.cpp[DC6L]: F:实现参数分组、条件表达式、动态选项与Qt字段模型 | R:code:src/model/include/model/IParams.h,code:src/parameter/DynamicOptions.cpp | A:IParams,ParamGroupModel,ITrainParams,ITestParams | S:有效值优先显式参数，否则使用默认值；规范化复用parameter模块
 InstanceMatchingEvaluationEngine.cpp[KA6M]: F:为检测分割执行实例匹配、事件和指标构建 | R:code:src/model/EvaluationMatching.cpp | A:InstanceMatchingEvaluationEngine | S:未匹配预测计FP，未匹配真值计FN；混淆总数采用实例事件数
 InstanceMatchingEvaluationViewModel.cpp[DU5T]: F:从PR图表描述符派生可选类别与颜色 | R:code:src/model/ModelEvaluationViewModel.cpp | A:precisionRecallClasses | S:颜色使用图表现有配置，不维护第二份调色板
+JsonModel.cpp[IC6M]: F:根据JSON模型schema构建运行时训练测试参数与模型实例 | R:code:src/model/include/model/JsonModel.h,code:src/model/ModelParamsSchema.cpp | A:createJsonModel | S:加载或校验失败时记录日志并返回nullptr
 Logger.cpp[CO3T]: F:注册模型模块默认日志器 | R:code:src/model/include/model/Logger.h | A:registerLogger | S:-
 ModelCheckpoints.cpp[IC6L]: F:为动态参数枚举官方和用户模型权重并按元信息筛选 | R:code:src/model/include/model/ModelCheckpoints.h | A:registerModelCheckpointsProvider | S:provider键为model.checkpoints，包含框架架构及模型参数上下文
-ModelDatasetOrganizer.cpp[IA6L]: F:按框架组织训练验证测试文件列表、Mask和数据配置 | R:code:src/model/include/model/ModelDatasetOrganizer.h | A:ModelDatasetOrganizer | S:仅在明确训练根内清理过期划分文件；框架布局显式选择
+ModelDatasetOrganizer.cpp[IA6L]: F:按框架组织训练验证测试文件列表、Mask和数据配置 | R:code:src/model/include/model/ModelDatasetOrganizer.h,code:src/common/include/common/JsonUtils.h | A:ModelDatasetOrganizer | S:仅在明确训练根内清理过期划分文件；框架布局显式选择
 ModelDatasetSelection.cpp[DD6M]: F:转换模型数据选择树、值映射和数据库选择记录 | R:code:src/model/include/model/ModelDatasetSelection.h | A:readModelDatasetSelections,modelDatasetSelectionsFromDatabase | S:加载仅还原显式类别ID，未知split和负ID跳过
 ModelEvaluationModels.cpp[DU6L]: F:提供评估指标、图像、实例、混淆和图表Qt模型与筛选 | R:code:src/model/include/model/ModelEvaluationModels.h | A:EvaluationInstanceModel,EvaluationChartModel | S:混淆布局不变时增量通知；代理定位逐层映射至源记录
 ModelEvaluationProtocol.cpp[CA7L]: F:集中映射评估方法、字段、状态和图表协议及QML键 | R:code:src/model/include/model/ModelEvaluationProtocol.h | A:EvaluationProtocolKeys,methodKey,fieldName | S:未知或未支持任务映射Unknown，协议字符串由本模块统一提供
@@ -475,7 +470,7 @@ ModelLifecycle.cpp[AD7L]: F:协调模型创建复制重命名删除的目录、�
 ModelManager.cpp[AA7L]: F:维护模型记录列表、延迟配置实例和生命周期用例 | R:code:src/model/ModelLifecycle.cpp,code:src/model/include/model/ModelManager.h | A:ModelManager | S:可见列表按注册框架能力过滤，隐藏FS-SAM2记录仍可持久化
 ModelOperationWorkflow.cpp[RW6S]: F:将模型复制和恢复用例适配到公共异步生命周期 | R:code:src/common/AsyncOperationWorkflow.cpp,code:src/model/ModelLifecycle.cpp | A:startLifecycle,startCopy,startRecovery | S:worker按数据库路径创建独立记录存储与生命周期实例
 ModelParamDefs.cpp[CC5T]: F:创建类型化整数小数滑块复选及动态参数定义 | R:code:src/parameter/DynamicOptions.cpp | A:makeIntegerParam,makeDynamicParam | S:-
-ModelParamsSchema.cpp[IC6S]: F:从运行时YAML解析模型元信息与训练测试参数组 | R:code:src/parameter/ParameterSchema.cpp | A:loadModelParamsSchema | S:参数字段解析复用ParameterSpec；解析失败清空参数组并记录错误
+ModelParamsSchema.cpp[IC6T]: F:从运行时JSON解析模型元信息与训练测试参数组 | R:code:src/parameter/ParameterSchema.cpp,code:src/common/include/common/JsonUtils.h | A:loadModelParamsSchema | S:参数字段解析复用ParameterSpec；校验模型身份不匹配时抛异常
 ModelRegistry.cpp[CA7M]: F:统一注册框架能力、任务脚本和模型工厂 | R:code:src/model/include/model/ModelRegistry.h | A:registerModel,registeredFramework,registeredModels | S:任务能力优先显式注册，缺脚本即不支持外部任务
 ModelStorageService.cpp[PD7L]: F:集中计算模型任务路径并执行目录准备、复制与重命名 | R:code:src/model/include/model/ModelStorageService.h | A:ModelStorageService | S:存储操作限制在models根内；目标已存在时拒绝重命名覆盖
 ModelTaskController.cpp[AW8L]: F:编排任务快照准备、外部进程、产物发布和模型状态持久化 | R:code:src/model/ModelTaskPreparation.cpp,code:src/model/ExternalModelTaskRunner.cpp,code:src/model/TaskManager.cpp | A:ModelTaskController | S:准备回调必须仍匹配完整身份且处于Preparing；预测发布失败转失败，不能先完成任务
@@ -487,11 +482,10 @@ README.md[SW6M]: F:索引模型任务执行、存储、评估与扩展边界 | R
 SegmentationEvaluationEngine.cpp[KA4T]: F:以分割方法复用实例匹配评估引擎 | R:code:src/model/InstanceMatchingEvaluationEngine.cpp | A:SegmentationEvaluationEngine | S:-
 SegmentationEvaluationViewModel.cpp[DU4T]: F:为分割评估复用实例匹配视图模型 | R:code:src/model/InstanceMatchingEvaluationViewModel.cpp | A:SegmentationEvaluationViewModel | S:-
 SegmentationFramework.cpp[FA5T]: F:注册分割任务的Ultralytics脚本与pt权重类型 | R:code:src/model/ModelRegistry.cpp | A:UltralyticsSegmentation | S:-
-SegmentationModels.cpp[FA5T]: F:注册YOLOv8分割YAML模型 | R:code:config/models/ultralytics/YOLOv8-seg.yaml | A:YoloV8Seg | S:-
+SegmentationModels.cpp[FA5T]: F:注册YOLOv8分割JSON模型 | R:code:config/models/ultralytics/YOLOv8-seg.json,code:src/model/include/model/JsonModel.h | A:YoloV8Seg | S:-
 TaskCommunication.cpp[IM7L]: F:校验任务JSON协议并按完整执行身份路由TCP消息 | R:code:src/model/include/model/TaskIdentity.h,code:src/model/TaskManager.cpp | A:TaskCommunicationServer,taskProtocolFieldName | S:project_id、task_id、run_id均必填；重复身份连接被拒绝，消息按换行分帧
 TaskManager.cpp[AW8L]: F:维护项目任务状态表、执行身份及通信事件收敛 | R:code:src/model/TaskCommunication.cpp,code:src/model/ModelTaskController.cpp | A:TaskManager,startTask,stopTask | S:Python的Finished消息只更新进度；真实成功等待进程与产物确认，停止状态优先，迟到消息不能重开终态
 TensorBoardRunner.cpp[IW6S]: F:选择本地端口并管理TensorBoard子进程的启动关闭 | R:code:src/model/include/model/TensorBoardRunner.h | A:start,shutdown,availableLocalPort | S:优先6006端口；关闭先terminate再kill，各等待一秒
-YamlModel.cpp[DA6M]: F:从参数schema构建可克隆的模型配置及训练测试参数 | R:code:src/model/ModelParamsSchema.cpp,code:src/model/IParams.cpp | A:createYamlModel | S:框架或架构为空返回空对象；克隆复制现有参数值
 
 ===/<repository>/src/model/include/model/===
 AggregateEvaluation.h[KA6S]: F:定义筛选重聚合的输入输出和可取消计算接口 | R:code:src/model/AggregateEvaluation.cpp | A:EvaluationAggregateInput,EvaluationAggregateOutput,aggregateEvaluation | S:threshold_search_is_complete区分当前范围是否仍是完整评估范围
@@ -521,6 +515,7 @@ IModelConfig.h[DC5T]: F:定义模型方法、框架架构与训练测试参数�
 IParams.h[DC6L]: F:定义参数分组Qt模型及可克隆训练测试参数抽象 | R:code:src/model/IParams.cpp,code:src/parameter/include/parameter/ParameterTypes.h | A:ParamDefinition,ParamGroupModel,IParams,ITrainParams,ITestParams | S:参数定义继承共享ParameterSpec，ParamKind复用ParameterKind
 InstanceMatchingEvaluationEngine.h[KA6T]: F:定义检测分割共用的实例匹配评估扩展接口 | R:code:src/model/InstanceMatchingEvaluationEngine.cpp | A:InstanceMatchingEvaluationEngine | S:-
 InstanceMatchingEvaluationViewModel.h[DU5T]: F:公开实例匹配评估的PR类别界面投影 | R:code:src/model/InstanceMatchingEvaluationViewModel.cpp | A:precisionRecallClasses | S:-
+JsonModel.h[IC5T]: F:声明基于JSON配置创建模型实例的工厂入口 | R:code:src/model/JsonModel.cpp | A:createJsonModel | S:-
 Logger.h[CO3T]: F:声明模型模块日志注册接口 | R:code:src/model/Logger.cpp | A:registerLogger | S:-
 ModelCheckpoints.h[IC5T]: F:公开模型权重动态选项provider注册入口 | R:code:src/model/ModelCheckpoints.cpp | A:registerModelCheckpointsProvider | S:-
 ModelDatasetOrganizer.h[IA6T]: F:定义基于只读导出源的模型数据组织请求 | R:code:src/model/ModelDatasetOrganizer.cpp | A:ModelDatasetExportRequest,ModelDatasetOrganizer | S:测试列表路径属于独立测试任务，datasets目录可跨训练运行复用
@@ -533,8 +528,8 @@ ModelLifecycle.h[AD7S]: F:定义模型记录存储、目录适配与生命周期
 ModelManager.h[AA7L]: F:公开模型列表、配置缓存、生命周期操作及关闭入口 | R:code:src/model/ModelManager.cpp | A:ModelManager,beginShutdown,shutdown | S:用户可见代理与完整记录分开；模型实例由UUID缓存并独占持有
 ModelOperationWorkflow.h[RW6S]: F:定义生命周期复制恢复的异步结果与执行接口 | R:code:src/model/ModelOperationWorkflow.cpp | A:ModelOperationWorkflow,Result,startCopy,startRecovery | S:复用公共异步Handle与Options，完成排空另有显式接口
 ModelParamDefs.h[CC5S]: F:定义参数分组和类型化参数工厂接口 | R:code:src/model/ModelParamDefs.cpp | A:ParamGroupDefinition,makeIntegerParam,makeDynamicParam | S:-
-ModelParamsSchema.h[IC5T]: F:定义模型YAML解析结果与加载入口 | R:code:src/model/ModelParamsSchema.cpp | A:ModelParamsSchema,loadModelParamsSchema | S:-
-ModelRegistry.h[CA7S]: F:定义框架任务能力、模型工厂与静态注册宏 | R:code:src/model/ModelRegistry.cpp,code:src/model/YamlModel.cpp | A:FrameworkDefinition,FrameworkTaskCapability,registerModel,registerFramework | S:小样本、模型可见性和数据库写入是显式能力，不能仅由框架名称推断
+ModelParamsSchema.h[IC5T]: F:定义模型JSON解析结果与加载入口 | R:code:src/model/ModelParamsSchema.cpp | A:ModelParamsSchema,loadModelParamsSchema | S:-
+ModelRegistry.h[CA7S]: F:定义框架任务能力、模型工厂与静态注册宏 | R:code:src/model/ModelRegistry.cpp,code:src/model/JsonModel.cpp | A:FrameworkDefinition,FrameworkTaskCapability,registerModel,registerFramework | S:小样本、模型可见性和数据库写入是显式能力，不能仅由框架名称推断
 ModelStorageService.h[PD7S]: F:统一模型任务路径、操作暂存隔离目录与存储变更接口 | R:code:src/model/ModelStorageService.cpp | A:ModelStorageService,ModelTaskPaths,ModelStorageLocation | S:所有模型操作与测试任务操作的日志路径由同一服务生成
 ModelTaskController.h[AW7M]: F:公开项目级模型任务编排、产物发布恢复和关闭接口 | R:code:src/model/ModelTaskController.cpp | A:ModelTaskController,startModelTask,startModelTestTask | S:准备操作按完整TaskIdentity持有；项目负责控制器生命周期
 ModelTaskPreparation.h[AW6T]: F:定义模型任务纯值快照与后台准备入口 | R:code:src/model/ModelTaskPreparation.cpp | A:ModelTaskConfigInput,ModelTaskRequest,prepareModelTask | S:请求同时冻结执行身份、框架能力、参数和数据选择
@@ -549,7 +544,6 @@ TaskCommunication.h[IM6M]: F:定义任务通信枚举、消息与TCP服务接口
 TaskIdentity.h[CW7T]: F:定义项目、任务与运行三元身份及相等哈希规则 | R:code:src/model/TaskCommunication.cpp | A:TaskIdentity,qHash | S:三个字段共同参与相等与哈希；task_id非负且两个字符串非空才有效
 TaskManager.h[AW7L]: F:定义任务唯一记录、状态表角色与启动停止信号契约 | R:code:src/model/TaskManager.cpp | A:TaskManager,TaskStatus | S:Preparing与Running分离；终态去重按完整执行身份保存
 TensorBoardRunner.h[IW5T]: F:定义TensorBoard启动规格及单进程管理接口 | R:code:src/model/TensorBoardRunner.cpp | A:TensorBoardLaunchSpec,TensorBoardRunner | S:-
-YamlModel.h[DA4T]: F:公开YAML驱动模型工厂 | R:code:src/model/YamlModel.cpp | A:createYamlModel | S:-
 
 ===/<repository>/src/model/include/model/detail/===
 EvaluationImageRequestCache.h[CP6T]: F:定义有界图像缓存、并发请求合并与统计接口 | R:code:src/model/EvaluationImageRequestCache.cpp | A:EvaluationImageRequestCache,getOrCreate | S:默认缓存64MiB、pending上限64，独立暴露命中与峰值统计
@@ -608,15 +602,15 @@ TrainParamsForm.qml[DU4T]: F:组合训练数据选择与两个参数分区 | R:c
 TrainStatusPanel.qml[DU5T]: F:展示训练迭代、损失、学习率及运行剩余时间 | R:code:src/model/TaskManager.cpp | A:stateData,modelUuid | S:运行时间来自任务中心本地时钟，活跃且可见时每秒刷新
 
 ===/<repository>/src/parameter/===
-CMakeLists.txt[FV5T]: F:构建无QML的公共参数库并连接YAML与硬件工具依赖 | R:code:cmake/AddPluginLibrary.cmake | A:dltool_parameter | S:-
+CMakeLists.txt[FV5T]: F:构建无QML的公共参数库并连接公共基础、日志与InferRT工具依赖 | R:code:cmake/AddPluginLibrary.cmake | A:dltool_parameter | S:-
 DynamicOptions.cpp[CC6T]: F:管理线程安全的动态选项provider注册与查询 | R:code:src/parameter/include/parameter/DynamicOptions.h | A:DynamicOptionsRegistry,registerDynamicOptionsProvider | S:key去空白并小写；重复注册拒绝覆盖，查询异常记录日志
 HardwareDeviceOptions.cpp[IH6S]: F:注册CPU和GPU的推理运行时及训练设备选项 | R:code:src/parameter/DynamicOptions.cpp | A:inferrt.compute_devices,training.compute_devices | S:训练设备值为cuda索引或cpu，不能使用推理后端运行时字符串
-ParameterSchema.cpp[CC7M]: F:解析共享参数schema、动态选项和输入值规范化 | R:code:src/parameter/DynamicOptions.cpp,code:src/parameter/include/parameter/ParameterTypes.h | A:parseParameterSpec,resolveParameterOptions,normalizeParameterValue | S:显示值先映射实际值；动态provider缺失明确返回失败
-README.md[SC5T]: F:索引公共参数字段、动态provider职责及硬件值约定 | R:code:src/parameter/ParameterSchema.cpp | A:- | S:持久化保存实际值；业务模块只解析自己的分组字段
+ParameterSchema.cpp[CC7M]: F:解析共享JSON参数schema、动态选项和输入值规范化 | R:code:src/parameter/DynamicOptions.cpp,code:src/parameter/include/parameter/ParameterTypes.h | A:parseParameterSpec,resolveParameterOptions,normalizeParameterValue | S:显示值先映射实际值；动态provider缺失明确返回失败
+README.md[SC5T]: F:索引公共参数字段、动态provider职责及JSON规范 | R:code:src/parameter/ParameterSchema.cpp | A:- | S:持久化保存实际值；业务模块只解析自己的分组字段
 
 ===/<repository>/src/parameter/include/parameter/===
 DynamicOptions.h[CC6T]: F:定义动态选项结果、provider与进程级注册表 | R:code:src/parameter/DynamicOptions.cpp | A:DynamicOptionsProvider,DynamicOptionsRegistry,DynamicOptionsResult | S:查询结果将provider是否存在与选项数据分开表达
-ParameterSchema.h[CC5T]: F:公开参数解析、选项解析和规范化转换接口 | R:code:src/parameter/ParameterSchema.cpp | A:parseParameterSpec,resolveParameterOptions,normalizeParameterValue | S:-
+ParameterSchema.h[CC5T]: F:公开JSON参数解析、选项解析和规范化转换接口 | R:code:src/parameter/ParameterSchema.cpp | A:parseParameterSpec,resolveParameterOptions,normalizeParameterValue | S:-
 ParameterTypes.h[CC7T]: F:集中定义共享参数元数据、动态类型和选项值 | R:code:src/parameter/ParameterSchema.cpp | A:ParameterKind,ParameterOption,ParameterSpec | S:显示值与实际值分离；定义仅含公共元数据，不含分组持久化与任务语义
 
 ===/<repository>/src/project/===
@@ -643,13 +637,14 @@ ProjectNameType.qml[DU3T]: F:展示项目名称类型并派发名称编辑 | R:c
 ProjectOpener.qml[DU4T]: F:提供创建项目和按项目文件过滤器打开入口 | R:code:src/project/qml/project/ProjectCreator.qml | A:- | S:-
 
 ===/<repository>/src/settings/===
-CMakeLists.txt[FV6T]: F:构建设置QML模块并从YAML生成类型化键头 | R:code:tools/settings_keygen.cpp | A:dltool_settings,dltool_settings_generated_keys | S:生成头依赖全部设置schema，安装与编译使用同一生成物
+CMakeLists.txt[FV6T]: F:构建设置QML模块并从JSON生成类型化键头 | R:code:tools/settings_keygen.cpp | A:dltool_settings,dltool_settings_generated_keys | S:生成头依赖全部JSON设置schema，安装与编译使用同一生成物
 GlobalSettings.cpp[AC7L]: F:装配设置目录与动态对象树并协调加载保存重置 | R:code:src/settings/SettingsSchema.cpp,code:src/settings/SettingsObjects.cpp | A:GlobalSettings,load,save,reset | S:修改触发单次保存调度；脏状态与保存错误显式暴露给界面
 Logger.cpp[CO3T]: F:注册设置模块默认日志器 | R:code:src/settings/include/settings/Logger.h | A:registerLogger | S:-
-README.md[SC5S]: F:索引YAML设置、动态对象、类型化键和数据库持久化入口 | R:code:src/settings/GlobalSettings.cpp,code:src/settings/SettingsSchema.cpp | A:- | S:配置目录来自应用目录，设置定义优先维护schema
+README.md[SC5S]: F:索引JSON设置、动态对象、类型化键和数据库持久化入口 | R:code:src/settings/GlobalSettings.cpp,code:src/settings/SettingsSchema.cpp,code:src/settings/SettingsConfig.h | A:- | S:配置目录来自应用目录，设置定义优先维护JSON schema
+SettingsConfig.h[CC6T]: F:提供运行时与构建工具共用的设置目录JSON读取与校验入口 | R:code:src/common/include/common/JsonUtils.h | A:readSettingsGroups,ConfigGroup,ConfigField | S:要求sections与fields数组有效且至少存在一个设置组，否则抛异常
 SettingsKeys.cpp[CC5T]: F:将生成枚举键与设置组或访问路径相互映射 | R:code:tools/settings_keygen.cpp | A:fieldName,accessorKeyForPath,accessorKeyForGroupKey | S:未知路径和组返回空optional
 SettingsObjects.cpp[IC6S]: F:把字段模型映射为QML动态属性和命名空间对象 | R:code:src/settings/SettingsSchema.cpp | A:SettingsGroup,SettingsNamespace | S:属性写入经字段模型规范化；更新标志防止同步回环
-SettingsSchema.cpp[DC7L]: F:解析设置分组、管理字段模型并同步数据库schema与值 | R:code:src/parameter/ParameterSchema.cpp,code:src/database/DataBase.cpp | A:SettingsFieldModel,SettingsCatalog | S:公共参数解析和规范化复用parameter；分组持久化使用其tableName
+SettingsSchema.cpp[DC7L]: F:解析JSON设置分组、管理字段模型并同步数据库schema与值 | R:code:src/parameter/ParameterSchema.cpp,code:src/database/DataBase.cpp,code:src/settings/SettingsConfig.h | A:SettingsFieldModel,SettingsCatalog | S:公共参数解析和规范化复用parameter；分组持久化使用其tableName
 
 ===/<repository>/src/settings/include/settings/===
 GlobalSettings.h[AC6M]: F:公开设置单例、类型化字段访问与保存状态接口 | R:code:src/settings/GlobalSettings.cpp | A:GlobalSettings,valueForField,setFieldValue | S:保存失败通过lastSaveError和saveFailed信号对外可见
@@ -711,13 +706,13 @@ ParameterFieldsPanel.qml[CU5T]: F:统一字段列表容器、分区标题、边�
 PolygonOverlay.qml[CU6S]: F:按明确视口与源图尺寸绘制通用多边形覆盖 | R:code:src/model/qml/test/EvaluationInstanceThumbnail.qml | A:polygons,coordinateViewport,sourceWidth,sourceHeight | S:坐标按PreserveAspectFit映射；可见性和绑定稳定后延迟补绘一次
 
 ===/<repository>/tools/===
-README.md[SV5S]: F:索引依赖链接、发布打包、测试运行与依赖清单约定 | R:code:tools/package_app.py,code:tools/dependencies.yaml | A:- | S:发布项目DLL取模块构建目录；仅成对存在时识别debug变体
+README.md[SV5S]: F:索引依赖链接、发布打包、测试运行与JSON依赖清单约定 | R:code:tools/package_app.py,code:tools/dependencies.json | A:- | S:发布项目DLL取模块构建目录；仅成对存在时识别debug变体
 build_docs.py[OV7L]: F:统一构建离线手册并校验链接锚点及本地资源完整性 | R:code:config/doc_contract.json,code:docs/manual/conf.py | A:build_docs,verify_documentation_integrity,main | S:文档路径来自唯一契约；Sphinx警告作为错误，构建后立即执行离线门禁
-dependencies.yaml[FV7S]: F:集中声明跨平台依赖根目录默认值、运行库模式与链接目的地 | R:code:tools/dependency_utils.py,code:cmake/ConfigDependencyDefaults.cmake | A:dependencies | S:CMake与发布链接工具共用依赖默认值来源，避免另设机器路径表
-dependency_utils.py[CV6L]: F:共享解析依赖清单、根目录、文件链接及DLL配置过滤 | R:code:tools/dependencies.yaml | A:resolve_dependency_root,build_dll_variant_sets,dll_matches_config | S:相对路径以仓库根解析；debug识别依据成对文件而非单纯名称末尾d
+dependencies.json[FV6M]: F:声明Qt、SQLite、OpenCV、InferRT、CUDA及推理后端的构建与运行时清单 | R:code:cmake/ConfigDependencyDefaults.cmake,code:tools/dependency_utils.py | A:dependencies | S:作为CMake默认路径与打包链接脚本共享的单一依赖事实源
+dependency_utils.py[CV6L]: F:共享解析JSON依赖清单、根目录、文件链接及DLL配置过滤 | R:code:tools/dependencies.json | A:resolve_dependency_root,build_dll_variant_sets,dll_matches_config | S:相对路径以仓库根解析；debug识别依据成对文件而非单纯名称末尾d
 link_dependencies.py[OV6S]: F:为构建运行链接项目DLL、设置、Python与第三方依赖 | R:code:tools/dependency_utils.py | A:main,link_project_outputs,link_external_dependencies | S:非Windows跳过dltool目录链接以避免覆盖同名可执行文件
-package_app.py[OV8L]: F:收集Release程序与依赖、部署Qt文档并校验发布包 | R:code:tools/dependency_utils.py,code:tools/build_docs.py,code:tools/dependencies.yaml | A:main,verify_package | S:完成所有门禁后才写complete标记；跳过必要组件产生incomplete包，不能冒充正式发布
+package_app.py[OV8L]: F:收集Release程序与依赖、部署Qt文档并校验发布包 | R:code:tools/dependency_utils.py,code:tools/build_docs.py,code:tools/dependencies.json | A:main,verify_package | S:完成所有门禁后才写complete标记；跳过必要组件产生incomplete包，不能冒充正式发布
 run_model_tests.py[XQ5S]: F:构建并在软件渲染离屏环境运行模型及QML测试 | R:code:docs/TESTING.md | A:main | S:默认按model或qml标签选择，支持正则覆盖和跳过构建
 run_project_tests.py[XQ6M]: F:配置真实资源并按项目层级运行CTest集成流程 | R:code:docs/TESTING.md | A:main,PROJECT_LAYER_REGEX | S:非全流程排除fixture自动补齐；显式控制项目根重置与复用
-settings_keygen.cpp[XC7L]: F:从设置YAML生成访问器、字段枚举和字符串映射头 | R:code:src/settings/CMakeLists.txt,code:src/settings/include/settings/SettingsKeys.h | A:main | S:重复组枚举或访问路径立即失败；只有内容变化才更新生成头
+settings_keygen.cpp[XC7L]: F:从设置JSON生成访问器、字段枚举和字符串映射头 | R:code:src/settings/CMakeLists.txt,code:src/settings/SettingsConfig.h | A:main | S:重复组枚举或访问路径立即失败；只有内容变化才更新生成头
 verify_movable_package.py[XQ6L]: F:在中文空格路径验证发布包运行隔离、离线帮助与浏览器搜索 | R:code:tools/package_app.py,code:src/tool/HelpController.cpp | A:verify_movable_package | S:使用真实Windows模块路径与Chrome或Edge验证，包含帮助缺失及系统拒绝打开负例
