@@ -1773,6 +1773,16 @@ bool DataManager::setLabelsTag(const std::vector<int64_t> &label_ids, const int6
     return image_tags_ != nullptr && image_tags_->addLabelsTag(label_ids, tag_id);
 }
 
+bool DataManager::replaceLabelsTag(const std::vector<int64_t> &label_ids, const int64_t tag_id)
+{
+    if (isDataOperationRunning())
+    {
+        ui::SignalHelper::notifyWarn(QString("设置标注 Tag"), QString("当前已有数据操作正在进行中"));
+        return false;
+    }
+    return image_tags_ != nullptr && image_tags_->replaceLabelsTag(label_ids, tag_id);
+}
+
 std::set<int64_t> DataManager::labelTagIds(const int64_t label_id) const
 {
     if (label_source_ == nullptr)
@@ -1874,12 +1884,17 @@ QString DataManager::getLabelTagName(const int64_t label_id) const
     {
         return QString();
     }
-    QString tag_names;
+    QStringList tag_names;
+    tag_names.reserve(static_cast<qsizetype>(label->tagIds().size()));
     for (const int64_t tag_id : label->tagIds())
     {
-        tag_names.append(image_tags_->getTagClassName(tag_id) + ";");
+        const QString name = image_tags_->getTagClassName(tag_id);
+        if (!name.isEmpty())
+        {
+            tag_names.append(name);
+        }
     }
-    return tag_names;
+    return tag_names.join(QStringLiteral(";"));
 }
 
 } // namespace dltool::data

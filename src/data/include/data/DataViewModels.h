@@ -193,6 +193,8 @@ class DATA_API SelectedLabelsInfoModel final : public QObject
     Q_PROPERTY(QString imageText READ imageText NOTIFY infoChanged FINAL)
     Q_PROPERTY(QString datasetText READ datasetText NOTIFY infoChanged FINAL)
     Q_PROPERTY(QString tagText READ tagText NOTIFY infoChanged FINAL)
+    Q_PROPERTY(qint64 currentTagId READ currentTagId NOTIFY infoChanged FINAL)
+    Q_PROPERTY(bool multipleTags READ multipleTags NOTIFY infoChanged FINAL)
     Q_PROPERTY(qint64 currentClassId READ currentClassId NOTIFY infoChanged FINAL)
     Q_PROPERTY(bool multipleClasses READ multipleClasses NOTIFY infoChanged FINAL)
 
@@ -206,10 +208,13 @@ public:
     QString imageText() const { return image_text_; }
     QString datasetText() const { return dataset_text_; }
     QString tagText() const { return tag_text_; }
+    qint64 currentTagId() const { return current_tag_id_; }
+    bool multipleTags() const { return multiple_tags_; }
     qint64 currentClassId() const { return current_class_id_; }
     bool multipleClasses() const { return multiple_classes_; }
 
     Q_INVOKABLE void clearSelection();
+    Q_INVOKABLE void changeSelectedLabelsTag(qint64 tag_id);
     Q_INVOKABLE void changeSelectedLabelsClass(qint64 label_class_id);
     void refresh();
 
@@ -225,6 +230,8 @@ private:
     QString                  image_text_;
     QString                  dataset_text_;
     QString                  tag_text_;
+    int64_t                  current_tag_id_{-1};
+    bool                     multiple_tags_{false};
     int64_t                  current_class_id_{-1};
     bool                     multiple_classes_{false};
 };

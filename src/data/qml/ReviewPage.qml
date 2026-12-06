@@ -69,8 +69,8 @@ Rectangle {
 
             SelectedLabelsInfoPanel { // 所选标注信息
                 SplitView.fillWidth: true
-                SplitView.minimumHeight: visible ? 200 : 0
-                SplitView.preferredHeight: visible ? 240 : 0
+                SplitView.minimumHeight: visible ? 240 : 0
+                SplitView.preferredHeight: visible ? 305 : 0
                 color: QuiColor.Primary
                 dataManager: labelPage.dataManager
             }

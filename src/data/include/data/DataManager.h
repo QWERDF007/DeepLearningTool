@@ -353,6 +353,7 @@ public:
     Q_INVOKABLE bool    updateTagClass(const int64_t tag_id, const QString &name, const QString &shortcut = {});
     Q_INVOKABLE int64_t findTagClassId(const QString &name) const;
     Q_INVOKABLE bool    setLabelsTag(const std::vector<int64_t> &label_ids, const int64_t tag_id);
+    Q_INVOKABLE bool    replaceLabelsTag(const std::vector<int64_t> &label_ids, const int64_t tag_id);
     std::set<int64_t>   labelTagIds(const int64_t label_id) const;
     Q_INVOKABLE bool    deleteTagClass(const int64_t tag_id);
 

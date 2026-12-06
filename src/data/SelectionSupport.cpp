@@ -109,7 +109,6 @@ void SelectionSupport::restoreIds(const std::vector<int64_t> &ids, const int id_
         }
     }
 
-    selection_->clear();
     if (!rows.empty())
     {
         QItemSelection ranges;
@@ -127,7 +126,11 @@ void SelectionSupport::restoreIds(const std::vector<int64_t> &ids, const int id_
             last  = first;
         }
         ranges.select(selection_->model()->index(first, 0), selection_->model()->index(last, 0));
-        selection_->select(ranges, QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        selection_->select(ranges, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    }
+    else
+    {
+        selection_->clear();
     }
 
     if (current_row >= 0)

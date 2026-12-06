@@ -628,8 +628,36 @@ SelectedLabelsInfoModel::SelectedLabelsInfoModel(DataManager *data_manager, Labe
         connect(label_instances_, &QAbstractItemModel::rowsRemoved, this,
                 [this](const QModelIndex &, int, int) { refresh(); });
         connect(label_instances_, &QAbstractItemModel::modelReset, this, &SelectedLabelsInfoModel::refresh);
+        connect(label_instances_, &QAbstractItemModel::layoutChanged, this,
+                [this](const QList<QPersistentModelIndex> &, QAbstractItemModel::LayoutChangeHint) { refresh(); });
         connect(label_instances_, &QAbstractItemModel::dataChanged, this,
                 [this](const QModelIndex &, const QModelIndex &, const QList<int> &) { refresh(); });
+    }
+    if (data_manager_ != nullptr)
+    {
+        if (ImageTagsListModel *image_tags = data_manager_->imageTags())
+        {
+            connect(image_tags, &ImageTagsListModel::tagRelationsChanged, this, &SelectedLabelsInfoModel::refresh);
+            connect(image_tags, &QAbstractItemModel::rowsInserted, this,
+                    [this](const QModelIndex &, int, int) { refresh(); });
+            connect(image_tags, &QAbstractItemModel::rowsRemoved, this,
+                    [this](const QModelIndex &, int, int) { refresh(); });
+            connect(image_tags, &QAbstractItemModel::modelReset, this, &SelectedLabelsInfoModel::refresh);
+            connect(image_tags, &QAbstractItemModel::dataChanged, this,
+                    [this](const QModelIndex &, const QModelIndex &, const QList<int> &) { refresh(); });
+        }
+        if (LabelClassesListModel *label_classes = data_manager_->labelClasses())
+        {
+            connect(label_classes, &QAbstractItemModel::modelReset, this, &SelectedLabelsInfoModel::refresh);
+            connect(label_classes, &QAbstractItemModel::dataChanged, this,
+                    [this](const QModelIndex &, const QModelIndex &, const QList<int> &) { refresh(); });
+        }
+        if (DatasetsListModel *datasets = data_manager_->datasets())
+        {
+            connect(datasets, &QAbstractItemModel::modelReset, this, &SelectedLabelsInfoModel::refresh);
+            connect(datasets, &QAbstractItemModel::dataChanged, this,
+                    [this](const QModelIndex &, const QModelIndex &, const QList<int> &) { refresh(); });
+        }
     }
     refresh();
 }
@@ -640,6 +668,20 @@ void SelectedLabelsInfoModel::clearSelection()
     {
         label_instances_->selection()->clear();
     }
+}
+
+void SelectedLabelsInfoModel::changeSelectedLabelsTag(const qint64 tag_id)
+{
+    if (data_manager_ == nullptr || label_instances_ == nullptr || tag_id < 0)
+    {
+        return;
+    }
+    const std::vector<int64_t> label_ids = label_instances_->getSelectedLabelIds();
+    if (label_ids.empty())
+    {
+        return;
+    }
+    data_manager_->replaceLabelsTag(label_ids, tag_id);
 }
 
 void SelectedLabelsInfoModel::changeSelectedLabelsClass(const qint64 label_class_id)
@@ -663,39 +705,27 @@ void SelectedLabelsInfoModel::refresh()
     image_text_.clear();
     dataset_text_.clear();
     tag_text_.clear();
+    current_tag_id_   = -1;
+    multiple_tags_    = false;
     current_class_id_ = -1;
     multiple_classes_ = false;
 
     LabelInstancesListModel *source = label_instances_ == nullptr ? nullptr : label_instances_->source();
     if (data_manager_ == nullptr || label_instances_ == nullptr || source == nullptr
-        || label_instances_->selection() == nullptr)
+        || label_instances_->selection() == nullptr || total_count_ <= 0)
     {
         emit infoChanged();
         return;
     }
 
     const QItemSelection ranges = label_instances_->selection()->selection();
-    for (const QItemSelectionRange &range : ranges)
-    {
-        if (range.isValid())
-        {
-            selected_count_ += range.height();
-        }
-    }
-    if (selected_count_ == 0)
-    {
-        emit infoChanged();
-        return;
-    }
-
-    int64_t           first_label_id   = -1;
-    int64_t           first_image_id   = -1;
-    int64_t           first_dataset_id = -1;
-    std::set<int64_t> first_tag_ids;
-    bool              initialized       = false;
-    bool              multiple_images   = false;
-    bool              multiple_datasets = false;
-    bool              multiple_tags     = false;
+    int64_t              first_label_id    = -1;
+    int64_t              first_image_id    = -1;
+    int64_t              first_dataset_id  = -1;
+    std::set<int64_t>    first_tag_ids;
+    bool                 initialized       = false;
+    bool                 multiple_images   = false;
+    bool                 multiple_datasets = false;
     for (const QItemSelectionRange &range : ranges)
     {
         if (!range.isValid())
@@ -704,6 +734,11 @@ void SelectedLabelsInfoModel::refresh()
         }
         const int top    = std::max(0, range.top());
         const int bottom = std::min(total_count_ - 1, range.bottom());
+        if (top > bottom)
+        {
+            continue;
+        }
+        selected_count_ += bottom - top + 1;
         for (int row = top; row <= bottom; ++row)
         {
             const QModelIndex model_index  = label_instances_->index(row, 0);
@@ -727,16 +762,26 @@ void SelectedLabelsInfoModel::refresh()
             {
                 multiple_images   = multiple_images || image_id != first_image_id;
                 multiple_datasets = multiple_datasets || dataset_id != first_dataset_id;
-                multiple_tags     = multiple_tags || tag_ids != first_tag_ids;
+                multiple_tags_    = multiple_tags_ || tag_ids != first_tag_ids;
                 multiple_classes_ = multiple_classes_ || class_id != current_class_id_;
             }
         }
     }
 
+    if (selected_count_ == 0)
+    {
+        emit infoChanged();
+        return;
+    }
+
     image_text_ = multiple_images ? QString("不同图像") : data_manager_->getImageName(first_image_id);
     dataset_text_
         = multiple_datasets ? QString("不同数据集") : data_manager_->getImageDatasetName(first_image_id);
-    tag_text_ = multiple_tags ? QString("不同Tag") : data_manager_->getLabelTagName(first_label_id);
+    tag_text_ = multiple_tags_ ? QString("不同Tag") : data_manager_->getLabelTagName(first_label_id);
+    if (!multiple_tags_ && first_tag_ids.size() == 1)
+    {
+        current_tag_id_ = *first_tag_ids.begin();
+    }
     if (multiple_classes_)
     {
         current_class_id_ = -1;

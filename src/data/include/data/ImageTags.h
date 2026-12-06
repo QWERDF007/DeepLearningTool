@@ -176,6 +176,8 @@ public:
 
     /// 为目标添加 Tag；与 set 接口不同，该接口始终保持目标已设置状态，不执行切换。
     bool addLabelsTag(const std::vector<int64_t> &label_ids, int64_t tag_id);
+    /// 覆盖设置目标标注的 Tag（先清除原有 Tag，再设置为单一目标 Tag）。
+    bool replaceLabelsTag(const std::vector<int64_t> &label_ids, int64_t tag_id);
 
     bool removeImagesTags(const std::vector<int64_t> &image_ids);
     void removeImagesTagsFromMemory(const std::vector<int64_t> &image_ids);

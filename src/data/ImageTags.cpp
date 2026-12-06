@@ -320,6 +320,8 @@ bool ImageTagsListModel::deleteTagClass(const int64_t tag_id)
         return false;
     }
 
+    const bool had_relations = !found->second.imageIds().empty() || !found->second.labelIds().empty();
+
     for (const int64_t image_id : found->second.imageIds())
     {
         if (ImageInstance *image = image_instances_ ? image_instances_->getImageInstance(image_id) : nullptr)
@@ -340,6 +342,10 @@ bool ImageTagsListModel::deleteTagClass(const int64_t tag_id)
     tags_.erase(found);
     endRemoveRows();
     updateStats();
+    if (had_relations)
+    {
+        emit tagRelationsChanged();
+    }
     spdlog::info("删除 Tag [{}] 成功", tag_name.toUtf8().constData());
     return true;
 }
@@ -367,6 +373,93 @@ bool ImageTagsListModel::setLabelTag(const int64_t label_id, const int64_t tag_i
 bool ImageTagsListModel::addLabelsTag(const std::vector<int64_t> &label_ids, const int64_t tag_id)
 {
     return setTags(label_ids, tag_id, TagTarget::Label, false);
+}
+
+bool ImageTagsListModel::replaceLabelsTag(const std::vector<int64_t> &label_ids, const int64_t tag_id)
+{
+    if (mutation_blocked_)
+    {
+        return false;
+    }
+    if (database_ == nullptr)
+    {
+        spdlog::error("覆盖设置 Tag 失败: 数据库未初始化");
+        return false;
+    }
+    if (label_ids.empty())
+    {
+        return false;
+    }
+
+    Tag *target_tag = getTag(tag_id);
+    if (target_tag == nullptr)
+    {
+        spdlog::error("覆盖设置 Tag 失败: Tag {} 不存在", tag_id);
+        return false;
+    }
+
+    const std::set<int64_t> unique_ids(label_ids.begin(), label_ids.end());
+    std::vector<int64_t>    changed_ids;
+    changed_ids.reserve(unique_ids.size());
+    for (const int64_t label_id : unique_ids)
+    {
+        const LabelInstance *label = label_instances_ ? label_instances_->getLabelInstance(label_id) : nullptr;
+        if (label != nullptr && label->tagIds().size() == 1 && label->tagIds().contains(tag_id))
+        {
+            continue;
+        }
+        changed_ids.push_back(label_id);
+    }
+
+    if (changed_ids.empty())
+    {
+        return true;
+    }
+
+    QString err_msg;
+    if (!database_->replaceLabelsTag(changed_ids, tag_id, err_msg))
+    {
+        spdlog::error("覆盖设置标注实例 Tag 失败: {}, error: {}", tag_id, err_msg.toUtf8().constData());
+        return false;
+    }
+
+    for (const int64_t label_id : changed_ids)
+    {
+        if (LabelInstance *label = label_instances_ ? label_instances_->getLabelInstance(label_id) : nullptr)
+        {
+            const std::set<int64_t> old_tag_ids = label->tagIds();
+            for (const int64_t old_tag_id : old_tag_ids)
+            {
+                if (old_tag_id == tag_id)
+                {
+                    continue;
+                }
+                if (Tag *old_tag = getTag(old_tag_id))
+                {
+                    old_tag->removeLabelId(label_id);
+                }
+            }
+            label->clearTagIds();
+            label->addTagId(tag_id);
+        }
+        else
+        {
+            for (auto &[existing_tag_id, existing_tag] : tags_)
+            {
+                if (existing_tag_id != tag_id)
+                {
+                    existing_tag.removeLabelId(label_id);
+                }
+            }
+        }
+        target_tag->addLabelId(label_id);
+    }
+
+    updateStats();
+    emit tagRelationsChanged();
+    spdlog::info("覆盖设置 {} 个标注的 Tag [{}] 成功", changed_ids.size(),
+                 target_tag->name().toUtf8().constData());
+    return true;
 }
 
 bool ImageTagsListModel::removeImagesTags(const std::vector<int64_t> &image_ids)

@@ -18,6 +18,7 @@ SidebarPanelBase {
     property DataManager dataManager
     property SelectedLabelsInfoModel info: dataManager ? dataManager.selectedLabelsInfo : null
     property LabelClassesModel labelClasses: dataManager ? dataManager.labelClasses : null
+    property ImageTagsModel imageTags: dataManager ? dataManager.imageTags : null
 
     // 可见性绑定：只有当有选中项时才显示
     visible: info ? info.hasSelection : false
@@ -81,12 +82,36 @@ SidebarPanelBase {
             }
         }
 
-        InfoTextItem {
-            title:  "标注Tag"
-            text: root.info ? root.info.tagText : ""
-            onClicked: {
-                copyboard.text = text
-                menu.popup()
+        // 行4: Tag选择器
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 2
+
+            QuiText {
+                Layout.leftMargin: 5
+                Layout.rightMargin: 5
+                text: "标注Tag:"
+                textColor: QuiColor.FontDark
+            }
+
+            LabelTagSelector {
+                id: tagSelector
+                Layout.fillWidth: true
+                Layout.leftMargin: 5
+                Layout.rightMargin: 5
+                Layout.preferredHeight: 32
+
+                imageTagsModel: root.imageTags
+                currentTagId: root.info ? root.info.currentTagId : -1
+                fallbackText: root.info ? root.info.tagText : ""
+                showMultipleDifferent: root.info ? root.info.multipleTags : false
+                multipleDifferentText: "不同Tag"
+
+                onTagChanged: function(newTagId) {
+                    if (root.info) {
+                        root.info.changeSelectedLabelsTag(newTagId)
+                    }
+                }
             }
         }
 

@@ -302,6 +302,7 @@ public:
     bool removeTagsFromImages(const std::vector<int64_t> &image_ids, int64_t tag_id, QString &err_msg) const;
     bool removeTagsForImages(const std::vector<int64_t> &image_ids, QString &err_msg) const;
     bool addTagsToLabels(const std::vector<int64_t> &label_ids, int64_t tag_id, QString &err_msg) const;
+    bool replaceLabelsTag(const std::vector<int64_t> &label_ids, int64_t tag_id, QString &err_msg) const;
     bool removeTagsFromLabels(const std::vector<int64_t> &label_ids, int64_t tag_id, QString &err_msg) const;
     bool removeTagsForLabels(const std::vector<int64_t> &label_ids, QString &err_msg) const;
 

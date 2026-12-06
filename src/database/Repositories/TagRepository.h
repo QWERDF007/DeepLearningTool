@@ -49,6 +49,9 @@ public:
     static bool addTagsToLabels(DatabaseContext &context, const std::vector<int64_t> &label_ids,
                                 const int64_t tag_id, QString &err_msg);
 
+    static bool replaceLabelsTag(DatabaseContext &context, const std::vector<int64_t> &label_ids,
+                                 const int64_t tag_id, QString &err_msg);
+
     static bool removeTagsFromLabels(DatabaseContext &context, const std::vector<int64_t> &label_ids,
                                      const int64_t tag_id, QString &err_msg);
 

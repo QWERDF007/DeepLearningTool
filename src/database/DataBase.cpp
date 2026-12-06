@@ -1656,6 +1656,34 @@ bool ProjectDataBase::addTagsToLabels(const std::vector<int64_t> &label_ids, con
     }
 }
 
+bool ProjectDataBase::replaceLabelsTag(const std::vector<int64_t> &label_ids, const int64_t tag_id,
+                                       QString &err_msg) const
+{
+    if (pool_ == nullptr)
+    {
+        err_msg = QString("打开数据库失败, ").arg(path_);
+        return false;
+    }
+    try
+    {
+        auto db = pool_->get();
+        auto tx = sqlpp::start_transaction(db);
+        DatabaseContext context(db);
+        if (!TagRepository::replaceLabelsTag(context, label_ids, tag_id, err_msg))
+        {
+            tx.rollback();
+            return false;
+        }
+        tx.commit();
+        return true;
+    }
+    catch (const std::exception &e)
+    {
+        err_msg = e.what();
+        return false;
+    }
+}
+
 bool ProjectDataBase::removeTagsFromLabels(const std::vector<int64_t> &label_ids, const int64_t tag_id,
                                            QString &err_msg) const
 {

@@ -284,6 +284,46 @@ bool TagRepository::addTagsToLabels(DatabaseContext &context, const std::vector<
     }
 }
 
+bool TagRepository::replaceLabelsTag(DatabaseContext &context, const std::vector<int64_t> &label_ids,
+                                     const int64_t tag_id, QString &err_msg)
+{
+    if (label_ids.empty())
+        return true;
+    try
+    {
+        auto &db = context.db();
+        const detail::TagIds target_tag_ids{tag_id};
+        const std::vector<uint8_t> encoded = detail::encodeTagIds(target_tag_ids);
+        for (const int64_t label_id : label_ids)
+        {
+            auto data = db(sqlpp::select(TagsTable.id, TagsTable.tagIds)
+                               .from(TagsTable)
+                               .where(TagsTable.labelId == label_id && TagsTable.type == detail::kLabelTagType));
+            if (data.empty())
+            {
+                db(sqlpp::insert_into(TagsTable).set(TagsTable.labelId = label_id,
+                                                     TagsTable.tagIds  = encoded,
+                                                     TagsTable.type    = detail::kLabelTagType));
+                continue;
+            }
+
+            const auto &row = data.front();
+            if (detail::decodeTagIds(row.tagIds) != target_tag_ids)
+            {
+                db(sqlpp::update(TagsTable)
+                       .set(TagsTable.tagIds = encoded)
+                       .where(TagsTable.id == row.id));
+            }
+        }
+        return true;
+    }
+    catch (const std::exception &e)
+    {
+        err_msg = e.what();
+        return false;
+    }
+}
+
 bool TagRepository::removeTagsFromLabels(DatabaseContext &context, const std::vector<int64_t> &label_ids,
                                          const int64_t tag_id, QString &err_msg)
 {
