@@ -64,8 +64,8 @@ ImageClusterSettings.json[FC5M]: F:定义图像聚类模型、特征归一化、
 ImageSearchSettings.json[FC5M]: F:定义图像搜索模型、FAISS索引及运行时设备配置schema | R:code:src/settings/SettingsConfig.h | A:ImageSearchSettings,imageSearch | S:modelRuntime字段由inferrt.compute_devices动态后端提供选项
 README.md[SC5T]: F:说明JSON设置配置规范、字段顺序与类型化键生成引用关系 | R:code:src/settings/SettingsConfig.h,code:config/settings/RegionSearchSettings.json | A:- | S:-
 RegionSearchSettings.json[FC5M]: F:定义区域检索预设、骨干模型、图库切片、粗精排及判定参数schema | R:code:src/settings/SettingsConfig.h,code:src/feature/RegionIndexScope.h | A:RegionSearchSettings,regionSearch | S:更改modelName、encoderEdge、viewOverlap或quantizeInt8需重建特征索引
-RoiClusterSettings.json[FC5L]: F:定义标注聚类的聚类范围、特征提取模式、HDBSCAN与运行时配置schema | R:code:src/settings/SettingsConfig.h | A:RoiClusterSettings,roiCluster | S:modelRuntime字段由inferrt.compute_devices动态后端提供选项
-RoiSearchSettings.json[FC5M]: F:定义标注搜索的模型、精确内积检索、特征模式及运行时配置schema | R:code:src/settings/SettingsConfig.h | A:RoiSearchSettings,roiSearch | S:默认启用exactSearch精确内积搜索并由inferrt.compute_devices提供设备选项
+RoiClusterSettings.json[FC5M]: F:定义标注聚类的聚类范围、裁剪边距、HDBSCAN与运行时配置schema | R:code:src/settings/SettingsConfig.h | A:RoiClusterSettings,roiCluster | S:modelRuntime字段由inferrt.compute_devices动态后端提供选项
+RoiSearchSettings.json[FC5M]: F:定义标注搜索的模型、精确内积检索、裁剪边距及运行时配置schema | R:code:src/settings/SettingsConfig.h | A:RoiSearchSettings,roiSearch | S:默认启用exactSearch精确内积搜索并由inferrt.compute_devices提供设备选项
 SmartAnnotationSettings.json[FC5M]: F:定义智能标注模型、运行时设备、Mask后处理与预览参数schema | R:code:src/settings/SettingsConfig.h | A:SmartAnnotationSettings,smartAnnotation | S:modelRuntime字段由inferrt.compute_devices动态后端提供选项
 SoftwareSetting.json[FC5T]: F:定义最近项目数、自动保存与Python环境目录的软件基础设置schema | R:code:src/settings/SettingsConfig.h | A:SoftwareSetting,software | S:-
 UISettings.json[FC5T]: F:定义工作区图像亮度与对比度显示调节的界面设置schema | R:code:src/settings/SettingsConfig.h | A:UISettings,ui | S:-
@@ -189,7 +189,7 @@ LabelCLasses.cpp[DD6L]: F:管理类别、颜色、排序、快捷键及异常类
 LabelData.cpp[KD6L]: F:实现框、多边形和分类标注序列化、命中及编辑几何 | R:code:src/data/include/data/LabelData.h,code:src/common/GeometryKernel.cpp | A:createLabelDataHelper,DetLabelDataHelper,SegLabelDataHelper | S:异常标注复用多边形；未知任务类型返回空helper
 LabelInstanceImageProvider.cpp[IU5M]: F:裁剪标注区域并提供带边距的QML实例缩略图 | R:code:src/data/include/data/LabelInstanceImageProvider.h | A:requestImage | S:多边形优先从顶点求边界；越界部分用填充色补齐
 LabelMeDataIO.cpp[ID6L]: F:解析LabelMe图形并按图像序列化导入导出 | R:code:src/data/ExportPipeline.cpp | A:LabelMeIO | S:以相对图像主名匹配标注；输出失败或取消不发布暂存结果
-Labels.cpp[DD6L]: F:维护标注源实体、图像反向关系及当前图像列表表格模型 | R:code:src/data/include/data/Labels.h | A:LabelInstancesListModel,ImageLabelsListModel,ImageLabelsTableModel | S:源模型与视图选择分开；颜色从标注类别取得
+Labels.cpp[DD6L]: F:维护标注源实体、图像反向关系及当前图像列表表格模型 | R:code:src/data/include/data/Labels.h | A:LabelInstancesListModel,ImageLabelsListModel,ImageLabelsTableModel | S:源模型与视图选择分开；颜色从标注类别取得；类别更新仅当前图像含匹配标注才发射变更信号
 Logger.cpp[CO3T]: F:向数据模块注册默认spdlog日志器 | R:code:src/data/include/data/Logger.h | A:registerLogger | S:-
 MaskDataIO.cpp[ID6L]: F:导入掩膜为标注并导出二值或类别掩膜与映射元数据 | R:code:src/data/ExportPipeline.cpp,code:src/common/MaskPolygonUtils.cpp | A:MaskIO | S:非零灰度作为前景；导出需要生成classes.json
 README.md[SD4T]: F:索引数据工作区、统计计算入口、私有用例服务和扩展边界 | R:code:src/data/DataManager.cpp,code:src/data/include/data/DistributionHeatmapCalculator.h,code:src/data/include/data/CategoryStatisticsModel.h | A:- | S:-
@@ -285,10 +285,11 @@ LabelCanvasPolygonLayer.qml[DU4T]: F:为画布接入多边形绘制、预览和�
 LabelCanvasSelectionBridge.qml[IU4T]: F:将全局标注表格选择信号桥接到画布选择模型 | R:code:src/ui/include/ui/SignalHelper.h | A:imageLabelsList,selection | S:-
 LabelCanvasShapeEditor.qml[DU5M]: F:处理画布标注选择、矩形草稿、拖动编辑与删除键 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:selectAt,hitTest,handleKeyPressed | S:仅在选择工具且有选中标注时命中编辑手柄
 LabelCanvasSmartAnnotationLayer.qml[DU5S]: F:协调SAM点框提示与画布输入状态 | R:code:src/data/qml/label/LabelSmartAnnotationController.qml | A:available,active,handleKeyPressed | S:Esc先清提示，无提示时退出智能工具
+LabelClassCrudHost.qml[DU5S]: F:统一承载标签类别新增、编辑校验与删除确认弹窗，按任务类型分派普通或分组写入口 | R:code:src/data/qml/label/LabelClassEditorBase.qml,code:src/data/qml/label/AnomalyLabelClassEditor.qml,code:src/data/DataManager.cpp | A:openEditorForCreate,openEditorForClass,confirmDeleteClass,classDeleted | S:异常模式自动选用分组编辑弹窗和带组变更接口，避免标注页与检查页重复弹窗逻辑
 LabelClassDelegateBase.qml[DU4S]: F:显示类别色块、快捷键、编辑删除和拖动排序 | R:code:src/data/qml/label/LabelClassesViewBase.qml | A:editClicked,deleteClicked,clicked | S:-
 LabelClassEditorBase.qml[DU5M]: F:封装类别名、颜色、快捷键和顺序编辑表单 | R:code:src/data/qml/component/DataFormDialog.qml | A:extraFields,labelClassChangedAccepted | S:error前缀阻止提交，warning仅改变提示颜色
-LabelClassSelector.qml[DU4S]: F:呈现带颜色的类别选择及多类别占位状态 | R:code:src/data/LabelCLasses.cpp | A:currentClassId,classChanged | S:用户选择仅发信号，由父组件回写currentClassId
-LabelClassesViewBase.qml[DU5L]: F:统一类别列表、编辑器、颜色推荐和快捷键选择 | R:code:src/data/qml/label/LabelClassEditorBase.qml | A:editorComponent,rowDelegateComponent,handleShortcutEvent | S:编辑器打开时不处理类别快捷键
+LabelClassSelector.qml[DU4S]: F:呈现带颜色的类别选择及多类别占位状态并随类别模型变更同步刷新显示 | R:code:src/data/LabelCLasses.cpp | A:currentClassId,classChanged | S:用户选择仅发信号，由父组件回写currentClassId；通过内部版本号联动刷新名称与颜色
+LabelClassesViewBase.qml[DU5M]: F:统一类别列表展示、颜色推荐、快捷键选择并委托宿主管理编辑删除弹窗 | R:code:src/data/qml/label/LabelClassCrudHost.qml,code:src/data/qml/label/LabelClassDelegateBase.qml | A:editorComponent,rowDelegateComponent,handleShortcutEvent | S:编辑器打开时不处理类别快捷键
 LabelImage.qml[DU5M]: F:显示标注原图并管理缩放、平移、适应窗口及增强 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:image,fitInView,scaleInCenter | S:图像位置变更触发坐标绑定，缩放修正语句不能随意合并
 LabelInstanceEditor.qml[DU4M]: F:显示选中实例类别和矩形几何编辑控件 | R:code:src/data/Labels.cpp | A:commitGeometryChange | S:多选或多边形实例禁用矩形尺寸编辑
 LabelLSidebar.qml[DU4S]: F:按任务类型提供绘图、SAM提示和小样本工具入口 | R:code:src/data/include/data/DataDef.h | A:toolSelected,smartPromptModeSelected | S:-
@@ -305,7 +306,7 @@ SegmentationLabelCanvas.qml[DU4T]: F:以多边形区域模式复用检测画布 
 
 ===/<repository>/src/data/qml/review/===
 ClassFilterDelegate.qml[DU3T]: F:展示复核类别色块和编辑删除按钮 | R:code:src/data/qml/review/ClassFilterView.qml | A:clicked,editClicked,deleteClicked | S:-
-ClassFilterView.qml[DU4T]: F:按类别应用或清除全局标注筛选 | R:code:src/data/GlobalFilter.cpp | A:dataManager | S:-
+ClassFilterView.qml[DU4S]: F:按类别应用或清除全局标注筛选并接入类别编辑与删除操作 | R:code:src/data/GlobalFilter.cpp,code:src/data/qml/label/LabelClassCrudHost.qml | A:dataManager,clearClassFilter | S:删除当前激活筛选类别时自动清除GlobalFilter中的LabelClass过滤状态
 LabelInstanceThumbnail.qml[DU5L]: F:渲染标注ROI图像、矩形多边形轮廓和增强效果 | R:code:src/data/LabelInstanceImageProvider.cpp | A:labelId,labelData,providerCacheKey | S:分类模式不绘制区域；边距与轮廓使用同一裁剪坐标
 LabelInstancesGridView.qml[DU5L]: F:提供标注网格选择、缩放、搜索聚类与删除操作 | R:code:src/data/qml/review/LabelInstanceThumbnail.qml | A:dataManager,featureManager | S:图片提供器URL绑定项目缓存身份，避免跨项目复用缩略图
 ReviewAdjustmentPanel.qml[DU4S]: F:调整复核缩略图比例、边距、亮度和对比度 | R:code:config/settings/DataSettings.yaml | A:refreshSettings | S:-
@@ -390,7 +391,7 @@ Logger.cpp[CO3T]: F:注册特征模块默认日志器 | R:code:src/feature/inclu
 README.md[SA5S]: F:索引检索、聚类、智能标注和小样本任务的模块边界与运行流程 | R:code:src/feature/FeatureManager.cpp | A:- | S:-
 RegionIndexScope.h[CD6T]: F:读写区域检索数据集范围与失败路径JSON文件index_scope.json | R:code:src/common/include/common/JsonUtils.h | A:RegionIndexScope,read,save | S:读取缺失或字段非法返回nullopt；保存使用原子文件写入
 RegionSearchController.cpp[AA7L]: F:维护DINO区域索引、冻结查询、执行检索并回写候选标注 | R:code:src/feature/include/feature/RegionSearchController.h,code:config/settings/RegionSearchSettings.json,code:src/feature/RegionIndexScope.h | A:RegionSearchController,shutdown | S:缺少index.json或index_scope.json触发重建；关闭取消并等待worker后释放运行时
-RoiClusterController.cpp[AA6L]: F:按类别或全局执行标注ROI聚类并生成簇Tag | R:code:src/feature/include/feature/RoiClusterController.h | A:cluster | S:噪声簇使用noise命名，关闭和取消后抑制进度回调
+RoiClusterController.cpp[AA6L]: F:按类别或全局执行标注ROI聚类并生成簇Tag | R:code:src/feature/include/feature/RoiClusterController.h | A:cluster | S:噪声簇使用noise命名，关闭和取消后抑制进度回调；Patch尺寸须大于零
 RoiSearchController.cpp[AA6M]: F:适配标注ROI特征收集、检索和结果过滤 | R:code:src/feature/SearchControllerBase.cpp | A:RoiSearchController | S:配置特征层无效时使用schema最后一个空间层并写回设置
 SearchControllerBase.cpp[AW7L]: F:统一搜索校验、冻结请求、后台执行和结果进度收敛 | R:code:src/feature/include/feature/SearchControllerBase.h,code:src/feature/SearchControllerUtils.cpp | A:search,shutdown,requestShutdown | S:关闭幂等并等待搜索线程；关闭后不向全局进度投递迟到消息
 SearchControllerUtils.cpp[CA6L]: F:转换检索聚类设置、索引路径、ROI及进度结果 | R:code:src/feature/SearchControllerUtils.h | A:indexPathForRequest,roiItemFromLabelData,sortedSearchResultIds | S:FAISS GPU配置强制RAM存储，避免不支持的磁盘组合

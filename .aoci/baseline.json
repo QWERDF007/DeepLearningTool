@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T12:36:50Z",
-  "updated_at": "2026-12-06T06:46:27Z",
+  "updated_at": "2026-12-08T03:51:25Z",
   "files": {
     ".clang-format": {
       "role": "index",
@@ -71,15 +71,15 @@
     },
     "WORKLOG.md": {
       "role": "index",
-      "sha256": "23dec15d848f40fdd135f8184836a2514f2d3d6dcfc75cd9f5f273781fe24a31",
-      "size": 18671,
-      "normalized_sha256": "23dec15d848f40fdd135f8184836a2514f2d3d6dcfc75cd9f5f273781fe24a31"
+      "sha256": "dc05c7e9466ffc40654a85200f74df0f44c0355eff54a4a23bb7124abfd98cc8",
+      "size": 25223,
+      "normalized_sha256": "dc05c7e9466ffc40654a85200f74df0f44c0355eff54a4a23bb7124abfd98cc8"
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "96ba4c6c77ec4527ace5a3ec3a177b9be51464a549c75904437abe9b5bb07cb1",
-      "size": 135724,
-      "normalized_sha256": "96ba4c6c77ec4527ace5a3ec3a177b9be51464a549c75904437abe9b5bb07cb1"
+      "sha256": "d8b928e688c1716375d336e4bdf24c7a55d4f0b570d785a45fbfbd399f6b0225",
+      "size": 136642,
+      "normalized_sha256": "d8b928e688c1716375d336e4bdf24c7a55d4f0b570d785a45fbfbd399f6b0225"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -274,15 +274,15 @@
     },
     "config/settings/RoiClusterSettings.json": {
       "role": "index",
-      "sha256": "a5d1e1313dda30184f9234de5cb05604d28dbb721e5394ae1a840c77a7a94c68",
-      "size": 12168,
-      "normalized_sha256": "a5d1e1313dda30184f9234de5cb05604d28dbb721e5394ae1a840c77a7a94c68"
+      "sha256": "4587d15d9c7967d42f5edc8bc6eb2d5fef96c2fea0decb1114b1454dd9974931",
+      "size": 11604,
+      "normalized_sha256": "4587d15d9c7967d42f5edc8bc6eb2d5fef96c2fea0decb1114b1454dd9974931"
     },
     "config/settings/RoiSearchSettings.json": {
       "role": "index",
-      "sha256": "03ccb7a138f461f66f331efea095e1b4af17cc004dfe78a8ab5dbc8c08e68d96",
-      "size": 9771,
-      "normalized_sha256": "03ccb7a138f461f66f331efea095e1b4af17cc004dfe78a8ab5dbc8c08e68d96"
+      "sha256": "405774c8c05d1ac3767eec3192ea00b76e3c39cf0934cd2442c67dfe6ef45b5a",
+      "size": 9207,
+      "normalized_sha256": "405774c8c05d1ac3767eec3192ea00b76e3c39cf0934cd2442c67dfe6ef45b5a"
     },
     "config/settings/SmartAnnotationSettings.json": {
       "role": "index",
@@ -796,9 +796,9 @@
     },
     "src/data/DataManager.cpp": {
       "role": "index",
-      "sha256": "dcab4b15c28b46f8cab309c30006d96b1452c9b267dbec7a60190b4c1d3238b7",
-      "size": 67079,
-      "normalized_sha256": "dcab4b15c28b46f8cab309c30006d96b1452c9b267dbec7a60190b4c1d3238b7"
+      "sha256": "e9c79d4a3619b0201d1e7dd2009c75bb78694009f478c3e763c19ca7ba02ab38",
+      "size": 67869,
+      "normalized_sha256": "e9c79d4a3619b0201d1e7dd2009c75bb78694009f478c3e763c19ca7ba02ab38"
     },
     "src/data/DataManagerServices.h": {
       "role": "index",
@@ -988,9 +988,9 @@
     },
     "src/data/Labels.cpp": {
       "role": "index",
-      "sha256": "d070a73ac131f1caf8d3ad65b7b0627f1b5d3b4585e319537ea6990343540f4e",
-      "size": 55282,
-      "normalized_sha256": "6237f6c796fd1ad796d72ee98376c0959fa1aec013873b5c1ce3433976ca913e"
+      "sha256": "8c372b42c15d3c90e427fb074174e82ee1943b2a4eb23b38f5763b8200cc9937",
+      "size": 55881,
+      "normalized_sha256": "e229a18cb9ee9239de237bb1629a4e48763e77d8bae6e14b94b30f6e652a28c0"
     },
     "src/data/Logger.cpp": {
       "role": "index",
@@ -1372,9 +1372,9 @@
     },
     "src/data/qml/label/AnomalyLabelClassesView.qml": {
       "role": "index",
-      "sha256": "08c331b2f21f542d98b357d6ad79c017964750992c144c24c62a25cd33fbf01c",
-      "size": 14490,
-      "normalized_sha256": "08c331b2f21f542d98b357d6ad79c017964750992c144c24c62a25cd33fbf01c"
+      "sha256": "511d3ff3c0d993a4f92fc4326690c10f5878fca9840f8eee5bd0e9c40401ec52",
+      "size": 13948,
+      "normalized_sha256": "511d3ff3c0d993a4f92fc4326690c10f5878fca9840f8eee5bd0e9c40401ec52"
     },
     "src/data/qml/label/ClassColumnDelegate.qml": {
       "role": "index",
@@ -1502,6 +1502,12 @@
       "size": 6125,
       "normalized_sha256": "74dc36dea2362de3cca717d6c110053187c18caed9b3ca06f4e00204c5b9a992"
     },
+    "src/data/qml/label/LabelClassCrudHost.qml": {
+      "role": "index",
+      "sha256": "cd4ec74e791ae608c47740b2802e0f2863bfc18d2f90ec2fc7dfadfa14152406",
+      "size": 5606,
+      "normalized_sha256": "cd4ec74e791ae608c47740b2802e0f2863bfc18d2f90ec2fc7dfadfa14152406"
+    },
     "src/data/qml/label/LabelClassDelegateBase.qml": {
       "role": "index",
       "sha256": "6a266868dffd39a58ff6f356a5203dddda3adfac1b5df290ad681076c34fc9a4",
@@ -1516,15 +1522,15 @@
     },
     "src/data/qml/label/LabelClassSelector.qml": {
       "role": "index",
-      "sha256": "c66fe8e63fc842ec237954b8c80f39f7ece79ebf411c1e0a81d04f54941fa1d1",
-      "size": 5524,
-      "normalized_sha256": "5f5988be12a62241a6bcd056aedeafceefc6d6c1eb9d99eb1ee25c17a6f04208"
+      "sha256": "4c56b3dbed7b0680b6fffc91c2058c8ba759e3ffcdc358b8afefbb50d1787aac",
+      "size": 6416,
+      "normalized_sha256": "6c28a790a1d8b76d335817c259c127d4421399f75fb00f2d1cd22ec61cd4845f"
     },
     "src/data/qml/label/LabelClassesViewBase.qml": {
       "role": "index",
-      "sha256": "86181f770bf87527dbe662651710d057f43aa1e91e21daadbcc76aa8d67d008e",
-      "size": 14105,
-      "normalized_sha256": "86181f770bf87527dbe662651710d057f43aa1e91e21daadbcc76aa8d67d008e"
+      "sha256": "6e1fb6eccfacbda8503c444e162c13fd50c5a8f6c1efb7746d6cde8527eab635",
+      "size": 10575,
+      "normalized_sha256": "6e1fb6eccfacbda8503c444e162c13fd50c5a8f6c1efb7746d6cde8527eab635"
     },
     "src/data/qml/label/LabelImage.qml": {
       "role": "index",
@@ -1612,9 +1618,9 @@
     },
     "src/data/qml/review/ClassFilterView.qml": {
       "role": "index",
-      "sha256": "c74573b9a88e1209b93f9aa17dcb20d6fa423aecb62cfe47871cb628f0c15c6c",
-      "size": 2679,
-      "normalized_sha256": "c74573b9a88e1209b93f9aa17dcb20d6fa423aecb62cfe47871cb628f0c15c6c"
+      "sha256": "57d4e7781510d0e9710e2a3e128f1f5a7e4e9889d5476c06bac3e15bcc867bdd",
+      "size": 3589,
+      "normalized_sha256": "57d4e7781510d0e9710e2a3e128f1f5a7e4e9889d5476c06bac3e15bcc867bdd"
     },
     "src/data/qml/review/LabelInstanceThumbnail.qml": {
       "role": "index",
@@ -2062,15 +2068,15 @@
     },
     "src/feature/RoiClusterController.cpp": {
       "role": "index",
-      "sha256": "b89cdd10a0469f46a278b14b99992043bdb5c17dda3e0b8ca838d4afef8650e3",
-      "size": 30392,
-      "normalized_sha256": "045f12bf8ff98a0c6c0d5f0b3fe388b7c962b8a4a0fee453c2db8aa2cfa74a4f"
+      "sha256": "78e22ae13d6cffbfa08aba552cc46931e64cd586f37b30433f7b3c51f101ec95",
+      "size": 30089,
+      "normalized_sha256": "4a641ffde949add63d7d424f75c3faa704bcdb3cdb91ab63088200b32d0ad81d"
     },
     "src/feature/RoiSearchController.cpp": {
       "role": "index",
-      "sha256": "f33af806d51ddb47fa206c0f46a620a60ce534bdbaab32305ccbce394d870ccd",
-      "size": 11502,
-      "normalized_sha256": "f33af806d51ddb47fa206c0f46a620a60ce534bdbaab32305ccbce394d870ccd"
+      "sha256": "2bd720bcca8aa57af1b3503945c9d0323d59464a2a2eacfac5b45c024c4608a2",
+      "size": 11317,
+      "normalized_sha256": "2bd720bcca8aa57af1b3503945c9d0323d59464a2a2eacfac5b45c024c4608a2"
     },
     "src/feature/SearchControllerBase.cpp": {
       "role": "index",
@@ -2080,15 +2086,15 @@
     },
     "src/feature/SearchControllerUtils.cpp": {
       "role": "index",
-      "sha256": "80a63a8cad7d5d6c6136cb0897a1ec31f25a09071ed8d4674953b3d0e5cfbb2c",
-      "size": 35424,
-      "normalized_sha256": "80a63a8cad7d5d6c6136cb0897a1ec31f25a09071ed8d4674953b3d0e5cfbb2c"
+      "sha256": "d1ad11d6c9887771ebda78d328f8b82cee30900a81e940553b931943fb6a3463",
+      "size": 34953,
+      "normalized_sha256": "d1ad11d6c9887771ebda78d328f8b82cee30900a81e940553b931943fb6a3463"
     },
     "src/feature/SearchControllerUtils.h": {
       "role": "index",
-      "sha256": "d3f4ef47239cfd9a94c56616c833b52f82ca24b1ad193a189878eae00bd581d3",
-      "size": 8046,
-      "normalized_sha256": "d3f4ef47239cfd9a94c56616c833b52f82ca24b1ad193a189878eae00bd581d3"
+      "sha256": "aa8fc197413c66c295dcdd1d5d08bb2a05afed7d77a0aa5c3cc13c6a257248d1",
+      "size": 7911,
+      "normalized_sha256": "aa8fc197413c66c295dcdd1d5d08bb2a05afed7d77a0aa5c3cc13c6a257248d1"
     },
     "src/feature/SmartAnnotationController.cpp": {
       "role": "index",
@@ -3879,6 +3885,12 @@
       "size": 25413,
       "normalized_sha256": "b9591bf3e71e3b361934219f7ce295de3dd07a79b37942a4f8966088e7bde276"
     },
+    "tests/data/test_LabelClassUiFlow.cpp": {
+      "role": "observe",
+      "sha256": "8a28b0379bef91fb0cc95782728847de30977717dd1af93221040a5b00750cb6",
+      "size": 18732,
+      "normalized_sha256": "8a28b0379bef91fb0cc95782728847de30977717dd1af93221040a5b00750cb6"
+    },
     "tests/data/test_LabelClassesModel.cpp": {
       "role": "observe",
       "sha256": "0696c4fb334f0512e5169631215725ef470ea436d0a0af07b35b13ea8bab9910",
@@ -3917,9 +3929,9 @@
     },
     "tests/feature/test_FeatureLifecycle.cpp": {
       "role": "observe",
-      "sha256": "c99bc23a4bc35b5b489208e739e3523f230b047c007dfebe4a4a72936698d410",
-      "size": 68851,
-      "normalized_sha256": "c99bc23a4bc35b5b489208e739e3523f230b047c007dfebe4a4a72936698d410"
+      "sha256": "eac1eb436a3c4ac360aad1c3d26ecbd9cb7e22f7024cdf44d4504105f552208d",
+      "size": 67936,
+      "normalized_sha256": "eac1eb436a3c4ac360aad1c3d26ecbd9cb7e22f7024cdf44d4504105f552208d"
     },
     "tests/feature/test_RegionSearchController.cpp": {
       "role": "observe",
@@ -4457,9 +4469,9 @@
     },
     "tools/dependencies.json": {
       "role": "index",
-      "sha256": "4d958074aafb25c6a3ab882bf7bc78b7e5e1a3a8213df6de20029ca4166f14f2",
-      "size": 5130,
-      "normalized_sha256": "4d958074aafb25c6a3ab882bf7bc78b7e5e1a3a8213df6de20029ca4166f14f2"
+      "sha256": "40ed2d9b386f23ce15b29a9ae74c5c7bfe5f2cb25cf3f3a7d28ed3beb775aeca",
+      "size": 5111,
+      "normalized_sha256": "40ed2d9b386f23ce15b29a9ae74c5c7bfe5f2cb25cf3f3a7d28ed3beb775aeca"
     },
     "tools/dependency_utils.py": {
       "role": "index",
