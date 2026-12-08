@@ -22,6 +22,7 @@ QuiComboBox {
     // 内部状态
     property bool _updating: false
     property color _currentColor: QuiColor.Transparent
+    property int _modelRevision: 0
 
     implicitWidth: 200
     implicitHeight: 32
@@ -31,6 +32,7 @@ QuiComboBox {
 
     // 显示文本：如果是多个不同类别，显示自定义文本
     displayText: {
+        void _modelRevision
         if (showMultipleDifferent) {
             return multipleDifferentText
         }
@@ -45,9 +47,37 @@ QuiComboBox {
         syncCurrentIndex()
     }
 
-    // 当 currentClassId 从外部改变时更新 currentIndex
+    // 当 currentClassId 或模型从外部改变时更新 currentIndex 与颜色
     onCurrentClassIdChanged: {
         syncCurrentIndex()
+    }
+    onLabelClassesModelChanged: {
+        _modelRevision += 1
+        syncCurrentIndex()
+    }
+
+    Connections {
+        target: control.labelClassesModel
+        function onDataChanged() {
+            control._modelRevision += 1
+            control.syncCurrentIndex()
+        }
+        function onModelReset() {
+            control._modelRevision += 1
+            control.syncCurrentIndex()
+        }
+        function onRowsInserted() {
+            control._modelRevision += 1
+            control.syncCurrentIndex()
+        }
+        function onRowsRemoved() {
+            control._modelRevision += 1
+            control.syncCurrentIndex()
+        }
+        function onRowsMoved() {
+            control._modelRevision += 1
+            control.syncCurrentIndex()
+        }
     }
 
     // 同步 currentIndex 与 currentClassId

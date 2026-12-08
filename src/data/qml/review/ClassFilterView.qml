@@ -6,13 +6,21 @@ import dltool.ui
 import dltool.data
 import quickui
 import "../component"
+import "../label"
 
 SidebarPanelBase {
     id: control
     title: "类别筛选"
     actionText: "清除筛选"
     actionIcon: QuiFontIcon.Clear
-    onActionClicked: {
+    onActionClicked: control.clearClassFilter()
+
+    property DataManager dataManager
+    property LabelClassesModel labelClasses: dataManager ? dataManager.labelClasses : null
+
+    property int activeClassId: -1
+
+    function clearClassFilter() {
         if (!control.dataManager || !control.dataManager.globalFilter) {
             return
         }
@@ -21,10 +29,15 @@ SidebarPanelBase {
         control.activeClassId = -1
     }
 
-    property DataManager dataManager
-    property LabelClassesModel labelClasses: dataManager ? dataManager.labelClasses : null
-
-    property int activeClassId: -1
+    LabelClassCrudHost {
+        id: classCrud
+        dataManager: control.dataManager
+        onClassDeleted: function(classId) {
+            if (control.activeClassId === classId) {
+                control.clearClassFilter()
+            }
+        }
+    }
 
     function syncActiveFromGlobalFilter() {
         if (!control.dataManager || !control.dataManager.globalFilter) {
@@ -77,6 +90,13 @@ SidebarPanelBase {
                 control.dataManager.globalFilter.setFilter(GlobalFilter.FilterType.LabelClass, [classId])
                 control.dataManager.globalFilter.setFilterEnabled(GlobalFilter.FilterType.LabelClass, true)
             }
+            onEditClicked: classCrud.openEditorForClass(Number(model.label_class_id),
+                                                        model.name || "",
+                                                        model.color || "black",
+                                                        model.shortcut || "",
+                                                        Number(model.ordinal_index),
+                                                        model.group || "anomaly")
+            onDeleteClicked: classCrud.confirmDeleteClass(Number(model.label_class_id))
         }
     }
 }

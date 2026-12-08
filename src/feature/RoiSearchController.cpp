@@ -130,9 +130,6 @@ void RoiSearchController::buildSearchRequest(SearchRequest &req) const
 
     req.roi_config.exact_search = settingBool(settings, generated_field::RoiSearch::ExactSearch, true);
 
-    const QString mode_str = settingString(settings, generated_field::RoiSearch::Mode, QStringLiteral("crop_masked_mean"));
-    req.roi_config.mode    = parseRoiFeatureMode(mode_str);
-
     req.roi_config.crop_margin = static_cast<float>(
         settings != nullptr ? settings->valueForField(generated_field::RoiSearch::CropMargin, 0.05).toDouble() : 0.05);
     req.roi_config.patch_size = std::max(1, settingInt(settings, generated_field::RoiSearch::PatchSize, 16));

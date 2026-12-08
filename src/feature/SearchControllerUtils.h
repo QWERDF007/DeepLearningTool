@@ -73,7 +73,6 @@ struct RoiClusterSettings
     ImageSearchBaseSettings base;
 
     RoiClusterScope cluster_scope{RoiClusterScope::ByClass};
-    QString         mode{"crop_masked_mean"};
     float           crop_margin{0.05f};
     int             patch_size{16};
     bool            include_noise{false};
@@ -210,8 +209,6 @@ FEATURE_API QString formatBuildProgressMessage(const irt::features::DinoBuildPro
 FEATURE_API QString formatSearchProgressMessage(const irt::features::DinoSearchProgress &progress);
 
 FEATURE_API void addProgressMessage(int level, const QString &message, const QString &task_id = QString());
-
-FEATURE_API irt::features::RoiFeatureMode parseRoiFeatureMode(const QString &mode_str);
 
 FEATURE_API bool roiFromLabelData(const QVariantMap &data, irt::search::RoiSearchBox &box);
 

@@ -419,12 +419,30 @@ void DataManager::init(const int method)
             [repopulate_tags](const QModelIndex &, int, int) { repopulate_tags(); });
     connect(image_tags_, &QAbstractItemModel::modelReset, this, repopulate_tags);
 
-    connect(label_classes_, &QAbstractItemModel::rowsInserted, this, [this](const QModelIndex &, int, int)
-            { label_class_filter_items_->populateFromLabelClasses(label_classes_); });
-    connect(label_classes_, &QAbstractItemModel::rowsRemoved, this, [this](const QModelIndex &, int, int)
-            { label_class_filter_items_->populateFromLabelClasses(label_classes_); });
-    connect(label_classes_, &QAbstractItemModel::modelReset, this,
-            [this]() { label_class_filter_items_->populateFromLabelClasses(label_classes_); });
+    auto repopulate_label_classes = [this]()
+    {
+        if (label_class_filter_items_ != nullptr && label_classes_ != nullptr)
+        {
+            label_class_filter_items_->populateFromLabelClasses(label_classes_);
+        }
+    };
+    connect(label_classes_, &QAbstractItemModel::rowsInserted, this,
+            [repopulate_label_classes](const QModelIndex &, int, int) { repopulate_label_classes(); });
+    connect(label_classes_, &QAbstractItemModel::rowsRemoved, this,
+            [repopulate_label_classes](const QModelIndex &, int, int) { repopulate_label_classes(); });
+    connect(label_classes_, &QAbstractItemModel::rowsMoved, this,
+            [repopulate_label_classes](const QModelIndex &, int, int, const QModelIndex &, int)
+            { repopulate_label_classes(); });
+    connect(label_classes_, &QAbstractItemModel::dataChanged, this,
+            [repopulate_label_classes](const QModelIndex &, const QModelIndex &, const QList<int> &roles)
+            {
+                if (roles.isEmpty() || roles.contains(LabelClassesListModel::NameRole)
+                    || roles.contains(LabelClassesListModel::OrdinalIndexRole))
+                {
+                    repopulate_label_classes();
+                }
+            });
+    connect(label_classes_, &QAbstractItemModel::modelReset, this, repopulate_label_classes);
 
     connect(image_instances_, &ImageInstancesViewModel::currentImageChanged, image_labels_list_,
             &ImageLabelsListModel::onCurrentImageChanged);

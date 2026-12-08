@@ -224,7 +224,6 @@ RoiClusterSettings readRoiClusterSettingsImpl(const dltool::settings::GlobalSett
     result.cluster_scope = static_cast<RoiClusterScope>(
         valueForField(settings, generated_field::RoiCluster::ClusterScope, 0).toInt());
 
-    result.mode          = settingString(settings, generated_field::RoiCluster::Mode, QStringLiteral("crop_masked_mean"));
     result.crop_margin   = static_cast<float>(valueForField(settings, generated_field::RoiCluster::CropMargin, 0.05).toDouble());
     result.patch_size    = valueForField(settings, generated_field::RoiCluster::PatchSize, 16).toInt();
     result.include_noise = valueForField(settings, generated_field::RoiCluster::IncludeNoise, false).toBool();
@@ -393,7 +392,6 @@ void applyImageClusterConfig(irt::features::ImageClusterConfig &config, const Im
 void applyRoiClusterConfig(irt::features::RoiClusterConfig &config, const RoiClusterSettings &settings)
 {
     applyFeatureConfig(config, settings.base);
-    config.mode        = parseRoiFeatureMode(settings.mode);
     config.crop_margin = settings.crop_margin;
     config.patch_size  = std::max(1, settings.patch_size);
     config.hdbscan.min_cluster_size          = settings.min_cluster_size;
@@ -770,13 +768,6 @@ bool roiFromLabelData(const QVariantMap &data, irt::search::RoiSearchBox &box)
     box.x2 = static_cast<float>(x2);
     box.y2 = static_cast<float>(y2);
     return true;
-}
-
-irt::features::RoiFeatureMode parseRoiFeatureMode(const QString &mode_str)
-{
-    if (mode_str.compare(QStringLiteral("legacy_roialign"), Qt::CaseInsensitive) == 0)
-        return irt::features::RoiFeatureMode::LegacyRoiAlign;
-    return irt::features::RoiFeatureMode::CropMaskedMean;
 }
 
 bool roiItemFromLabelData(int64_t roi_id, const std::filesystem::path &image_path, const QVariantMap &data,

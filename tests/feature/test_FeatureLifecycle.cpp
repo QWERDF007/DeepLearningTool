@@ -1501,19 +1501,6 @@ private slots:
         controller.shutdown();
     }
 
-    void roiFeatureModeParsing()
-    {
-        using dltool::feature::parseRoiFeatureMode;
-        using irt::features::RoiFeatureMode;
-
-        QCOMPARE(parseRoiFeatureMode(QStringLiteral("crop_masked_mean")), RoiFeatureMode::CropMaskedMean);
-        QCOMPARE(parseRoiFeatureMode(QStringLiteral("Crop_Masked_Mean")), RoiFeatureMode::CropMaskedMean);
-        QCOMPARE(parseRoiFeatureMode(QStringLiteral("legacy_roialign")), RoiFeatureMode::LegacyRoiAlign);
-        QCOMPARE(parseRoiFeatureMode(QStringLiteral("Legacy_RoiAlign")), RoiFeatureMode::LegacyRoiAlign);
-        QCOMPARE(parseRoiFeatureMode(QStringLiteral("unknown_mode")), RoiFeatureMode::CropMaskedMean);
-        QCOMPARE(parseRoiFeatureMode(QStringLiteral("")), RoiFeatureMode::CropMaskedMean);
-    }
-
     void roiItemFromLabelDataHandlesPolygonsAndRectangles()
     {
         using dltool::feature::roiItemFromLabelData;
@@ -1603,7 +1590,6 @@ private slots:
         dltool::feature::RoiClusterSettings settings;
         settings.base.model_name   = QStringLiteral("dinov3_vits16");
         settings.base.feature_name = QStringLiteral("x_norm_patchtokens");
-        settings.mode              = QStringLiteral("crop_masked_mean");
         settings.crop_margin       = 0.08f;
         settings.patch_size        = 16;
         settings.min_cluster_size  = 3;
@@ -1613,7 +1599,6 @@ private slots:
 
         QCOMPARE(config.model_name, std::string("dinov3_vits16"));
         QCOMPARE(config.feature_name, std::string("x_norm_patchtokens"));
-        QCOMPARE(config.mode, irt::features::RoiFeatureMode::CropMaskedMean);
         QCOMPARE(config.crop_margin, 0.08f);
         QCOMPARE(config.patch_size, 16);
         QCOMPARE(config.hdbscan.min_cluster_size, 3);

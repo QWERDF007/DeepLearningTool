@@ -283,19 +283,6 @@ LabelClassesViewBase {
         })
     }
 
-    function addLabelClass(className, classColor, classShortcut, classGroup) {
-        if (dataManager) {
-            dataManager.addLabelClassWithGroup(className, classColor, classShortcut, classGroup)
-        }
-    }
-
-    function updateLabelClass(classId, className, classColor, classShortcut, ordinalIndex, classGroup) {
-        if (dataManager) {
-            dataManager.updateLabelClassWithGroup(classId, className, classColor, classShortcut, ordinalIndex,
-                                                  classGroup)
-        }
-    }
-
     function currentImageClassId() {
         if (!imageInstances || imageInstances.currentImageLabelClassId === undefined) {
             return -1

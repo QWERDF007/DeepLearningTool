@@ -177,23 +177,6 @@
             }
           },
           {
-            "name_en": "mode",
-            "name_cn": "特征提取模式",
-            "description": "用于配置标注特征提取模式（默认原图裁剪掩膜汇聚）。",
-            "property_name": "mode",
-            "value": 0,
-            "value_type": "int",
-            "display_type": "combo",
-            "options": [
-              "crop_masked_mean",
-              "legacy_roi_align"
-            ],
-            "options_values": {
-              "crop_masked_mean": 0,
-              "legacy_roi_align": 1
-            }
-          },
-          {
             "name_en": "crop_margin",
             "name_cn": "原图留边比例",
             "description": "原图裁剪时的留边比例。",

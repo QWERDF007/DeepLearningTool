@@ -10,8 +10,10 @@
 
 #include <algorithm>
 #include <iterator>
+#include <optional>
 #include <set>
 #include <unordered_set>
+#include <utility>
 
 namespace dltool::data {
 
@@ -1007,30 +1009,38 @@ void ImageLabelsListModel::deleteLabels(const std::vector<int64_t> &image_ids, c
     endResetModel();
 }
 
-void ImageLabelsListModel::labelClassUpdated(const int64_t label_class_id)
+namespace {
+
+std::optional<std::pair<int, int>> matchingLabelClassRowRange(const std::vector<int64_t>    &label_ids,
+                                                              const LabelInstancesListModel *label_instances,
+                                                              const int64_t                  label_class_id)
 {
-    if (label_ids_.empty())
-    {
-        return;
-    }
+    if (label_ids.empty() || label_instances == nullptr)
+        return std::nullopt;
 
     int top    = -1;
     int bottom = -1;
-    for (int row = 0; row < static_cast<int>(label_ids_.size()); ++row)
+    for (int row = 0; row < static_cast<int>(label_ids.size()); ++row)
     {
-        LabelInstance *instance = label_instances_->getLabelInstance(label_ids_[row]);
+        const LabelInstance *instance = label_instances->getLabelInstance(label_ids[row]);
         if (instance == nullptr || instance->labelClassId() != label_class_id)
-        {
             continue;
-        }
 
         top    = top == -1 ? row : std::min(top, row);
         bottom = std::max(bottom, row);
     }
+    if (top < 0)
+        return std::nullopt;
+    return std::make_pair(top, bottom);
+}
 
-    if (top >= 0)
+} // namespace
+
+void ImageLabelsListModel::labelClassUpdated(const int64_t label_class_id)
+{
+    if (const auto range = matchingLabelClassRowRange(label_ids_, label_instances_, label_class_id))
     {
-        emit dataChanged(index(top), index(bottom), {LabelClassColorRole});
+        emit dataChanged(index(range->first), index(range->second), {LabelClassColorRole});
     }
 }
 
@@ -1482,12 +1492,13 @@ void ImageLabelsTableModel::deleteLabels(const std::vector<int64_t> &image_ids, 
 
 void ImageLabelsTableModel::labelClassUpdated(const int64_t label_class_id)
 {
-    if (label_ids_.empty() || column_headers_.empty())
+    if (column_headers_.empty())
         return;
 
-    emit dataChanged(index(0, 0),
-                     index(static_cast<int>(label_ids_.size()) - 1, static_cast<int>(column_headers_.size()) - 1),
-                     {ClassDataRole});
+    if (const auto range = matchingLabelClassRowRange(label_ids_, label_instances_, label_class_id))
+    {
+        emit dataChanged(index(range->first, 0), index(range->second, 0), {ClassDataRole});
+    }
 }
 
 void ImageLabelsTableModel::onCurrentImageChanged()

@@ -50,7 +50,7 @@
       "cmake": "cmake/ConfigInferRT.cmake",
       "root": "INFERRT_ROOT",
       "windows_root": "INFERRT_BIN_DIR",
-      "default": "F:/Projects/InferRT/InferRT-0.0.3",
+      "default": "F:/tmp/InferRT",
       "destinations": [
         "build/bin"
       ],

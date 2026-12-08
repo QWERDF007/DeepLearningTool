@@ -4,6 +4,8 @@
 
 <!-- 仅记录必须由用户决定的阻塞事项；无则留空。 -->
 
+- 2026-12-03｜AOCI 工具目录排除：规则已写好，是否批准当前仓库范围预览（包括已有的已删除路径）由你决定。审批通过后才能从旧基线清掉观察指纹，见下方同日日志。
+
 ## 示例条目（固定示例，请勿修改）
 
 <!--
@@ -15,6 +17,56 @@
 -->
 
 ## 真实日志（最新在前）
+
+### 2026-12-08｜修复检查页类别筛选编辑删除、类别选择器刷新及适配 InferRT 新接口并重新部署
+
+- **目标**：修复【检查】页【类别筛选】修改/删除无响应、`LabelClassSelector` 改名/改色滞留旧值、顶部“按标签类别”筛选项未同步及当前图不含该类别时的表格全量冗余重刷；同步将 `src/feature/` 与设置 schema 适配至新版 `F:/tmp/InferRT` 接口并重新编译部署至 `F:\tmp\DeepLearningTool`。
+- **当前状态**：已完成 `dltool_data` 与 `dltool_feature` 代码适配与清理（提取 [LabelClassCrudHost.qml](src/data/qml/label/LabelClassCrudHost.qml) 统一承载类别增改删弹窗并在 [LabelClassesViewBase.qml](src/data/qml/label/LabelClassesViewBase.qml)、[AnomalyLabelClassesView.qml](src/data/qml/label/AnomalyLabelClassesView.qml) 与 [ClassFilterView.qml](src/data/qml/review/ClassFilterView.qml) 复用；补齐 [LabelClassSelector.qml](src/data/qml/label/LabelClassSelector.qml) 与 [DataManager.cpp](src/data/DataManager.cpp) 监听；优化 [Labels.cpp](src/data/Labels.cpp) `ImageLabelsTableModel::labelClassUpdated` 仅命中匹配行时发射 `dataChanged`；移除 [RoiSearchSettings.json](config/settings/RoiSearchSettings.json)、[RoiClusterSettings.json](config/settings/RoiClusterSettings.json)、[SearchControllerUtils.h](src/feature/SearchControllerUtils.h)、[SearchControllerUtils.cpp](src/feature/SearchControllerUtils.cpp)、[RoiSearchController.cpp](src/feature/RoiSearchController.cpp)、[RoiClusterController.cpp](src/feature/RoiClusterController.cpp) 及 [test_FeatureLifecycle.cpp](tests/feature/test_FeatureLifecycle.cpp) 中已废弃的 `RoiFeatureMode` / `mode` 字段；新增 [test_LabelClassUiFlow.cpp](tests/data/test_LabelClassUiFlow.cpp)），并已完成 Release 打包与 `F:\tmp\DeepLearningTool` 部署（保留原有 `db` 与 `logs`，清理暂存备份/探针目录）。注：基于 `48` 标注样本复现的真实弹窗改名 + D3D11 渲染仅耗时 `sync_ms=4` / `total_with_render_ms=105`（`14` 帧），先前实机遇到的 `27s` `(未响应)` 在脱机复现中未触发。
+- **验证证据**：`cmake --build build --config Release --target dltool dltool_feature_lifecycle_tests dltool_region_search_tests dltool_settings_save_behavior_tests tst_dltool_tool dltool_data_label_class_ui_flow_tests --parallel 8` 编译成功；`ctest --test-dir build -C Release -R "^(dltool_feature_lifecycle_tests|dltool_region_search_tests|dltool_settings_save_behavior_tests|tst_dltool_tool|dltool_data_label_class_ui_flow_tests)$" --output-on-failure -V` 5/5 通过；`QT_QPA_PLATFORM=windows` 运行 `build/tests/dltool_data_label_class_ui_flow_tests.exe` 6/6 通过（`sync_ms=4, total_with_render_ms=105, frames=14, table_dataChanged=0`）；`python tools/package_app.py --dependencies build/deploy-sm89-dependencies.json --install-dir build/deploy-rtx4060-stage --force-clean` 校验 `2,193` 个文件（`state=complete`）；`build/deploy-sm89-probe.py` 在暂存包与最终目录 `F:\tmp\DeepLearningTool` 均通过 `dltool.exe --smoke-test`（退出码 `0x0`）及 RTX 4060 `trtexec` 推理验证（`&&&& PASSED`，最终目录 `Throughput: 14866.8 qps`）。
+- **下一步**：直接启动 `F:\tmp\DeepLearningTool\dltool.exe` 验证【检查】页类别编辑/删除及【标注】/【检查】界面类别改名同步效果；若实机仍偶发改名 `(未响应)`，复现时抓取主线程调用栈定位阻塞点。
+
+### 2026-12-07｜切换 InferRT 依赖至 F:\tmp\InferRT、清理旧产物并重新部署
+
+- **目标**：将工程 CMake/打包共享依赖清单中的 InferRT 默认根路径改为 `F:\tmp\InferRT`，清理无用旧备份与临时构建产物，并重新编译部署到 `F:\tmp\DeepLearningTool`。
+- **当前状态**：已更新 [dependencies.json](tools/dependencies.json) 中 `inferrt.default` 为 `F:/tmp/InferRT` 并重新配置 `build/` 缓存（`INFERRT_ROOT=F:/tmp/InferRT`、`ORIGIN=project-default`）；已删除 `install/DeepLearningTool-0.0.2`（`8.35 GB`）、`build/deploy-sm89-previous-install` 及历史临时日志/测试目录；已基于新 InferRT 编译 Release 并完成 `F:\tmp\DeepLearningTool` 重新部署（保留原有 `db` 与 `logs`）。
+- **验证证据**：`pytest tests/tools/test_dependency_defaults.py -k "hardcoded or expected_defaults or default_reader or precedence or resolve_dependency_root" -v` → 6/6 通过；`cmake --build build --config Release --target dltool --parallel 8` 编译成功；`python tools/package_app.py --dependencies build/deploy-sm89-dependencies.json --install-dir build/deploy-rtx4060-stage --force-clean` 校验 `2,193` 个文件（`state=complete`）；`build/deploy-sm89-probe.py` 在暂存包与最终目录 `F:\tmp\DeepLearningTool` 上均通过 `dltool.exe --smoke-test`（退出码 `0x0`）与 RTX 4060 `trtexec` 推理验证（`&&&& PASSED`，最终目录 `Throughput: 15284.2 qps`），已核对 `F:\tmp\DeepLearningTool\inferrt_*.dll` 与 `F:\tmp\InferRT\bin` 一致。
+- **下一步**：直接启动 `F:\tmp\DeepLearningTool\dltool.exe` 使用或进行桌面端功能验证。
+
+### 2026-12-07｜拉取最新子模块、Release 构建并部署至 F:\tmp\DeepLearningTool
+
+- **目标**：拉取最新代码与子模块，构建 Release 版本并部署到 `F:\tmp\DeepLearningTool`。
+- **当前状态**：`dev` 分支已处于最新 `528c989`（与 `origin/dev` 同步），子模块 `3rdparty/QuickUI`（`9f2861d`）与 `3rdparty/spdlog`（`a0bb8a3`）已更新至主仓库记录提交；Release 版 `dltool` 及依赖模块已构建并按 RTX 4060（SM 8.9）运行库清单打包部署至 `F:\tmp\DeepLearningTool`（保留原 `db` 与 `logs`，旧部署备份于 `build/deploy-sm89-previous-install/`）。
+- **验证证据**：`git pull --ff-only` 与 `git submodule update --init --recursive` 同步完成；`cmake --build build --config Release --target dltool --parallel 8` 编译成功；`python build/deploy-sm89-manifest.py` 与 `python tools/package_app.py --dependencies build/deploy-sm89-dependencies.json --install-dir build/deploy-rtx4060-stage --force-clean` 完整校验 2,193 个文件（`state=complete`）；`build/deploy-sm89-probe.py` 在暂存包与最终目录 `F:\tmp\DeepLearningTool` 上均通过 `dltool.exe --smoke-test`（退出码 `0x0`）及 RTX 4060 `trtexec` 引擎构建/推理验证（`&&&& PASSED`，最终目录 `Throughput: 14881.7 qps`）。
+- **下一步**：直接启动 `F:\tmp\DeepLearningTool\dltool.exe` 使用或进行桌面交互验收。
+
+### 2026-12-04｜检查页所选标注信息 Tag 下拉框与筛选同步更新
+
+- **目标**：将【检查】页【所选标注信息】的标注 Tag 展示改为与类别一致的下拉选择框（覆盖设置所选标注 Tag、无可用 Tag 时禁用、多选不同 Tag 时显示“不同Tag”），并修复顶部筛选栏筛选后所选标注信息（选区留存、选中数量/总数等）未同步刷新的问题。
+- **当前状态**：已完成数据库原子替换接口（`TagRepository::replaceLabelsTag`、`ProjectDataBase::replaceLabelsTag`）、数据层接口与摘要同步（`ImageTagsListModel::replaceLabelsTag`、`DataManager::replaceLabelsTag`、`SelectionSupport::restoreIds` 原子重选、`SelectedLabelsInfoModel` 补齐 `layoutChanged` 及 Tag/类别/数据集变更监听）、QML 组件与布局（[LabelTagSelector.qml](src/data/qml/component/LabelTagSelector.qml)、[SelectedLabelsInfoPanel.qml](src/data/qml/review/SelectedLabelsInfoPanel.qml)、[ReviewPage.qml](src/data/qml/ReviewPage.qml)）及单测扩展（[test_GlobalFilterTags.cpp](tests/data/test_GlobalFilterTags.cpp)）。尚未在交互式桌面界面中手动点测【检查】页面；当前 CMake 构建缓存使用 `-DINFERRT_ROOT=F:/Projects/InferRT/InferRT-0.4.0`（因本机旧 `InferRT-0.0.3` 目录已不存在）。
+- **验证证据**：`cmake --build build --config Release --target dltool dltool_data_global_filter_tags_tests dltool_database_database_repositories_tests tst_dltool_tool --parallel 4` 构建成功；`ctest --test-dir build -C Release -R "^(dltool_data_global_filter_tags_tests|dltool_database_database_repositories_tests|tst_dltool_tool)$" --output-on-failure` 3/3 全部通过（其中 `dltool_data_global_filter_tags_tests` 8 passed, 0 failed）；`.\build\bin\dltool.exe --smoke-test` 退出码 0。
+- **下一步**：启动 `build/bin/dltool.exe` 打开包含标注的项目，在【检查】页面手动验证无 Tag 禁用、覆盖设置 Tag、多选不同 Tag 显示及顶部筛选栏联动更新。
+
+### 2026-12-03｜面向 RTX 4060 的 Release 构建与部署
+
+- **目标**：部署到 `F:\tmp\DeepLearningTool`，只携带本机 GPU、已编译 InferRT 后端及应用实际需要的运行库。
+- **当前状态**：Release 已部署，原设置数据库和日志已保留；旧部署备份在 `build/deploy-sm89-previous-install/`。专用包 3.99 GiB，原包 8.35 GiB。构建资源只带 SM89；保留 TensorRT 主库、ONNX 解析器和插件，未携带其他 SM、通用 PTX、ONNX Runtime 或 OpenVINO。
+- **验证证据**：`cmake --build build --config Release --target dltool --parallel 4` 构建成功；`tools/package_app.py --dependencies build/deploy-sm89-dependencies.json` 完整校验 2,193 个文件。最终目录的 `dltool.exe --smoke-test` 正常退出，20 份 JSON 与源码逐字节一致。`trtexec --onnx=… --saveEngine=…` 在 RTX 4060（8.9）构建卷积引擎成功，最终目录运行库的 `--loadEngine=… --iterations=10` 推理通过。
+- **下一步**：从 `F:\tmp\DeepLearningTool\dltool.exe` 启动。重建同机专用清单可用 `build/deploy-sm89-manifest.py`；不同 GPU 或 InferRT 后端需要重新选库并验证。
+
+### 2026-12-03｜将本地工具目录与发布副本排除出 AOCI
+
+- **目标**：不再索引开发工具的私有配置、缓存和生成的发布副本，清除旧 OpenCode 锁文件的观察指纹。
+- **当前状态**：[范围配置](.aoci/config.json) 已添加目录排除规则；pytest 缓存已有内置排除。预览已完成，旧基线等待 AOCI 真人授权；软件发布目录 `install/DeepLearningTool-0.0.2/` 不受影响。
+- **验证证据**：`aoci scope explain` 确认旧锁文件原命中 `starter-vendored-npm-lock`，新策略既不索引也不记录指纹。`scope activate --reviewed-by codex --json` 返回 `managed_scope_human_approval_required`、`formal_writes_started=false`；预览列出 27 个原索引范围路径退出，其中有两个 Codex 钩子及既有删除路径。
+- **下一步**：按最终 `scope activate` 返回的预览运行 `scope approve`、`scope apply`，再核验活动策略与基线指纹；无需恢复锁文件。
+
+### 2026-12-03｜内部配置迁移到 JSON，发布包收录 InferRT 区域检索预设
+
+- **目标**：以 JSON 作为设置、模型、区域索引范围及工具依赖的唯一配置格式，把两个 InferRT 预设随应用发布。
+- **当前状态**：移除内部 YAML 读取和 yaml-cpp；保留 Ultralytics 数据集文件和 SAM2 上游路径。Release 包位于 `install/DeepLearningTool-0.0.2/`，包含 `config/profiles/` 与完整运行库。只有旧 `index_scope.yaml` 的项目首次使用区域检索时需要重建索引。
+- **验证证据**：`cmake --build build --config Release` 构建应用及受影响测试；9 项相关 CTest 全部通过。18 份配置对照基线核验，重新运行 `dltool_settings_keygen` 生成的头文件 SHA-256 保持 `bd375945…02d077e6`。`tools/package_app.py` 完整校验 2,237 个文件（`state=complete`）；20 份安装配置与源码逐字节一致。`shippedProfilesParseWithInferRT` 从包内解析两个预设通过，pytest 的独立 CMake 消费项目、构建目录及隔离安装包两项桌面烟测均通过。
+- **下一步**：可直接分发上述目录；旧区域索引首次使用时重建。AOCI 返回 `review_observed_evidence`：按 `aoci scope status --json` 复核当次报告的 25 项变动，其中 `.opencode/package-lock.json` 被列为已删除。工具未要求恢复旧文件；复核完变动对项目的影响后，按 Guide 确认，再更新索引。
+
 ### 2026-11-22｜建立 AOCI 项目索引
 
 - **目标**：接入本机 AOCI MCP，为当前仓库建立完整索引并提供面板链接。

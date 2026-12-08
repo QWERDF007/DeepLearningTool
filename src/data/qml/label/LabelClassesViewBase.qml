@@ -27,16 +27,10 @@ SidebarPanelBase {
     property bool drawingToolActive: false
     property var viewModel: labelClasses
     property Component rowDelegateComponent: defaultRowDelegateComponent
-    property Component editorComponent: defaultEditorComponent
+    property Component editorComponent: null
     property alias listView: view
     property string createDefaultGroup: "anomaly"
-    property int _label_class_id: -1
     property bool syncingClassSelection: false
-
-    Component {
-        id: defaultEditorComponent
-        LabelClassEditorBase {}
-    }
 
     Component {
         id: defaultRowDelegateComponent
@@ -127,40 +121,11 @@ SidebarPanelBase {
         }
     }
 
-    Connections {
-        target: editorLoader.item
-        function onLabelClassChanged(classId, className, classColor, classShortcut, ordinalIndex, classGroup) {
-            labelClassesView.validateEditorInput(classId, className, classColor, classShortcut, ordinalIndex)
-        }
-        function onLabelClassChangedAccepted(classId, className, classColor, classShortcut, ordinalIndex, classGroup) {
-            if (!labelClassesView.isEditorInputValid(classId, className, classColor, classShortcut, ordinalIndex)) {
-                return
-            }
-            if (editorLoader.item && editorLoader.item.isCreate) {
-                labelClassesView.addLabelClass(className, classColor, classShortcut, classGroup)
-            } else {
-                labelClassesView.updateLabelClass(classId, className, classColor, classShortcut, ordinalIndex,
-                                                  classGroup)
-            }
-        }
-    }
-
-    Loader {
-        id: editorLoader
-        sourceComponent: labelClassesView.editorComponent
-    }
-
-    QuiContentDialog {
-        id: deleteConfirmDialog
-        title: "删除标签类别"
-        message: "确定删除选中的标签类别吗?"
-        usePositiveButton: true
-        useNegativeButton: true
-        onPositiveClicked: function () {
-            if (dataManager && labelClassesView._label_class_id >= 0) {
-                dataManager.deleteLabelClass(labelClassesView._label_class_id)
-            }
-        }
+    LabelClassCrudHost {
+        id: classCrud
+        dataManager: labelClassesView.dataManager
+        editorComponent: labelClassesView.editorComponent
+        createDefaultGroup: labelClassesView.createDefaultGroup
     }
 
     ListView {
@@ -183,92 +148,30 @@ SidebarPanelBase {
     }
 
     function usedColors() {
-        let used = []
-        if (!labelClasses) {
-            return used
-        }
-
-        for (let row = 0; row < labelClasses.rowCount(); ++row) {
-            let modelIndex = labelClasses.index(row, 0)
-            let color = labelClasses.data(modelIndex, LabelClassesModel.ColorRole)
-            if (color) {
-                used.push(color)
-            }
-        }
-        return used
+        return classCrud.usedColors()
     }
 
     function nextRecommendedColor() {
-        return Utils.nextRecommendedColor(usedColors())
+        return classCrud.nextRecommendedColor()
     }
 
     function editorMaxOrdinalIndex() {
-        return labelClasses ? labelClasses.rowCount() : 0
+        return classCrud.editorMaxOrdinalIndex()
     }
 
     function openEditorForCreate(anchorItem) {
-        let editor = editorLoader.item
-        if (!editor) {
-            return
-        }
-
-        editor.maxOrdinalIndex = editorMaxOrdinalIndex()
-        editor.openForCreate(nextRecommendedColor(), createDefaultGroup)
+        classCrud.openEditorForCreate()
     }
 
     function openEditorForClass(anchorItem, classId, className, classColor, classShortcut, ordinalIndex, classGroup) {
-        let editor = editorLoader.item
-        if (!editor) {
-            return
-        }
-
-        editor.maxOrdinalIndex = editorMaxOrdinalIndex()
-        editor.openForEdit(classId, className, classColor, classShortcut, ordinalIndex, classGroup)
+        classCrud.openEditorForClass(classId, className, classColor, classShortcut, ordinalIndex, classGroup)
     }
 
     function confirmDeleteClass(classId) {
-        _label_class_id = classId
-        deleteConfirmDialog.open()
-    }
-
-    function validateEditorInput(classId, className, classColor, classShortcut, ordinalIndex) {
-        let editor = editorLoader.item
-        if (!editor) {
-            return ""
-        }
-
-        let msg = "error:数据管理器不可用"
-        if (dataManager) {
-            msg = dataManager.isValidClassName(className, classId)
-        }
-        if (msg.length === 0 && !labelClasses) {
-            msg = "error:标签类别模型不可用"
-        }
-        if (msg.length === 0) {
-            msg = labelClasses.isValid(classId, className, classColor, classShortcut, ordinalIndex)
-        }
-        editor.msg = msg
-        return msg
-    }
-
-    function isEditorInputValid(classId, className, classColor, classShortcut, ordinalIndex) {
-        let msg = validateEditorInput(classId, className, classColor, classShortcut, ordinalIndex)
-        return msg.length === 0 || !msg.startsWith("error:")
+        classCrud.confirmDeleteClass(classId)
     }
 
     function refreshViewModel() {
-    }
-
-    function addLabelClass(className, classColor, classShortcut, classGroup) {
-        if (dataManager) {
-            dataManager.addLabelClass(className, classColor, classShortcut)
-        }
-    }
-
-    function updateLabelClass(classId, className, classColor, classShortcut, ordinalIndex, classGroup) {
-        if (dataManager) {
-            dataManager.updateLabelClass(classId, className, classColor, classShortcut, ordinalIndex)
-        }
     }
 
     function selectClassIndex(row, applyToImage) {
@@ -403,8 +306,7 @@ SidebarPanelBase {
     }
 
     function shortcutEditorOpen() {
-        let editor = editorLoader.item
-        return editor ? editor.visible : false
+        return classCrud.isEditorOpen()
     }
 
     Component.onCompleted: {
