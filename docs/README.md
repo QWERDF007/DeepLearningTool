@@ -14,6 +14,7 @@
 | 运行普通测试和项目级分层测试 | [测试指南](TESTING.md) |
 | 查看离线帮助与用户手册的功能规格 | [离线帮助规格](HELP_DOCUMENTATION_SPEC.md) |
 | 领取离线帮助与用户手册的纵向任务 | [离线帮助票据](help-documentation-tickets/README.md) |
+| 使用 Mask 标注、贴边工具及形态转换 | [标注操作手册](manual/guide_annotation.md) |
 | 查看当前代码结构、运行链路和架构风险 | [代码结构分析](分析.md) |
 | 查看可交互架构图与源码证据 | [系统架构图](系统架构图.html) |
 | 按阶段实施架构改进并核对验收范围 | [架构收敛实施规格](REFACTOR_SPEC.md) |

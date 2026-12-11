@@ -18,6 +18,13 @@
 
 ## 真实日志（最新在前）
 
+### 2026-12-11｜离线用户手册与仓库索引
+
+- **目标**：交付离线手册首页、主题样式和 AOCI 正式资产；开发方案不随仓库分发。
+- **当前状态**：[文档目录](docs/README.md)与[实图验收说明](docs/TESTING.md#mask-实图验收)均指向已入库的[标注操作手册](docs/manual/guide_annotation.md)。
+- **验证证据**：`python -B tools/build_docs.py --output build/bin/doc` 构建成功，生成手册的链接和本地资源完整性检查通过。
+- **下一步**：从 `build/bin/doc/index.html` 的“数据标注与质量检查”入口复查手册。
+
 ### 2026-12-11｜Mask 顶栏直达与实图验收
 
 - **目标**：补齐 Mask 标注顶栏的直接操作入口，以真实缺陷图验证画布交互、精修及检查页。
@@ -31,6 +38,17 @@
 - **当前状态**：MRLE 与既有 Polygon 共用原项目表；画布支持刷写、填孔、三种贴边、撤销、编辑与离开草稿确认。形态转换、同图同类合并、按连通域拆分复用 [原子操作](src/data/LabelShapeOperations.cpp)。Mask PNG 与 COCO RLE 支持逐像素往返；LabelMe 与 YOLO 的轮廓格式有精度损失。入口见 [标注手册](docs/manual/guide_annotation.md)。
 - **验证证据**：Release 构建 `dltool`；`ctest --test-dir build -C Release -R "^(dltool_common_(geometry|mask_rle|watershed_refiner)|dltool_data_(data_geometry_formats|mask_edit_session|mask_canvas_ui_flow|label_class_ui_flow|data_ioexport|label_me_io)|dltool_database_database_repositories|dltool_model_(dataset|evaluation)|dltool_feature_lifecycle)_tests$|^tst_dltool_tool$" --output-on-failure` → 14/14。Windows 原生窗口画布 5/5（含分割与异常画布、切图保留/丢弃、双击和重开 SQLite）；`smartAnnotationRealModelInferenceVerification` 在 TensorRT 运行真实 EdgeSAM 成功。4096×3072 局部精修与笔刷中位数分别为 4.85 ms、0.13 ms。`build/bin/dltool.exe --smoke-test`、`tools/build_docs.py --output build/bin/doc` 和 `git diff --check` 均通过。
 - **下一步**：启动 `build/bin/dltool.exe`，在实际业务样本上用手册中的 F4 工具复核贴边手感；未逐项执行人工目视验收。
+
+### 2026-12-08｜统一离线帮助文档 1K/2K 全宽贴边布局、首页 4 张门户卡片与链接防变紫样式
+
+- **目标**：与 `InferRT` / `VisionRT` 对齐升级 `DeepLearningTool` 离线用户手册布局，补齐首页 4 张快捷门户卡片并隐藏正文冗长目录树，完善 1K/2K 桌面端三栏排布并消除宽屏外留白与链接访问后变紫问题，重新部署至 `build/bin/doc` 与 `F:\tmp\DeepLearningTool\doc`。
+- **当前状态**：已完成 [conf.py](docs/manual/conf.py)（增补 `--color-brand-visited`、暗色 `#26A69A`、note/tip 色彩与 `myst_enable_extensions`）、新增 [custom.css](docs/manual/_static/custom.css)（全宽贴边三栏响应式布局、`.sidebar-brand-text` `word-break: keep-all` 修复 `DeepLearningTool 帮助文档` 断词、`@media (min-width: 140em)` 2K 三栏 `19.5rem`/`17.5rem` 与字号微调、SVG `86rem` / PNG `92rem` 最大宽度对齐、`text-wrap: pretty`、`2×2` 门户卡片、三阶字号与已访问链接锁定）及 [index.md](docs/manual/index.md)（加入 4 张门户卡片、收紧卡片 1 与卡片 3 描述文案消除孤立尾字 `理。`/`重。`，并为 `{toctree}` 添加 `:hidden:`）；已重新构建部署至 `build/bin/doc` 与 `F:\tmp\DeepLearningTool\doc`（待在其自身 AOCI 独立会话中运行 `aoci_maintain`）。
+- **验证证据**：
+  - `D:\Software\anaconda3\python.exe -B tools/build_docs.py --output build/bin/doc` 与 `--output F:/tmp/DeepLearningTool/doc`、`--check-only F:/tmp/DeepLearningTool/doc` → 均 exit 0（Sphinx `-W --keep-going` 零警告，1K/2K 微调重编译后运行）。
+  - `D:\Software\anaconda3\envs\py312\python.exe -m pytest tests/tools/test_package_docs.py -v` → `27 passed`（1K/2K CSS/卡片微调前运行）。
+  - `D:\Software\anaconda3\envs\py312\python.exe audit_all.py` → `BOM: [] CRLF: [] U+00B7: [] CSS: []`，且 `index.html` 校验 `light_visited: True dark_visited: True has_yahei_override: False has_custom_css: True`。
+  - Headless Edge 1K/2K 桌面截图（`dlt_1k_light` `1920×1080`、`dlt_2k_light` 与 `dlt_2k_dark` `2560×1440`）目视确认品牌标题断行正常、卡片无孤字、侧栏全宽贴边与 SVG 显示正常。
+- **下一步**：直接打开 `F:\tmp\DeepLearningTool\doc\index.html`（或经 `dltool.exe` 帮助菜单）查看；在 `DeepLearningTool` 独立会话中执行一次 `aoci_maintain` 对齐索引。
 
 ### 2026-12-08｜修复检查页类别筛选编辑删除、类别选择器刷新及适配 InferRT 新接口并重新部署
 

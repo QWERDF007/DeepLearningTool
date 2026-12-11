@@ -172,6 +172,8 @@ project-creation
 
 ## Mask 实图验收
 
+手动复核时，工具入口和操作顺序见[标注手册](manual/guide_annotation.md)。
+
 [窗口测试](../tests/data/test_MaskCanvasUiFlow.cpp)默认使用仓库中的实拍磁瓦；可将 `DLT_MASK_TEST_IMAGE` 指向另一张原图，复测分割与异常画布。将 `DLT_MASK_EVIDENCE_DIR` 指向已有目录可保存复核缩略图。样本及对应真值见 [图像夹具](../tests/assets/model/)，贴边质量和 4K 局部耗时见 [分水岭测试](../tests/common/test_WatershedRefiner.cpp)。
 
 ```powershell
