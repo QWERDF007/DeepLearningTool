@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-22T12:36:50Z",
-  "updated_at": "2026-12-08T03:51:25Z",
+  "updated_at": "2026-12-11T16:30:44Z",
   "files": {
     ".clang-format": {
       "role": "index",
@@ -71,15 +71,15 @@
     },
     "WORKLOG.md": {
       "role": "index",
-      "sha256": "dc05c7e9466ffc40654a85200f74df0f44c0355eff54a4a23bb7124abfd98cc8",
-      "size": 25223,
-      "normalized_sha256": "dc05c7e9466ffc40654a85200f74df0f44c0355eff54a4a23bb7124abfd98cc8"
+      "sha256": "5f1063755e765a2ba9380ee9bc481b760a37e0618914f5d6a6e7ab4237413acf",
+      "size": 31349,
+      "normalized_sha256": "5f1063755e765a2ba9380ee9bc481b760a37e0618914f5d6a6e7ab4237413acf"
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "d8b928e688c1716375d336e4bdf24c7a55d4f0b570d785a45fbfbd399f6b0225",
-      "size": 136642,
-      "normalized_sha256": "d8b928e688c1716375d336e4bdf24c7a55d4f0b570d785a45fbfbd399f6b0225"
+      "sha256": "869b259fa5643dbe56c002353da0fa3fccd06d2966dc6263803617f02ac289a5",
+      "size": 146147,
+      "normalized_sha256": "869b259fa5643dbe56c002353da0fa3fccd06d2966dc6263803617f02ac289a5"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -310,9 +310,9 @@
     },
     "docs/DATA_MODEL.md": {
       "role": "index",
-      "sha256": "ce2591c3608e5907c8d679f81598dcd667a19349a3b9f4b9f595142106a61b49",
-      "size": 6139,
-      "normalized_sha256": "ce2591c3608e5907c8d679f81598dcd667a19349a3b9f4b9f595142106a61b49"
+      "sha256": "0579e124e08f8c0a3fd5bf78c5f70ce09bbef9306b0602eebb1defd2c9820a4b",
+      "size": 6369,
+      "normalized_sha256": "0579e124e08f8c0a3fd5bf78c5f70ce09bbef9306b0602eebb1defd2c9820a4b"
     },
     "docs/DEVELOPMENT.md": {
       "role": "index",
@@ -326,6 +326,12 @@
       "size": 14877,
       "normalized_sha256": "1a11d3f0d08f1c1d617b27428a204f2695e6ed5e0307892d98fdff83bacafa90"
     },
+    "docs/MASK_ANNOTATION_SPEC.md": {
+      "role": "index",
+      "sha256": "a97db8ee346e0170ae980d916ea73853ebc12c8f490c0699e2932bac55ded8aa",
+      "size": 69461,
+      "normalized_sha256": "a97db8ee346e0170ae980d916ea73853ebc12c8f490c0699e2932bac55ded8aa"
+    },
     "docs/MODULES.md": {
       "role": "index",
       "sha256": "a1392ed8c4b0ab7f6023f47874faf48b3dc142a51c732bd20333b731333b95dd",
@@ -334,15 +340,15 @@
     },
     "docs/README.md": {
       "role": "index",
-      "sha256": "e9810c9354d6ff205f400f0c4a7081174b9698fe617baf57bdc303f445a3b472",
-      "size": 2731,
-      "normalized_sha256": "e9810c9354d6ff205f400f0c4a7081174b9698fe617baf57bdc303f445a3b472"
+      "sha256": "6839f5dc591f7575a805bf7eaf85c5ad031f67a83ce79b0e125ef62ffb1dce24",
+      "size": 2835,
+      "normalized_sha256": "6839f5dc591f7575a805bf7eaf85c5ad031f67a83ce79b0e125ef62ffb1dce24"
     },
     "docs/TESTING.md": {
       "role": "index",
-      "sha256": "da25ddb166db98347f7d411579801849e4f274dd7469f191e7a588a12b2d3b3d",
-      "size": 8199,
-      "normalized_sha256": "da25ddb166db98347f7d411579801849e4f274dd7469f191e7a588a12b2d3b3d"
+      "sha256": "7fd74b5f7b7191580fca4c1c83a15d26b125f03e48e3198ba475167370e4bc74",
+      "size": 8857,
+      "normalized_sha256": "7fd74b5f7b7191580fca4c1c83a15d26b125f03e48e3198ba475167370e4bc74"
     },
     "docs/assets/ARCHITECTURE_DIAGRAM.svg": {
       "role": "observe",
@@ -470,11 +476,17 @@
       "size": 2358,
       "normalized_sha256": "41598b8fb713af79be17edcf7c11dc0784337cca3029761fd444241a57ddca4a"
     },
+    "docs/manual/_static/custom.css": {
+      "role": "index",
+      "sha256": "1769a229b782130ddae55dd02e775d1d0b33bccd56f51b7651146b7c80315129",
+      "size": 9931,
+      "normalized_sha256": "1769a229b782130ddae55dd02e775d1d0b33bccd56f51b7651146b7c80315129"
+    },
     "docs/manual/conf.py": {
       "role": "index",
-      "sha256": "7b46b9603276ee578a4b880fb3901139c72a12bd9153a75ecd40702c4647f74c",
-      "size": 814,
-      "normalized_sha256": "7b46b9603276ee578a4b880fb3901139c72a12bd9153a75ecd40702c4647f74c"
+      "sha256": "87c5407099067ccd767332ad1d70b1f1465d7353c1aa508454bb81e2b17fa170",
+      "size": 1518,
+      "normalized_sha256": "87c5407099067ccd767332ad1d70b1f1465d7353c1aa508454bb81e2b17fa170"
     },
     "docs/manual/guide_advanced.md": {
       "role": "index",
@@ -484,9 +496,9 @@
     },
     "docs/manual/guide_annotation.md": {
       "role": "index",
-      "sha256": "29d53c794169762bb352233d507e97f1ab8e8ebbe88526727e343868830157a5",
-      "size": 4924,
-      "normalized_sha256": "29d53c794169762bb352233d507e97f1ab8e8ebbe88526727e343868830157a5"
+      "sha256": "b9cabf5b5c8d7704a7fec2343789df111ddde525db3ccec6b3ffd746de6fc05c",
+      "size": 5858,
+      "normalized_sha256": "b9cabf5b5c8d7704a7fec2343789df111ddde525db3ccec6b3ffd746de6fc05c"
     },
     "docs/manual/guide_evaluation.md": {
       "role": "index",
@@ -532,9 +544,9 @@
     },
     "docs/manual/index.md": {
       "role": "index",
-      "sha256": "e74ae3ca452c3707e7884f2f6bdd295ad2d26a914fa6f0d6de29c63506b909e3",
-      "size": 2144,
-      "normalized_sha256": "e74ae3ca452c3707e7884f2f6bdd295ad2d26a914fa6f0d6de29c63506b909e3"
+      "sha256": "fda1a53292e73a63027c79539cca0eb24441645affa086f9ccb803b7c1563ee2",
+      "size": 3462,
+      "normalized_sha256": "fda1a53292e73a63027c79539cca0eb24441645affa086f9ccb803b7c1563ee2"
     },
     "docs/manual/quickstart.md": {
       "role": "index",
@@ -610,21 +622,39 @@
     },
     "src/common/MaskPolygonUtils.cpp": {
       "role": "index",
-      "sha256": "5cb2a19252dbe8b29644dfabaf06f831fd76b387aaca20ee69fae816b8e1bb95",
-      "size": 11326,
-      "normalized_sha256": "b3ed948d79dda29ab893f26445796131013040a72e4a206d344c1b33f6a1e3db"
+      "sha256": "266511d0744c191125153625d79449671672527fc36455e809f45f323eb43f1c",
+      "size": 9490,
+      "normalized_sha256": "266511d0744c191125153625d79449671672527fc36455e809f45f323eb43f1c"
+    },
+    "src/common/MaskRle.cpp": {
+      "role": "index",
+      "sha256": "93aa02e22a5aaf45713baa7d6405fd847463b1d3ab654b5abcc9cfd2b29d379b",
+      "size": 9016,
+      "normalized_sha256": "93aa02e22a5aaf45713baa7d6405fd847463b1d3ab654b5abcc9cfd2b29d379b"
+    },
+    "src/common/MaskRleCodec.cpp": {
+      "role": "index",
+      "sha256": "de531eb86b1cc230c4524b125001b6e48867ae1597ef88434218d7ff1791a13f",
+      "size": 7012,
+      "normalized_sha256": "de531eb86b1cc230c4524b125001b6e48867ae1597ef88434218d7ff1791a13f"
     },
     "src/common/README.md": {
       "role": "index",
-      "sha256": "9ce7b2b7774da089213f2cda0fb72db07e58f61c4e2f01809ab81a2ce409e8f4",
-      "size": 2329,
-      "normalized_sha256": "9ce7b2b7774da089213f2cda0fb72db07e58f61c4e2f01809ab81a2ce409e8f4"
+      "sha256": "0ce8d8f53c101041e4620ab53e818f0c8c520075877d3442804050438afc5b70",
+      "size": 2496,
+      "normalized_sha256": "0ce8d8f53c101041e4620ab53e818f0c8c520075877d3442804050438afc5b70"
     },
     "src/common/Utils.cpp": {
       "role": "index",
       "sha256": "660747e1658cb5ad98e900cdb25413cdb86d2207effbad149b2680e6fac71721",
       "size": 7919,
       "normalized_sha256": "d8043b44c9a6bf0440df5721432bc79eab72fe9301e2a0291d2cf157fb2c0224"
+    },
+    "src/common/WatershedRefiner.cpp": {
+      "role": "index",
+      "sha256": "45d0e951320209234262b2740df475bec0152f07b0f6169c436c85308a2911e2",
+      "size": 8048,
+      "normalized_sha256": "45d0e951320209234262b2740df475bec0152f07b0f6169c436c85308a2911e2"
     },
     "src/common/WindowsCCrashHandler.cpp": {
       "role": "index",
@@ -674,6 +704,12 @@
       "size": 860,
       "normalized_sha256": "9144e5d1d0c641ae243f95b60bb369a864927a736066e504295c9df77b8005de"
     },
+    "src/common/include/common/MaskRle.h": {
+      "role": "index",
+      "sha256": "a57840ea5ed968fe5d2b41e0c1ff6d33fec79f74b56d014e314654c35852ea61",
+      "size": 3378,
+      "normalized_sha256": "a57840ea5ed968fe5d2b41e0c1ff6d33fec79f74b56d014e314654c35852ea61"
+    },
     "src/common/include/common/Singleton.h": {
       "role": "index",
       "sha256": "9e40919dde3d4cc3fc89cb19b8de9046d4ef5c246b34be0db89849f034a51992",
@@ -685,6 +721,12 @@
       "sha256": "e54b65313092f87ed8170c6244c7d1e4e89a607f1ec9730a3f3365c6a749c93e",
       "size": 2700,
       "normalized_sha256": "7c20d3d5401a01265c411f3084ff86a6c23bb5bf14ed7f4e7e225b480566210a"
+    },
+    "src/common/include/common/WatershedRefiner.h": {
+      "role": "index",
+      "sha256": "6bc5b16919d711bd69e2aa9dc674cf3970f982c9ec9021296b7ab5817b36900f",
+      "size": 1754,
+      "normalized_sha256": "6bc5b16919d711bd69e2aa9dc674cf3970f982c9ec9021296b7ab5817b36900f"
     },
     "src/common/include/common/WindowsCCrashHandler.h": {
       "role": "index",
@@ -748,9 +790,9 @@
     },
     "src/data/CocoDataIO.cpp": {
       "role": "index",
-      "sha256": "ceeb7ec68abeb42be1ac879f03666a20669826df853a899fa682ea6441bd4566",
-      "size": 43987,
-      "normalized_sha256": "2926aa1052668d306f78ebd8a316e9e36233bc5cf0fa71492bfb7d2bce8ae6ef"
+      "sha256": "7a15cc9abadabd24a149dfbbcd7f27da45bbcfe7c26d35a4d7fd9d7512f53092",
+      "size": 40907,
+      "normalized_sha256": "7a15cc9abadabd24a149dfbbcd7f27da45bbcfe7c26d35a4d7fd9d7512f53092"
     },
     "src/data/DataExportService.cpp": {
       "role": "index",
@@ -766,9 +808,9 @@
     },
     "src/data/DataIO.cpp": {
       "role": "index",
-      "sha256": "a17239241f81638998056c5b2411003c04512404687eeae1eed35ef5446a146e",
-      "size": 10641,
-      "normalized_sha256": "5384cc29cf074c5f6bf2146393029e1d35e856fc4e68a704fd0ee2934215b5dc"
+      "sha256": "8cb9a2faec54911911aacdc23a91d2a322a5951ef2be7c10ffc6afb5f909b284",
+      "size": 9806,
+      "normalized_sha256": "8cb9a2faec54911911aacdc23a91d2a322a5951ef2be7c10ffc6afb5f909b284"
     },
     "src/data/DataIOInternal.cpp": {
       "role": "index",
@@ -796,9 +838,9 @@
     },
     "src/data/DataManager.cpp": {
       "role": "index",
-      "sha256": "e9c79d4a3619b0201d1e7dd2009c75bb78694009f478c3e763c19ca7ba02ab38",
-      "size": 67869,
-      "normalized_sha256": "e9c79d4a3619b0201d1e7dd2009c75bb78694009f478c3e763c19ca7ba02ab38"
+      "sha256": "f108d7855125093eae84f047da3e721c701b724131cd852b9f672a467cbafba8",
+      "size": 67919,
+      "normalized_sha256": "f108d7855125093eae84f047da3e721c701b724131cd852b9f672a467cbafba8"
     },
     "src/data/DataManagerServices.h": {
       "role": "index",
@@ -838,9 +880,9 @@
     },
     "src/data/DatasetIO.cpp": {
       "role": "index",
-      "sha256": "310c1ced49484d811d8390efa59c718572d47c7de837b1fe82f0b1db362ce1d2",
-      "size": 12825,
-      "normalized_sha256": "ce0cc31e43013fd8b31efec34e8c5e646eb051e6426418a0af21d0a7da2a32ec"
+      "sha256": "51cb59e79e70ed5901c0752e48c2eb99bdcd38909761dee84103f2baca70616e",
+      "size": 13990,
+      "normalized_sha256": "51cb59e79e70ed5901c0752e48c2eb99bdcd38909761dee84103f2baca70616e"
     },
     "src/data/DatasetSelectionStatisticsModel.cpp": {
       "role": "index",
@@ -970,9 +1012,9 @@
     },
     "src/data/LabelData.cpp": {
       "role": "index",
-      "sha256": "e4644bb51992b9b8abdd61ae36afc2aea30b3b22e9621a3a4ef7ec3a3463321d",
-      "size": 28185,
-      "normalized_sha256": "c5eab60664af20133eb2cec8a29b871c1b2d5bdd468516296455c87e855888c7"
+      "sha256": "a6dbe37feaf3a939cefdb0320d255ddec65094c615e59f6470c9d43fd4c3e56b",
+      "size": 30071,
+      "normalized_sha256": "a6dbe37feaf3a939cefdb0320d255ddec65094c615e59f6470c9d43fd4c3e56b"
     },
     "src/data/LabelInstanceImageProvider.cpp": {
       "role": "index",
@@ -982,15 +1024,21 @@
     },
     "src/data/LabelMeDataIO.cpp": {
       "role": "index",
-      "sha256": "b6a4e35025f5c9e49bce9571e2e5490b606d90593b4f5ca2481956f86556c554",
-      "size": 27972,
-      "normalized_sha256": "18baa6e965e1522a3238c96a00fb1e65155b30b8a4a23e9ef20b71cf10fa3dc8"
+      "sha256": "26271344d448722c6ee37c0f37d795e77a3e09d965eb343e6c6859c934b003b3",
+      "size": 28129,
+      "normalized_sha256": "26271344d448722c6ee37c0f37d795e77a3e09d965eb343e6c6859c934b003b3"
+    },
+    "src/data/LabelShapeOperations.cpp": {
+      "role": "index",
+      "sha256": "ff005723af9c3eb0155992fd7a095ebeaff7ed2b3454786b93a0684c3a6aa676",
+      "size": 7423,
+      "normalized_sha256": "ff005723af9c3eb0155992fd7a095ebeaff7ed2b3454786b93a0684c3a6aa676"
     },
     "src/data/Labels.cpp": {
       "role": "index",
-      "sha256": "8c372b42c15d3c90e427fb074174e82ee1943b2a4eb23b38f5763b8200cc9937",
-      "size": 55881,
-      "normalized_sha256": "e229a18cb9ee9239de237bb1629a4e48763e77d8bae6e14b94b30f6e652a28c0"
+      "sha256": "5963a45a64cd799d25916c27fb241ad911338112f500e57a9f98472f8a0fb564",
+      "size": 54959,
+      "normalized_sha256": "5963a45a64cd799d25916c27fb241ad911338112f500e57a9f98472f8a0fb564"
     },
     "src/data/Logger.cpp": {
       "role": "index",
@@ -1000,15 +1048,39 @@
     },
     "src/data/MaskDataIO.cpp": {
       "role": "index",
-      "sha256": "fd08181a3f6ffec96456442059526f38ec6ebf9658a718f93dc4e1a33247a73a",
-      "size": 31474,
-      "normalized_sha256": "d95c3be9be2712ad20deabef3a053b264f1f9408cae05ea55b8910cbcb82e899"
+      "sha256": "a4e51f3cc75db0bfb3d3ad59d2a8735b4937bf1f904b64d446e8b68fe8666a92",
+      "size": 29420,
+      "normalized_sha256": "a4e51f3cc75db0bfb3d3ad59d2a8735b4937bf1f904b64d446e8b68fe8666a92"
+    },
+    "src/data/MaskEditOverlayItem.cpp": {
+      "role": "index",
+      "sha256": "ce0626e7e61ff1cf9874793fa430397d1ec5259b3c0fe8ebfb38398ac8a17f6a",
+      "size": 3951,
+      "normalized_sha256": "ce0626e7e61ff1cf9874793fa430397d1ec5259b3c0fe8ebfb38398ac8a17f6a"
+    },
+    "src/data/MaskEditSession.cpp": {
+      "role": "index",
+      "sha256": "6dd2a9dc2df9670a25d3a39dd75045ae6941ee0c0548ec7182b8004dabae3504",
+      "size": 12535,
+      "normalized_sha256": "6dd2a9dc2df9670a25d3a39dd75045ae6941ee0c0548ec7182b8004dabae3504"
+    },
+    "src/data/MaskOverlayItem.cpp": {
+      "role": "index",
+      "sha256": "ddef0bdc4214bd5cda8f0947a10c71d7f75eb1b6b607294b141c8314008ef078",
+      "size": 4665,
+      "normalized_sha256": "ddef0bdc4214bd5cda8f0947a10c71d7f75eb1b6b607294b141c8314008ef078"
+    },
+    "src/data/MaskRaster.h": {
+      "role": "index",
+      "sha256": "bce96aae812f1ad5aebe0eada35e44446a4330d5697f548d6ff9b74b0fa6b805",
+      "size": 1687,
+      "normalized_sha256": "bce96aae812f1ad5aebe0eada35e44446a4330d5697f548d6ff9b74b0fa6b805"
     },
     "src/data/README.md": {
       "role": "index",
-      "sha256": "28058566ab241c43428c4b9fd327725dc720eea5e2d2a9ab4a5b7e8662fda70a",
-      "size": 5200,
-      "normalized_sha256": "28058566ab241c43428c4b9fd327725dc720eea5e2d2a9ab4a5b7e8662fda70a"
+      "sha256": "c8c4ebf74194592065303b422336a4ef9440315b4442c28c790c9ef6a8665201",
+      "size": 5432,
+      "normalized_sha256": "c8c4ebf74194592065303b422336a4ef9440315b4442c28c790c9ef6a8665201"
     },
     "src/data/SafeExportScope.cpp": {
       "role": "index",
@@ -1042,9 +1114,9 @@
     },
     "src/data/include/data/DataDef.h": {
       "role": "index",
-      "sha256": "d4b761703d7a3a071012f1928b589950f31b28b5f15765acb106b77598a4b680",
-      "size": 973,
-      "normalized_sha256": "2d25bf953cff2a5ac104aef1eb89a281e1d87d1cb36519be4e3efd0e22ef29a6"
+      "sha256": "8318d128ec43426291b224733eed6402e935bd030dc41b44e210e8b4636486b6",
+      "size": 1307,
+      "normalized_sha256": "8318d128ec43426291b224733eed6402e935bd030dc41b44e210e8b4636486b6"
     },
     "src/data/include/data/DataFormat.h": {
       "role": "index",
@@ -1054,15 +1126,15 @@
     },
     "src/data/include/data/DataIO.h": {
       "role": "index",
-      "sha256": "f69aba3086684ca176a3e48c7795c9d42de113155e7112e522eb5d7f1809f9d0",
-      "size": 12484,
-      "normalized_sha256": "f69aba3086684ca176a3e48c7795c9d42de113155e7112e522eb5d7f1809f9d0"
+      "sha256": "cd5b293bc6196df5eeaddbf54ae09fb517c5e1cbaeabf740cc4ec35965efa205",
+      "size": 11721,
+      "normalized_sha256": "cd5b293bc6196df5eeaddbf54ae09fb517c5e1cbaeabf740cc4ec35965efa205"
     },
     "src/data/include/data/DataManager.h": {
       "role": "index",
-      "sha256": "6568d7c5733ced7d9646a6f1bd523f066dcdb3a40520021dd565b7d2e1deac12",
-      "size": 23011,
-      "normalized_sha256": "1e32c0295e3fbeb618268427c6e8f229627714617e6b4c9796db7b3994151c3b"
+      "sha256": "a6cdd8bbf6d56d5b9d343ebedc183c9f314c15aeb68ca6fc1d084423f2085dc6",
+      "size": 23581,
+      "normalized_sha256": "a6cdd8bbf6d56d5b9d343ebedc183c9f314c15aeb68ca6fc1d084423f2085dc6"
     },
     "src/data/include/data/DataNameUtils.h": {
       "role": "index",
@@ -1096,9 +1168,9 @@
     },
     "src/data/include/data/DatasetIO.h": {
       "role": "index",
-      "sha256": "a54aa4ca9aa3385c652cd01b078fe4ce6d04099ae8ec9ea0ce7db24551b05da8",
-      "size": 2612,
-      "normalized_sha256": "11ee3ec8f14b4d3db69bf82fdc2875c209e7ff3434fdc8a4476a62424ed49f52"
+      "sha256": "c14f1b14e56f9ec4af386e516d2ca5ddf2f78762ccc9684778793269c819479d",
+      "size": 2837,
+      "normalized_sha256": "c14f1b14e56f9ec4af386e516d2ca5ddf2f78762ccc9684778793269c819479d"
     },
     "src/data/include/data/DatasetSelectionStatisticsModel.h": {
       "role": "index",
@@ -1174,9 +1246,9 @@
     },
     "src/data/include/data/LabelData.h": {
       "role": "index",
-      "sha256": "ad53c9c5b26139359767edea4cc918eeaad34b98715a8de47090d9d986a5f172",
-      "size": 5419,
-      "normalized_sha256": "1e30dd330b200b657bc64ea2dbed9f9cf0f076edd21abc03cfc390bf4da8c895"
+      "sha256": "3d3c55421794c2cc21a84db447bfc64756a4226e032e47ca0d57ef1137768824",
+      "size": 5548,
+      "normalized_sha256": "3d3c55421794c2cc21a84db447bfc64756a4226e032e47ca0d57ef1137768824"
     },
     "src/data/include/data/LabelInstanceImageProvider.h": {
       "role": "index",
@@ -1186,15 +1258,33 @@
     },
     "src/data/include/data/Labels.h": {
       "role": "index",
-      "sha256": "63e61b9f26e32bab32ac12850e19678f2bd319f77154299f4cf9d18aebdff430",
-      "size": 15607,
-      "normalized_sha256": "63e61b9f26e32bab32ac12850e19678f2bd319f77154299f4cf9d18aebdff430"
+      "sha256": "f06343af9bec3cd52e3aa77fb034025af4189881dd4ba92cdfff1839953e0d70",
+      "size": 15708,
+      "normalized_sha256": "f06343af9bec3cd52e3aa77fb034025af4189881dd4ba92cdfff1839953e0d70"
     },
     "src/data/include/data/Logger.h": {
       "role": "index",
       "sha256": "a901969201af25bfb752a859ddf87aa1d1714380ee3618d7facdb93360bbad3b",
       "size": 211,
       "normalized_sha256": "2a84b15c484ea26677d2f3071908aae7e7a7444d837858a4668a39b2ae422f05"
+    },
+    "src/data/include/data/MaskEditOverlayItem.h": {
+      "role": "index",
+      "sha256": "d53472478f30f4f5a220cecd41c167c8df015de28b8a0c0a51ad333776c14e0c",
+      "size": 2972,
+      "normalized_sha256": "d53472478f30f4f5a220cecd41c167c8df015de28b8a0c0a51ad333776c14e0c"
+    },
+    "src/data/include/data/MaskEditSession.h": {
+      "role": "index",
+      "sha256": "d93d824a09be0adbdfb9c9febfc63d32d23c85c546d9fa515ad22701f4d9f9f7",
+      "size": 6812,
+      "normalized_sha256": "d93d824a09be0adbdfb9c9febfc63d32d23c85c546d9fa515ad22701f4d9f9f7"
+    },
+    "src/data/include/data/MaskOverlayItem.h": {
+      "role": "index",
+      "sha256": "64e1e4da42489d51de49012be3ee1d27bbcf56ed0eef4e98fabe90d9ab4df298",
+      "size": 5306,
+      "normalized_sha256": "64e1e4da42489d51de49012be3ee1d27bbcf56ed0eef4e98fabe90d9ab4df298"
     },
     "src/data/include/data/ParallelFor.h": {
       "role": "index",
@@ -1222,9 +1312,9 @@
     },
     "src/data/qml/LabelPage.qml": {
       "role": "index",
-      "sha256": "12039b496a60198ef025209e29a591bb1f7d920a669cf035c6058d5a82a66c75",
-      "size": 701,
-      "normalized_sha256": "62ab7e5f37c494d7c94615f2367a8bdc247e36c45ac17effa44135116e78a3b0"
+      "sha256": "adfddd8893f08c0b0ccb1127e8a1b3b20039c8bdba00fa7d6456d7d8b2c99a39",
+      "size": 757,
+      "normalized_sha256": "adfddd8893f08c0b0ccb1127e8a1b3b20039c8bdba00fa7d6456d7d8b2c99a39"
     },
     "src/data/qml/ReviewPage.qml": {
       "role": "index",
@@ -1360,9 +1450,9 @@
     },
     "src/data/qml/label/AnomalyLabelCanvas.qml": {
       "role": "index",
-      "sha256": "046f31c7af3110f4eb56487389bff0409c5969d7988214c9fe35f536295f51a5",
-      "size": 2428,
-      "normalized_sha256": "046f31c7af3110f4eb56487389bff0409c5969d7988214c9fe35f536295f51a5"
+      "sha256": "ec38d790b3525d233b8bc5ae2378d8aa0d31d4bf1796af775ffb81e8363092cf",
+      "size": 2501,
+      "normalized_sha256": "ec38d790b3525d233b8bc5ae2378d8aa0d31d4bf1796af775ffb81e8363092cf"
     },
     "src/data/qml/label/AnomalyLabelClassEditor.qml": {
       "role": "index",
@@ -1396,9 +1486,9 @@
     },
     "src/data/qml/label/DataColumnDelegate.qml": {
       "role": "index",
-      "sha256": "a3485ddebc7b7a5ebdf2699ddafbeb18cde461fd869bff70c6cc3baaae46b311",
-      "size": 786,
-      "normalized_sha256": "926cb043a5d29f2655ade17b7e45bd6b932118e558f7b5950e76f1670d64de37"
+      "sha256": "982ee895762b6f9307fda34281328430a7a3b202345698c58ed883188ba9cedb",
+      "size": 856,
+      "normalized_sha256": "982ee895762b6f9307fda34281328430a7a3b202345698c58ed883188ba9cedb"
     },
     "src/data/qml/label/DetectionLabelCanvas.qml": {
       "role": "index",
@@ -1408,9 +1498,9 @@
     },
     "src/data/qml/label/DrawingItem.qml": {
       "role": "index",
-      "sha256": "78a895ff641bedc8c6a13800c742b9df5ff90709da4d2b12c274faf10d77adf8",
-      "size": 5332,
-      "normalized_sha256": "ee5c3c5ef56120ba61d0f0ad0c024a8f41f5298bb2ec586f922e62df7eff90a5"
+      "sha256": "eb4b2aff483d69c16d551c79f9438dc0a115f41c92213dcb78417b04a0db9984",
+      "size": 5658,
+      "normalized_sha256": "eb4b2aff483d69c16d551c79f9438dc0a115f41c92213dcb78417b04a0db9984"
     },
     "src/data/qml/label/FileListDelegate.qml": {
       "role": "index",
@@ -1420,9 +1510,9 @@
     },
     "src/data/qml/label/FileListView.qml": {
       "role": "index",
-      "sha256": "c123650ab11eedcefabd7808657d01ae4c41d4190ee65341b83704288efab707",
-      "size": 5542,
-      "normalized_sha256": "c123650ab11eedcefabd7808657d01ae4c41d4190ee65341b83704288efab707"
+      "sha256": "9c10ddbd1c1c10ff8fb9a100b8081d26fd126009aae1c948f1a2365e5cc26c50",
+      "size": 5770,
+      "normalized_sha256": "9c10ddbd1c1c10ff8fb9a100b8081d26fd126009aae1c948f1a2365e5cc26c50"
     },
     "src/data/qml/label/ImageAdjustmentRow.qml": {
       "role": "index",
@@ -1438,15 +1528,15 @@
     },
     "src/data/qml/label/LabelCanvasAnnotationInputRouter.qml": {
       "role": "index",
-      "sha256": "0bbdbc138c1c93c5ae99cc76cc3e5063e4a0f9610acf5bc58d54ce5a0cbe0dd4",
-      "size": 9676,
-      "normalized_sha256": "0bbdbc138c1c93c5ae99cc76cc3e5063e4a0f9610acf5bc58d54ce5a0cbe0dd4"
+      "sha256": "e9437696436bc2319d1fa0e8440d726210dd1a294e1ed83723e0b6d1079a4da6",
+      "size": 10423,
+      "normalized_sha256": "e9437696436bc2319d1fa0e8440d726210dd1a294e1ed83723e0b6d1079a4da6"
     },
     "src/data/qml/label/LabelCanvasAnnotationLayer.qml": {
       "role": "index",
-      "sha256": "1ebd11c3d8bb0dcbd5e5d54fcecadc101039cf8d0d2d5b1f24289b8ee46da7ba",
-      "size": 5803,
-      "normalized_sha256": "baadbe40f3db627b55ef995823ad7a1eb742f90a02f0042e2cf2cede3b7a6af6"
+      "sha256": "1ae7a2998ea03d7bd644522abd0338859f1b51d9b3fe934b70bb1a6db9e8eae8",
+      "size": 6113,
+      "normalized_sha256": "1ae7a2998ea03d7bd644522abd0338859f1b51d9b3fe934b70bb1a6db9e8eae8"
     },
     "src/data/qml/label/LabelCanvasAnnotationSettings.qml": {
       "role": "index",
@@ -1456,27 +1546,33 @@
     },
     "src/data/qml/label/LabelCanvasAnnotationVisuals.qml": {
       "role": "index",
-      "sha256": "31768932a821794d4cd8f534c0c5ef6232018a3296a09495aea24e6dd48ad49b",
-      "size": 3499,
-      "normalized_sha256": "31768932a821794d4cd8f534c0c5ef6232018a3296a09495aea24e6dd48ad49b"
+      "sha256": "11548b7d2a337eeab8fbf6791e1090265a1caa9caf247e07b063cbe31bb887f5",
+      "size": 3621,
+      "normalized_sha256": "11548b7d2a337eeab8fbf6791e1090265a1caa9caf247e07b063cbe31bb887f5"
     },
     "src/data/qml/label/LabelCanvasBase.qml": {
       "role": "index",
-      "sha256": "92f724319189bac47a92510afd40ca800beec26d6ac295235c99c58447e3f926",
-      "size": 8577,
-      "normalized_sha256": "92f724319189bac47a92510afd40ca800beec26d6ac295235c99c58447e3f926"
+      "sha256": "8400d64fefcd1d49b4e022d48242b7cc39ee21b6e5cb3df931801a74dd6cb33c",
+      "size": 9465,
+      "normalized_sha256": "8400d64fefcd1d49b4e022d48242b7cc39ee21b6e5cb3df931801a74dd6cb33c"
     },
     "src/data/qml/label/LabelCanvasContextMenu.qml": {
       "role": "index",
-      "sha256": "c5716f7e8d35f5ec529f293192e0c7ddef2c768e3ef585a6bbcaf139e26a5b22",
-      "size": 5917,
-      "normalized_sha256": "d454be2f6fb1b85ea23130c6d64eb1ac4d7e1671e940858de07cc066f30df308"
+      "sha256": "cb3fa3e8a623f882ccc2d9fc3ff706a2c9474e5cca0821dd872fd625682150fa",
+      "size": 6127,
+      "normalized_sha256": "cb3fa3e8a623f882ccc2d9fc3ff706a2c9474e5cca0821dd872fd625682150fa"
     },
     "src/data/qml/label/LabelCanvasGeometry.qml": {
       "role": "index",
       "sha256": "cac991a0ac5d4a01ad772492338f091ac3642a8b006665b2ffaccef33d8eb65d",
       "size": 2895,
       "normalized_sha256": "7beb3387aa0a6345fa9a3cba79738e034e3306526171304588d71e53c6bc56ac"
+    },
+    "src/data/qml/label/LabelCanvasMaskLayer.qml": {
+      "role": "index",
+      "sha256": "f681a968def94a3e9693cbc33c2fc958f550e62408bf5fc5b1eb3fa4114cd0cf",
+      "size": 8127,
+      "normalized_sha256": "f681a968def94a3e9693cbc33c2fc958f550e62408bf5fc5b1eb3fa4114cd0cf"
     },
     "src/data/qml/label/LabelCanvasPolygonLayer.qml": {
       "role": "index",
@@ -1534,27 +1630,27 @@
     },
     "src/data/qml/label/LabelImage.qml": {
       "role": "index",
-      "sha256": "3d54b0f7ed6e9abf72d35551ff37a30f654cc06ae8b7f15a6a3d26c8a2864995",
-      "size": 8243,
-      "normalized_sha256": "cfd1d8655f6934c67c29b43974b42dd52ec7a12583a1d5166ba43c83a07c8d9a"
+      "sha256": "7db26c432c368f9a1aa224e0ee8912c1cc44919e2f732f7a6f4c749e82705c56",
+      "size": 5114,
+      "normalized_sha256": "7db26c432c368f9a1aa224e0ee8912c1cc44919e2f732f7a6f4c749e82705c56"
     },
     "src/data/qml/label/LabelInstanceEditor.qml": {
       "role": "index",
-      "sha256": "089d04027094614d0c6a22928730c8c1b001fa3b4bf2d1378362b73e0e17f04a",
-      "size": 10605,
-      "normalized_sha256": "089d04027094614d0c6a22928730c8c1b001fa3b4bf2d1378362b73e0e17f04a"
+      "sha256": "3686df07a736950c5cd797f42ef245f26f1b0b36fc10355b49c994e998e35ad9",
+      "size": 11099,
+      "normalized_sha256": "3686df07a736950c5cd797f42ef245f26f1b0b36fc10355b49c994e998e35ad9"
     },
     "src/data/qml/label/LabelLSidebar.qml": {
       "role": "index",
-      "sha256": "976290c4232830e37d4511aae1572fbd0be6aab1520286bdb74bba5695febb77",
-      "size": 6557,
-      "normalized_sha256": "c0f209eb0076c56cb4b3ef8bc96f1f383227302fd86f38fbaf645073896d027c"
+      "sha256": "3baf16dd53212ed4a2993e11adaa86d97063dce645844d957f560d86bac4bccd",
+      "size": 6874,
+      "normalized_sha256": "3baf16dd53212ed4a2993e11adaa86d97063dce645844d957f560d86bac4bccd"
     },
     "src/data/qml/label/LabelPageContent.qml": {
       "role": "index",
-      "sha256": "14f3859d2d4560bafa23b72cf8e9abecc00bb7508cbef04048c69d4361f4c3dc",
-      "size": 14446,
-      "normalized_sha256": "14f3859d2d4560bafa23b72cf8e9abecc00bb7508cbef04048c69d4361f4c3dc"
+      "sha256": "b475942ce6f35356738f453e3d3be50481e681c3b24ec69994316c8812a91ba4",
+      "size": 14975,
+      "normalized_sha256": "b475942ce6f35356738f453e3d3be50481e681c3b24ec69994316c8812a91ba4"
     },
     "src/data/qml/label/LabelPolygonTool.qml": {
       "role": "index",
@@ -1562,11 +1658,23 @@
       "size": 5290,
       "normalized_sha256": "3d4db95c3b1c1569f76f260fb4eb44d6ccf530e3571ebf4a43b7e623b779031b"
     },
+    "src/data/qml/label/LabelShapeActions.qml": {
+      "role": "index",
+      "sha256": "9fa43dba9188be3594fae7db697f7cc09ac46db9450d03605546bc79c133033d",
+      "size": 2499,
+      "normalized_sha256": "9fa43dba9188be3594fae7db697f7cc09ac46db9450d03605546bc79c133033d"
+    },
+    "src/data/qml/label/LabelShapeMenu.qml": {
+      "role": "index",
+      "sha256": "57aa08fb2a2c8d83cea6381c7cd3e28215564446318ced746a76d6ac3dca8322",
+      "size": 594,
+      "normalized_sha256": "57aa08fb2a2c8d83cea6381c7cd3e28215564446318ced746a76d6ac3dca8322"
+    },
     "src/data/qml/label/LabelSmartAnnotationController.qml": {
       "role": "index",
-      "sha256": "fe64c918278e40709ff8257d7e00ef8007430b198194e685db29435ef4a64833",
-      "size": 13486,
-      "normalized_sha256": "ad323f12a19ae5acc48b52ade53a5194bf2cb0a9d2104935fae4ce5e6be501ad"
+      "sha256": "364c97e7bf384235084e19ec7066a0bfee478a38a6985403ce9f204b25a42c0f",
+      "size": 12850,
+      "normalized_sha256": "364c97e7bf384235084e19ec7066a0bfee478a38a6985403ce9f204b25a42c0f"
     },
     "src/data/qml/label/LabelSmartMaskCanvas.qml": {
       "role": "index",
@@ -1582,15 +1690,15 @@
     },
     "src/data/qml/label/LabelTSidebar.qml": {
       "role": "index",
-      "sha256": "7e6c02d8d452136f5938295889a661437f071fa0a2b8cf1c3dd7b6605684b886",
-      "size": 1474,
-      "normalized_sha256": "7e6c02d8d452136f5938295889a661437f071fa0a2b8cf1c3dd7b6605684b886"
+      "sha256": "3f4cb77d6a6bd5423a6722f13e1895fe0b7cdc45978cb1328f8ae60f7849ac56",
+      "size": 3597,
+      "normalized_sha256": "3f4cb77d6a6bd5423a6722f13e1895fe0b7cdc45978cb1328f8ae60f7849ac56"
     },
     "src/data/qml/label/LabelsListView.qml": {
       "role": "index",
-      "sha256": "07fb2824f9bc25192f21b8af75ab38afe9c8b99dc115b1b72c4efacc3d7b5a82",
-      "size": 7377,
-      "normalized_sha256": "205f74a7a332b8adca88d6043b44cdb43ed70155e461f5c61628d524409e399f"
+      "sha256": "0bc141fb22f0f7bda30f4824aa8f6e2d26c6069aa1a49e15d0ce2338a1fb1d13",
+      "size": 8213,
+      "normalized_sha256": "0bc141fb22f0f7bda30f4824aa8f6e2d26c6069aa1a49e15d0ce2338a1fb1d13"
     },
     "src/data/qml/label/LabelsTableHeader.qml": {
       "role": "index",
@@ -1600,9 +1708,15 @@
     },
     "src/data/qml/label/LabelsTableView.qml": {
       "role": "index",
-      "sha256": "09d4c6cc97858228d2406a3714332b3b75e773adfb05918102da8396f0ff9b60",
-      "size": 12413,
-      "normalized_sha256": "09d4c6cc97858228d2406a3714332b3b75e773adfb05918102da8396f0ff9b60"
+      "sha256": "900de38db3c62df31a738702c7796a6751d8e433cde2c23b698f8e6326958f1f",
+      "size": 12563,
+      "normalized_sha256": "900de38db3c62df31a738702c7796a6751d8e433cde2c23b698f8e6326958f1f"
+    },
+    "src/data/qml/label/MaskToolbar.qml": {
+      "role": "index",
+      "sha256": "9f4a938d51067665927027b2f6cc612a8e1627f974aa55e5088dbe9927469dde",
+      "size": 5079,
+      "normalized_sha256": "9f4a938d51067665927027b2f6cc612a8e1627f974aa55e5088dbe9927469dde"
     },
     "src/data/qml/label/SegmentationLabelCanvas.qml": {
       "role": "index",
@@ -1624,9 +1738,9 @@
     },
     "src/data/qml/review/LabelInstanceThumbnail.qml": {
       "role": "index",
-      "sha256": "3a1708a5aa9c6e557189082731c78ce98b9f53bae287a5ccee5adb6a692cc612",
-      "size": 19692,
-      "normalized_sha256": "8df2aa4b6dbc1ab9a3d60f546f77b47fe561b46f896e35d8d60863e6b40d0ca6"
+      "sha256": "eb3bbf76add029c495e17e0654d905b176bf37122cda3ca9da643f795a8e724c",
+      "size": 19821,
+      "normalized_sha256": "eb3bbf76add029c495e17e0654d905b176bf37122cda3ca9da643f795a8e724c"
     },
     "src/data/qml/review/LabelInstancesGridView.qml": {
       "role": "index",
@@ -1654,9 +1768,9 @@
     },
     "src/database/DataBase.cpp": {
       "role": "index",
-      "sha256": "1f4ff80e2290d7fa0bf9ed0188d9bcec37f98a766cbbde47cf7bb056c54f092a",
-      "size": 74591,
-      "normalized_sha256": "4fa7b5bc443798d88f2d0b394da5e0b4240630708fbd6a234177988aae14fb00"
+      "sha256": "15206e75bd2fc1ba88da929700d69afb9e8c64ea2eabb40a2468033628a97d44",
+      "size": 74810,
+      "normalized_sha256": "15206e75bd2fc1ba88da929700d69afb9e8c64ea2eabb40a2468033628a97d44"
     },
     "src/database/DatabaseSchema.cpp": {
       "role": "index",
@@ -1738,9 +1852,9 @@
     },
     "src/database/Repositories/LabelRepository.cpp": {
       "role": "index",
-      "sha256": "fb4eaefa353e7ad262bbdc7e2b956a360e225e935cf4aa05dd0bda81267dc70d",
-      "size": 15906,
-      "normalized_sha256": "3944f62b9ed25fb5985c468dcc14970906617c5f9f64b88b934bbf8e31a46170"
+      "sha256": "cccb4225cd347a5b1423fb494fed17cc7f98f1b3cc455877c1c421d80246f439",
+      "size": 15737,
+      "normalized_sha256": "cccb4225cd347a5b1423fb494fed17cc7f98f1b3cc455877c1c421d80246f439"
     },
     "src/database/Repositories/LabelRepository.h": {
       "role": "index",
@@ -1792,9 +1906,9 @@
     },
     "src/database/include/database/DataBase.h": {
       "role": "index",
-      "sha256": "7f7a26b66b44fdc1375cc15c72e8f434e2d9fe89c91a9dbdc0db7e5afd0feb49",
-      "size": 17772,
-      "normalized_sha256": "c2ea275b34de67eed3ba0aeec707980bf4a579657bc7309b7c1c31a3acaea7b6"
+      "sha256": "5f761b1371408d9462afefbe7b34c4bdd744d373c0d0f25ce3a819b6a2ccd184",
+      "size": 18340,
+      "normalized_sha256": "5f761b1371408d9462afefbe7b34c4bdd744d373c0d0f25ce3a819b6a2ccd184"
     },
     "src/database/include/database/DatabaseSchema.h": {
       "role": "index",
@@ -2098,9 +2212,9 @@
     },
     "src/feature/SmartAnnotationController.cpp": {
       "role": "index",
-      "sha256": "b100c88438300d4e22f512269d79d2db922ca9a21b5240fe33add4b6eced9606",
-      "size": 56467,
-      "normalized_sha256": "a7704f7c915ee0d83638120ddb6b7217697dc200f236b8ab1ee6a56516f8ab31"
+      "sha256": "d5f60a143ab514dbd39d894065cd33a228b4f4892dfaa11ae4a9bd19d696585f",
+      "size": 53210,
+      "normalized_sha256": "d5f60a143ab514dbd39d894065cd33a228b4f4892dfaa11ae4a9bd19d696585f"
     },
     "src/feature/include/feature/FeatureDataProvider.h": {
       "role": "index",
@@ -2356,9 +2470,9 @@
     },
     "src/model/EvaluationGeometry.cpp": {
       "role": "index",
-      "sha256": "8532a3f92c1628f84a321b775cea832384f2f562d83a0ec6aa3753fe18921bc6",
-      "size": 17607,
-      "normalized_sha256": "8532a3f92c1628f84a321b775cea832384f2f562d83a0ec6aa3753fe18921bc6"
+      "sha256": "c34870fdf700bd53ab53934e8345c09507b7c30f14e14e3a31cb9e9b4fc425c2",
+      "size": 17879,
+      "normalized_sha256": "c34870fdf700bd53ab53934e8345c09507b7c30f14e14e3a31cb9e9b4fc425c2"
     },
     "src/model/EvaluationImageRequestCache.cpp": {
       "role": "index",
@@ -2458,9 +2572,9 @@
     },
     "src/model/ModelDatasetOrganizer.cpp": {
       "role": "index",
-      "sha256": "5c3b4f7e0904736e0dd7ca461d048d384f13d70913fa877c5e58e3143b712e85",
-      "size": 58167,
-      "normalized_sha256": "5c3b4f7e0904736e0dd7ca461d048d384f13d70913fa877c5e58e3143b712e85"
+      "sha256": "1fd8ef873b56f33f60f43ed5531c97f7277f0832803d51ddec2ed75ef6b64cc5",
+      "size": 58233,
+      "normalized_sha256": "1fd8ef873b56f33f60f43ed5531c97f7277f0832803d51ddec2ed75ef6b64cc5"
     },
     "src/model/ModelDatasetSelection.cpp": {
       "role": "index",
@@ -3484,9 +3598,9 @@
     },
     "src/tool/qml/Main.qml": {
       "role": "index",
-      "sha256": "fae1b82ffd609958175b6baf49382e677cdda1585d1728f58b39d0bf32a03ef7",
-      "size": 2770,
-      "normalized_sha256": "f36e7ca79d256aab23fd15d8096d93e4dac80fb623d7a0f4362a5d56bedac2c2"
+      "sha256": "bc3d690295bfcd50d5ee0aa95102510de63c0d56fa343957e1773bb598d47d17",
+      "size": 2919,
+      "normalized_sha256": "bc3d690295bfcd50d5ee0aa95102510de63c0d56fa343957e1773bb598d47d17"
     },
     "src/tool/qml/footer/Footer.qml": {
       "role": "index",
@@ -3526,9 +3640,9 @@
     },
     "src/tool/qml/header/Header.qml": {
       "role": "index",
-      "sha256": "2e06fd74cd96c94fdfd56f68629b0438e02e2881f0903d116438ef51c116375b",
-      "size": 12394,
-      "normalized_sha256": "9f2c42b17eede9e6fd8406398f43aa75c2d541671f661567f15452f28ef0ad11"
+      "sha256": "15dca07c439918bbccc2b3dea66a557715951ee01c1320fd3ba7be3172b8d9e7",
+      "size": 12535,
+      "normalized_sha256": "15dca07c439918bbccc2b3dea66a557715951ee01c1320fd3ba7be3172b8d9e7"
     },
     "src/tool/qml/header/MenuTabBar.qml": {
       "role": "index",
@@ -3785,9 +3899,9 @@
     },
     "tests/common/CMakeLists.txt": {
       "role": "observe",
-      "sha256": "cd7bd5c574f0376e3139d430a1e97cf2c37f88ea734c905571dd20b24b4fbf37",
-      "size": 1419,
-      "normalized_sha256": "cd7bd5c574f0376e3139d430a1e97cf2c37f88ea734c905571dd20b24b4fbf37"
+      "sha256": "25b810e1f28755c433e08941fa879442cdbb5b98daefa8f2fa4f4e4ca66d7845",
+      "size": 2044,
+      "normalized_sha256": "25b810e1f28755c433e08941fa879442cdbb5b98daefa8f2fa4f4e4ca66d7845"
     },
     "tests/common/test_AsyncOperationWorkflow.cpp": {
       "role": "observe",
@@ -3807,11 +3921,29 @@
       "size": 1602,
       "normalized_sha256": "35b285d08fe14ba8fc497c977dbdd3ce3bf7c08f47f0ee421e8d6cfcbf77d7a3"
     },
+    "tests/common/test_MaskRle.cpp": {
+      "role": "observe",
+      "sha256": "72561036a1830f6faf8818921173c65b8d971c78abf13edaff828d048499cb52",
+      "size": 2162,
+      "normalized_sha256": "72561036a1830f6faf8818921173c65b8d971c78abf13edaff828d048499cb52"
+    },
+    "tests/common/test_WatershedRefiner.cpp": {
+      "role": "observe",
+      "sha256": "7e07aa93e4f949693ea4b0808f5bec4c4cece593f755eb0be38770f40c8462e3",
+      "size": 5923,
+      "normalized_sha256": "7e07aa93e4f949693ea4b0808f5bec4c4cece593f755eb0be38770f40c8462e3"
+    },
     "tests/data/CMakeLists.txt": {
       "role": "observe",
       "sha256": "67a8b83df78038967914f3588bae22c98207d1b52866d2643e6d3a5ddb96f0db",
       "size": 2995,
       "normalized_sha256": "67a8b83df78038967914f3588bae22c98207d1b52866d2643e6d3a5ddb96f0db"
+    },
+    "tests/data/LabelUiProjectFixture.h": {
+      "role": "observe",
+      "sha256": "85d2a416557a909b22495231a92c62f9711474a16f86d50b244f01531f69b785",
+      "size": 4855,
+      "normalized_sha256": "85d2a416557a909b22495231a92c62f9711474a16f86d50b244f01531f69b785"
     },
     "tests/data/test_CategoryStatisticsModel.cpp": {
       "role": "observe",
@@ -3821,9 +3953,9 @@
     },
     "tests/data/test_DataGeometryFormats.cpp": {
       "role": "observe",
-      "sha256": "e4b740242d8d079ab4cf895c6580bd054820351a53e95dc701879e4e3a943eb5",
-      "size": 26462,
-      "normalized_sha256": "e4b740242d8d079ab4cf895c6580bd054820351a53e95dc701879e4e3a943eb5"
+      "sha256": "79a86d3e7a567260fe595e39e20d6417844f913231f406767c3e74310f584ae4",
+      "size": 28356,
+      "normalized_sha256": "79a86d3e7a567260fe595e39e20d6417844f913231f406767c3e74310f584ae4"
     },
     "tests/data/test_DataIO.cpp": {
       "role": "observe",
@@ -3887,9 +4019,9 @@
     },
     "tests/data/test_LabelClassUiFlow.cpp": {
       "role": "observe",
-      "sha256": "8a28b0379bef91fb0cc95782728847de30977717dd1af93221040a5b00750cb6",
-      "size": 18732,
-      "normalized_sha256": "8a28b0379bef91fb0cc95782728847de30977717dd1af93221040a5b00750cb6"
+      "sha256": "341e3e116994b7bf02f7fd92ff4ce26890b45590f8f5dea5cb03de882320bf80",
+      "size": 14546,
+      "normalized_sha256": "341e3e116994b7bf02f7fd92ff4ce26890b45590f8f5dea5cb03de882320bf80"
     },
     "tests/data/test_LabelClassesModel.cpp": {
       "role": "observe",
@@ -3903,6 +4035,18 @@
       "size": 11558,
       "normalized_sha256": "24b83eeb0770b0f2c941804f06f27f0027ef311a4ee6966323ab307ee6a744f2"
     },
+    "tests/data/test_MaskCanvasUiFlow.cpp": {
+      "role": "observe",
+      "sha256": "b5ca3288cdbc2133ee23bacc5de09f67d2684c15ffdaaa84dd13215de3671fd4",
+      "size": 20126,
+      "normalized_sha256": "b5ca3288cdbc2133ee23bacc5de09f67d2684c15ffdaaa84dd13215de3671fd4"
+    },
+    "tests/data/test_MaskEditSession.cpp": {
+      "role": "observe",
+      "sha256": "285c7175d197eeb9cff93bafab5cc0aec012e5d28bfb337fc90b7a6ce89a0ee2",
+      "size": 4694,
+      "normalized_sha256": "285c7175d197eeb9cff93bafab5cc0aec012e5d28bfb337fc90b7a6ce89a0ee2"
+    },
     "tests/database/CMakeLists.txt": {
       "role": "observe",
       "sha256": "d5626e92f38537fb421b0a60e8e47a6b2990f30d81c6edfe17c5de65617818e9",
@@ -3911,9 +4055,9 @@
     },
     "tests/database/test_DatabaseRepositories.cpp": {
       "role": "observe",
-      "sha256": "53f00fe4e658bf40f337e3b9bb1bf1a16cdb934b395d42debc33554977698b0c",
-      "size": 13465,
-      "normalized_sha256": "f14ea59d6541feedb9ffc8299871911732f395ca88684902f036778a3d94fee9"
+      "sha256": "87debb9f6366a73e2579662479d9023787bbddf40154addbaf29477d14a08a30",
+      "size": 14735,
+      "normalized_sha256": "87debb9f6366a73e2579662479d9023787bbddf40154addbaf29477d14a08a30"
     },
     "tests/database/test_DatabaseSchema.cpp": {
       "role": "observe",
@@ -3929,9 +4073,9 @@
     },
     "tests/feature/test_FeatureLifecycle.cpp": {
       "role": "observe",
-      "sha256": "eac1eb436a3c4ac360aad1c3d26ecbd9cb7e22f7024cdf44d4504105f552208d",
-      "size": 67936,
-      "normalized_sha256": "eac1eb436a3c4ac360aad1c3d26ecbd9cb7e22f7024cdf44d4504105f552208d"
+      "sha256": "f1322b9a6009770117220b56c604d9dfd37472908c348ef8b7f35e0d74f70d91",
+      "size": 68343,
+      "normalized_sha256": "f1322b9a6009770117220b56c604d9dfd37472908c348ef8b7f35e0d74f70d91"
     },
     "tests/feature/test_RegionSearchController.cpp": {
       "role": "observe",
@@ -4043,9 +4187,9 @@
     },
     "tests/model/test_ModelDatasetOrganizer.cpp": {
       "role": "observe",
-      "sha256": "f84ca25dce75c7ea5b22248a3ecaa32388af58a1c8dac1d00efaa74c81f0fea5",
-      "size": 15504,
-      "normalized_sha256": "f84ca25dce75c7ea5b22248a3ecaa32388af58a1c8dac1d00efaa74c81f0fea5"
+      "sha256": "ba9474e1151976072d47624aefe39e2509a1c12d30bbf4961b4d555bf8f93376",
+      "size": 15899,
+      "normalized_sha256": "ba9474e1151976072d47624aefe39e2509a1c12d30bbf4961b4d555bf8f93376"
     },
     "tests/model/test_ModelDatasetSelection.cpp": {
       "role": "observe",
@@ -4514,6 +4658,12 @@
       "sha256": "ea0fc34f0bd2d63e5744e2128a517166840312c8ad31f1ec10bed1224bd75790",
       "size": 26938,
       "normalized_sha256": "ea0fc34f0bd2d63e5744e2128a517166840312c8ad31f1ec10bed1224bd75790"
+    },
+    "启动mcp.bat": {
+      "role": "index",
+      "sha256": "7efdb765dc71792d8a137d1f1d9edba35bd4730013d8a624aca59c8bcab7be28",
+      "size": 144,
+      "normalized_sha256": "6af0dbe91590eb9a42a3421f54e1a65f9f0abdcf64a13035a22bf36188348f5d"
     }
   },
   "managed_scope": {

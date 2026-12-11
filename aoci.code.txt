@@ -9,7 +9,7 @@ AGENTS.md[SG8S]: F:定义工程维护纪律、任务账本和AOCI认知治理入
 CMakeLists.txt[FV8S]: F:装配依赖、业务模块、JSON配置、离线手册、安装与测试目标 | R:code:src/CMakeLists.txt,code:config/doc_contract.json,code:cmake/AddPluginLibrary.cmake | A:DLT_BUILD_TESTS,DLT_BUILD_DOCS,DLT_ENABLE_SANITIZER | S:CUDA为必需语言；仅安装config下JSON文件；文档校验失败中止安装
 LICENSE[SG3M]: F:声明Apache 2.0项目许可文本 | R:code:README.md | A:- | S:-
 README.md[SG5T]: F:提供桌面工具的功能、技术栈、构建与文档导航 | R:code:docs/README.md,code:CMakeLists.txt | A:- | S:-
-WORKLOG.md[SW6S]: F:维护唯一任务账本、验证证据、续接动作和待裁决事项 | R:code:AGENTS.md | A:- | S:日志最新在前并保留固定示例；完成状态必须有验证证据
+WORKLOG.md[SW6S]: F:记录项目交付目标、可复查的验证证据、待裁决事项和后续操作 | R:code:AGENTS.md | A:- | S:真实日志紧跟固定示例按最新在前排列；未执行的人工验收不能写成通过
 
 ===/<repository>/3rdparty/===
 CMakeLists.txt[FV6T]: F:把sqlpp11、QuickUI和spdlog加入构建 | R:code:.gitmodules,code:CMakeLists.txt | A:BUILD_SQLITE3_CONNECTOR | S:必须启用SQLite3连接器供项目持久化模块链接
@@ -72,12 +72,12 @@ UISettings.json[FC5T]: F:定义工作区图像亮度与对比度显示调节的�
 
 ===/<repository>/docs/===
 ARCHITECTURE.md[SG6S]: F:索引模块边界、项目聚合、异步任务和QML职责 | R:code:src/CMakeLists.txt,code:src/project/Projects.cpp,code:src/model/README.md | A:- | S:后台只接收纯值；GUI线程持有QObject和Qt模型
-DATA_MODEL.md[SD6S]: F:索引项目数据库、模型目录、预测和特征索引的存储边界 | R:code:src/database/include/database/ddl/create_project.sql,code:src/model/ModelStorageService.cpp | A:- | S:dlpro是SQLite文件；异常评估以预测TIFF原始分数为来源
+DATA_MODEL.md[SD6S]: F:索引项目库、标注形态、模型存储和预测产物的权威实现 | R:code:src/database/include/database/ddl/create_project.sql,code:src/data/LabelData.cpp,code:src/model/ModelStorageService.cpp | A:- | S:区域数据沿用项目 schema v1，原生像素与顶点形态共享 region 列
 DEVELOPMENT.md[SV5T]: F:提供依赖、构建、发布、Python任务与故障定位入口 | R:code:CMakeLists.txt,code:tools/README.md | A:- | S:-
 HELP_DOCUMENTATION_SPEC.md[SU6S]: F:定义离线中文帮助的产品范围、路径契约和验收决策 | R:code:config/doc_contract.json,code:docs/help-documentation-tickets/README.md | A:- | S:以本地文件协议离线验收；生成或完整性失败阻止发布
 MODULES.md[SG5T]: F:按业务目的导航构建目标、QML模块与源码入口 | R:code:src/CMakeLists.txt,code:cmake/AddPluginLibrary.cmake | A:- | S:-
-README.md[SG5T]: F:集中导航架构、存储、开发、测试和AOCI认知入口 | R:code:aoci.txt,code:docs/ARCHITECTURE.md | A:- | S:-
-TESTING.md[SQ6S]: F:索引CTest分层、夹具约定和项目级真实流程执行方式 | R:code:cmake/AddTest.cmake,code:tools/run_project_tests.py | A:- | S:复用模式禁止fixture隐式补齐前置产物；全流程才自动准备
+README.md[SG5T]: F:按读者目标索引架构、存储、测试、标注操作手册和仓库认知入口 | R:code:aoci.txt,code:docs/ARCHITECTURE.md,code:docs/manual/guide_annotation.md | A:- | S:-
+TESTING.md[SQ6S]: F:导航分层测试、真实项目夹具与 Mask 实拍样本的窗口和像素验收 | R:code:cmake/AddTest.cmake,code:tools/run_project_tests.py,code:docs/manual/guide_annotation.md | A:DLT_MASK_TEST_IMAGE,DLT_MASK_EVIDENCE_DIR | S:复用项目模式不允许夹具自动补齐产物；默认窗口测试使用仓库样本，额外实拍图由运行时指定
 requirements.txt[FV5T]: F:锁定Sphinx、MyST、Furo及中文分词的文档依赖 | R:code:docs/manual/conf.py | A:- | S:-
 分析.md[SG5L]: F:按模块和运行链路索引代码结构、持久化与架构风险 | R:code:docs/ARCHITECTURE.md | A:- | S:静态审计结论不等于真实运行验证
 系统架构图.architecture.json[SG5M]: F:定义系统架构图节点、关系、视图和源码证据 | R:code:docs/系统架构图.html | A:components,edges,meta.views | S:-
@@ -93,11 +93,12 @@ README.md[SW4T]: F:索引离线帮助票据、领取约束和源码验收入口 
 
 ===/<repository>/docs/manual/_static/===
 chinese_search.js[LU5T]: F:依据Sphinx索引词典拆分中文混合查询并替换搜索分词入口 | R:code:docs/manual/conf.py | A:window.splitQuery | S:优先保留已有完整词，再对未知中文串最长匹配至十字符
+custom.css[LU5L]: F:定制Furo离线手册全宽贴边三栏布局、2x2门户卡片、三阶排版及链接防变紫主题样式 | R:code:docs/manual/conf.py,code:docs/manual/index.md | A:.portal-grid,.portal-card,.meta-bar,.sidebar-brand-text | S:通过color-brand-visited与article a:visited锁定访问前后链接色一致；min-width 140em适配2K宽屏
 
 ===/<repository>/docs/manual/===
-conf.py[FU5T]: F:配置中文MyST手册、Furo主题和本地搜索脚本 | R:code:docs/requirements.txt,code:docs/manual/_static/chinese_search.js | A:extensions,html_theme,html_js_files | S:不复制正文源码到HTML产物
+conf.py[FU5T]: F:配置中文MyST手册扩展、Furo亮暗主题变量及自定义搜索与样式资源 | R:code:docs/requirements.txt,code:docs/manual/_static/chinese_search.js,code:docs/manual/_static/custom.css | A:extensions,myst_enable_extensions,html_theme_options,html_css_files | S:不复制正文源码到HTML产物；显式锁定亮暗color-brand-visited避免链接变紫
 guide_advanced.md[SU4T]: F:说明特征搜索、聚类、小样本、统计、任务中心与系统设置的用户操作 | R:code:docs/manual/index.md | A:- | S:-
-guide_annotation.md[SU4T]: F:指导类别配置、矩形多边形绘制、SAM提示和画布编辑 | R:code:docs/manual/guide_inspection.md | A:- | S:-
+guide_annotation.md[SU4T]: F:指导类别设置、绘制标注、使用 SAM 与像素工具、转换及检查形态 | R:code:src/data/qml/label/MaskToolbar.qml,code:docs/manual/guide_inspection.md | A:- | S:细裂纹可调窄精修带；转换多边形会丢失孔洞
 guide_evaluation.md[SU4T]: F:指导测试任务、混淆矩阵和评估结果阅读 | R:code:docs/manual/guide_training.md | A:- | S:-
 guide_export.md[SU4T]: F:说明图库格式导出与模型权重提取的实际入口 | R:code:docs/manual/guide_gallery.md | A:- | S:顶层导出页为预留入口，实际能力位于图库和训练产物
 guide_gallery.md[SU4T]: F:指导数据集组织、图片导入、拆分、过滤和导出 | R:code:docs/manual/guide_project.md | A:- | S:-
@@ -105,7 +106,7 @@ guide_inspection.md[SU4T]: F:指导按类别和标签检查标注、定位实例
 guide_project.md[SU4T]: F:介绍任务类型、创建打开项目与项目切换操作 | R:code:docs/manual/index.md | A:- | S:-
 guide_training.md[SU4T]: F:说明Python环境、模型选择、数据划分及训练监控 | R:code:docs/manual/guide_evaluation.md | A:- | S:模型环境独立于文档构建环境
 guide_troubleshooting.md[SU4T]: F:按症状提供帮助、训练、图像、项目和智能标注排查步骤 | R:code:docs/manual/guide_advanced.md | A:- | S:-
-index.md[SU5T]: F:组织离线用户手册阅读路径和唯一章节目录 | R:code:docs/manual/conf.py | A:toctree | S:-
+index.md[SU5T]: F:提供离线手册首页2x2门户卡片、阅读路径与隐藏式唯一章节目录 | R:code:docs/manual/conf.py,code:docs/manual/_static/custom.css | A:portal-grid,toctree | S:toctree启用hidden选项，正文由门户卡片和阅读指引承担导航
 quickstart.md[SU4T]: F:介绍首个视觉任务的工作流、界面布局和运行准备 | R:code:docs/manual/index.md | A:- | S:-
 
 ===/<repository>/src/===
@@ -118,9 +119,12 @@ CrashHandler.cpp[CR5T]: F:将统一崩溃设置入口转发到操作系统实现
 GeometryKernel.cpp[KG7S]: F:统一矩形转多边形、裁剪、缩放和边界计算 | R:code:src/common/include/common/GeometryKernel.h | A:rectangleToPolygon,clipPolygon,polygonBounds | S:拒绝非有限坐标和退化图形；缩放结果裁剪到目标图像边界
 LinuxCCrashHandler.cpp[CR5M]: F:捕获Linux信号并生成模块和回溯诊断 | R:code:src/common/include/common/LinuxCCrashHandler.h | A:setup,SingalHandler | S:信号处理后调用崩溃回调并按信号值退出
 Logger.cpp[CO6T]: F:创建共享spdlog日志器及控制台和每日文件输出 | R:code:src/common/include/common/Logger.h | A:setupLogger,defaultSinks | S:首次注册的dltool日志器被复用；文件sink创建失败保留控制台
-MaskPolygonUtils.cpp[KA7M]: F:在二值掩膜和规范化多边形之间转换并细化轮廓 | R:code:src/common/GeometryKernel.cpp | A:polygons2Mask,maskToPolygons,normalizePolygon | S:只提取外轮廓，按面积降序；keep_max仅保留最大连通外轮廓
-README.md[SG4T]: F:索引日志、崩溃处理、单例、JSON与通用路径工具的模块边界 | R:code:src/common/CMakeLists.txt,code:src/common/include/common/JsonUtils.h | A:- | S:-
+MaskPolygonUtils.cpp[KA7M]: F:统一轮廓规范化和掩膜外轮廓提取，多边形栅格化委托给行程内核 | R:code:src/common/GeometryKernel.cpp,code:src/common/MaskRle.cpp | A:polygons2Mask,maskToPolygons,normalizePolygon | S:按面积降序返回外轮廓；最大轮廓选项不保留其他连通域
+MaskRle.cpp[KD7M]: F:规范化像素行程并实现命中、裁剪、缩放、合并、分连通域与填孔 | R:code:src/common/include/common/MaskRle.h,code:src/common/MaskPolygonUtils.cpp | A:MaskRle,fromRoiCvMat,toRoiCvMat,unite,splitConnectedComponents,fillHoles | S:行程列端点均包含在内；局部位图保留原图坐标，拆分以像素数降序返回
+MaskRleCodec.cpp[ID7M]: F:在行程几何、MRLE 字节及 COCO 压缩和未压缩计数间转换 | R:code:src/common/include/common/MaskRle.h | A:toByteArray,fromByteArray,encodeCocoCompressedRle,decodeCocoCompressedRle | S:MRLE 字段小端；COCO 按列遍历且从背景计数开始，交换前后不经轮廓近似
+README.md[SG4T]: F:索引公共模块的日志、路径、JSON、像素几何与贴边处理入口 | R:code:src/common/include/common/MaskRle.h,code:src/common/include/common/WatershedRefiner.h | A:- | S:-
 Utils.cpp[CG6M]: F:提供UUID、路径解析、Python定位和图像目录遍历工具 | R:code:src/common/include/common/Utils.h | A:runtimePath,resolvePath,pythonExecutableFromEnvPath,FileReader | S:相对运行路径以DLT_RUNTIME_ROOT或可执行目录为基准，UNC路径保持绝对语义
+WatershedRefiner.cpp[KA7M]: F:在局部像素窗口内实现边缘精修、种子分割及受边缘约束的涂擦 | R:code:src/common/include/common/WatershedRefiner.h | A:refineMaskEdge,segmentWithMarkers,applyEdgeAwareBrush | S:前景种子受局部厚度和分量厚度共同限制以保住细支；局部窗口边缘只将已知背景设为背景种子
 WindowsCCrashHandler.cpp[CR5L]: F:处理Windows异常与CRT故障并生成诊断回溯 | R:code:src/common/include/common/WindowsCCrashHandler.h | A:setup,SetProcessExceptionHandlder,SetThreadExceptionHandlder | S:线程级terminate等处理器需要在线程中安装
 
 ===/<repository>/src/common/include/common/===
@@ -131,8 +135,10 @@ JsonUtils.h[CG6T]: F:提供JSON对象严格读取与基于QSaveFile的原子JSON
 LinuxCCrashHandler.h[CR4T]: F:声明Linux信号诊断与崩溃回调 | R:code:src/common/LinuxCCrashHandler.cpp | A:LinuxCCrashHandler::setup | S:-
 Logger.h[CO5T]: F:公开默认sink与共享日志器创建接口 | R:code:src/common/Logger.cpp | A:defaultSinks,setupLogger | S:-
 MaskPolygonUtils.h[KA6T]: F:声明面积、轮廓规范化和掩膜转换接口 | R:code:src/common/MaskPolygonUtils.cpp | A:polygonArea,normalizePolygon,polygons2Mask,maskToPolygons | S:默认仅保留最大轮廓；默认前景灰度255
+MaskRle.h[KD7S]: F:定义像素行程值对象、几何变换、分区读写与序列化契约 | R:code:src/common/MaskRle.cpp,code:src/common/MaskRleCodec.cpp | A:MaskRun,MaskRle | S:图像尺寸和前景边界分开，空前景仍可有画布尺寸；行程包含最后一个像素
 Singleton.h[CG6T]: F:提供C++静态实例和QML堆实例的单例模板及注册宏 | R:- | A:Singleton,SINGLETON,QT_QML_SINGLETON | S:QML实例声明CppOwnership；不得混用静态对象造成重复释放
 Utils.h[CG5T]: F:公开路径、目录、图片遍历和Python定位工具 | R:code:src/common/Utils.cpp | A:runtimePath,pythonExecutableFromEnvPath,FileReader | S:-
+WatershedRefiner.h[KA6T]: F:声明精修、种子分割、贴边涂擦的参数和结果类型 | R:code:src/common/WatershedRefiner.cpp | A:EdgeSnapOptions,MarkerWatershedOptions,EdgeAwareBrushOptions,WatershedResult,WatershedRefiner | S:笔刷就地写工作掩膜；其他操作输出独立结果
 WindowsCCrashHandler.h[CR4S]: F:声明Windows异常、转储和CRT处理器安装 | R:code:src/common/WindowsCCrashHandler.cpp | A:WindowsCCrashHandler::setup | S:-
 
 ===/<repository>/src/core/===
@@ -149,22 +155,22 @@ CategoryStatisticsCalculator.cpp[DD6S]: F:按全量或筛选数据计算类别�
 CategoryStatisticsModel.cpp[DU5M]: F:聚合类别统计与分布热力图投影并监听源模型、筛选、尺寸预取及批量任务完成信号防抖刷新 | R:code:src/data/CategoryStatisticsCalculator.cpp,code:src/data/DistributionHeatmapCalculator.cpp,code:src/data/DataManager.cpp,code:src/data/Images.cpp | A:CategoryStatisticsModel::refreshData,CategoryStatisticsModel::setActive,CategoryStatisticsModel::setApplyFilter | S:弹窗未打开仅标脏不重算，导入删库与图像批量操作期间抑制刷新，结束信号后统一恢复
 ClusterWritebackService.cpp[AD7M]: F:收集聚类复制或移动快照，原子写库后更新内存模型 | R:code:src/data/ClusterWritebackService.h,code:src/database/DataBase.cpp | A:writebackClusterAsync | S:数据操作和标注加载期间拒绝并发写回；成功落库后才更新可见模型
 ClusterWritebackService.h[AD6T]: F:定义聚类结果批量写回的私有用例服务接口 | R:code:src/data/ClusterWritebackService.cpp | A:ClusterWritebackService | S:数据库事务由applyClusterAtomic独占
-CocoDataIO.cpp[ID6L]: F:执行COCO图像、类别和标注的流式导入与JSON导出 | R:code:src/data/ExportPipeline.cpp,code:src/data/include/data/DataIO.h | A:COCOIO | S:JSON解析允许注释；取消时导入解析返回失败，不发布部分导出
+CocoDataIO.cpp[ID6L]: F:按任务解释 COCO 图像类别与区域并安全导出多边形或像素行程 | R:code:src/data/DatasetIO.cpp,code:src/common/MaskRleCodec.cpp,code:src/data/ExportPipeline.cpp | A:COCOIO | S:单个 RLE 标注保留所有部件及孔洞；原生 Mask 输出像素面积和压缩计数
 DataExportService.cpp[AD6L]: F:冻结数据快照并逐数据集执行格式导出与进度汇总 | R:code:src/data/DataExportService.h,code:src/data/DatasetExportSource.cpp | A:exportDatasets,requestCancel | S:失败或取消后不启动下一数据集，已发布结果保留
 DataExportService.h[AD5T]: F:公开数据模块内部批量导出和取消入口 | R:code:src/data/DataExportService.cpp | A:DataExportService | S:取消令牌由服务持有，数据集按串行批次执行
-DataIO.cpp[ID7M]: F:统一格式工厂、取消、线程执行和纯图像导入流程 | R:code:src/data/include/data/DataIO.h,code:src/data/DataOperationWorkflow.cpp | A:DataIO,createIO,runInThread | S:析构请求取消并等待worker；同一IO对象拒绝并发后台操作
+DataIO.cpp[ID7M]: F:统一格式工厂、后台执行、取消及向 GUI 投递的带任务身份进度 | R:code:src/data/include/data/DataIO.h,code:src/data/DataOperationWorkflow.cpp,code:src/ui/ProgressManager.cpp | A:DataIO,createIO,runInThread,updateProgress | S:析构取消并等待 worker；进度和消息以同一份任务身份排队交付
 DataIOInternal.cpp[CD5T]: F:提供图片过滤、线程配置、轮廓参数和导出名称消歧 | R:code:src/data/DataIOInternal.h,code:config/settings/DataSettings.yaml | A:dataIOThreadCount,uniqueImageName | S:线程数限制1到16；文件名与无扩展名主名均检查冲突
 DataIOInternal.h[CD4T]: F:声明数据格式实现共享的私有工具接口 | R:code:src/data/DataIOInternal.cpp | A:imageNameFilters,uniqueImageName | S:-
 DataImportService.cpp[AD6L]: F:验证导入路径和格式，编排类别扫描、导入器与数据库写入会话 | R:code:src/data/DataImportService.h,code:src/data/ImportDatabaseWriter.cpp | A:importData,scanImportLabelClasses | S:关闭期间拒绝新操作；会话结束统一复位运行状态并通知
 DataImportService.h[AD6T]: F:定义类别预览与数据导入会话的私有服务边界 | R:code:src/data/DataImportService.cpp | A:DataImportService | S:resetImportSession只复位标志，不撤销已提交数据
-DataManager.cpp[AD8L]: F:装配数据工作区模型与用例服务，统一变更、取消和关闭入口 | R:code:src/data/DataManagerServices.h,code:src/data/include/data/DataManager.h,code:src/data/CategoryStatisticsModel.cpp | A:DataManager,beginShutdown,shutdown | S:关闭先取消再排空GUI批次与完成回调；普通线程等待会与导入同步交接死锁
+DataManager.cpp[AD8L]: F:装配项目数据工作区并统一几何变更、模型更新与关闭流程 | R:code:src/data/include/data/DataManager.h,code:src/data/Labels.cpp,code:src/data/LabelShapeOperations.cpp | A:DataManager,updateLabels,beginShutdown,shutdown | S:标注数据持久化失败须返回失败；关闭先取消再排空 GUI 完成回调
 DataManagerServices.h[AD6T]: F:以共享依赖和回调连接数据门面与私有用例服务 | R:code:src/data/DataManager.cpp | A:DataManagerServices | S:依赖生命周期归DataManager；服务不持有跨线程数据库连接
 DataNameUtils.cpp[CD5T]: F:校验数据对象名称并替换非法字符 | R:code:src/data/include/data/DataNameUtils.h | A:isValidNameCharacter,invalidNameError,sanitizeName | S:允许Unicode字母数字及连字符、下划线
 DataOperationWorkflow.cpp[RW7T]: F:为公共异步生命周期接入数据进度和worker本地数据库 | R:code:src/common/AsyncOperationWorkflow.cpp,code:src/data/include/data/DataOperationWorkflow.h | A:start,startDatabase,waitForCompletions | S:数据库工作函数按路径在worker内创建独立连接
 DataSelectionTreeModel.cpp[DU6L]: F:将数据集类别或平面数据源映射为可选择树模型 | R:code:src/data/include/data/DataSelectionTreeModel.h | A:DataSelectionTreeModel | S:选择以稳定ID及数据集类别复合键保存，数据源同步时去重
 DataViewModels.cpp[DU6L]: F:提供图像标注代理、选择恢复及所选标注信息投影与同步刷新 | R:code:src/data/include/data/DataViewModels.h,code:src/data/SelectionSupport.cpp,code:src/data/ImageTags.cpp | A:ImageInstancesViewModel,LabelInstancesViewModel,SelectedLabelsInfoModel | S:监听layoutChanged及Tag/类别/数据集变更防过滤丢选区后信息滞留
 DatasetExportSource.cpp[AD7M]: F:冻结导出所需实体快照并在后台只访问值数据 | R:code:src/data/include/data/DatasetExportSource.h,code:src/data/DataManager.cpp | A:DatasetExportSnapshot,runDatasetExportAsync | S:快照在GUI线程建立；worker不回读DataManager或Qt模型
-DatasetIO.cpp[CD6L]: F:提供文件扫描、图像尺寸、标注转换、颜色和输出路径工具 | R:code:src/data/include/data/DatasetIO.h,code:src/common/GeometryKernel.cpp | A:DatasetIO | S:相对导出路径必须显式提供绝对根目录，禁止依赖当前工作目录
+DatasetIO.cpp[CD6L]: F:集中处理数据路径、尺寸、几何值图和原生 Mask 数据交换 | R:code:src/data/include/data/DatasetIO.h,code:src/common/include/common/MaskRle.h | A:DatasetIO,maskToLabelData,extractMaskRle,isMask | S:原生掩膜返回像素面积与原图尺寸；相对导出路径需要显式绝对根目录
 DatasetSelectionStatisticsModel.cpp[DU6M]: F:根据数据选择树计算图像和实例分布图表 | R:code:src/data/CategoryStatisticsCalculator.cpp,code:src/data/DataSelectionTreeModel.cpp | A:DatasetSelectionStatisticsModel | S:遍历全量源实体；导入批次期间延迟统计到导入完成
 DatasetSplitService.cpp[AD6M]: F:校验拆分比例，创建分层分配快照并原子复制子数据集 | R:code:src/data/DatasetSplitter.cpp,code:src/data/DatasetSplitService.h | A:splitDataset | S:数据库成功后批量更新内存图像、标注和Tag关系
 DatasetSplitService.h[AD5T]: F:声明数据集拆分用例的私有服务接口 | R:code:src/data/DatasetSplitService.cpp | A:DatasetSplitService | S:事务边界由splitDatasetAtomic负责
@@ -186,13 +192,18 @@ Images.cpp[DD6L]: F:维护图像实体、图像级类别、数据集关系、信
 ImportBatchEmitter.cpp[ID6T]: F:累积导入图像、类别与标注并有界推送批次 | R:code:src/data/include/data/DataIO.h | A:DataIO::ImportBatchEmitter | S:发出批次后清空缓冲，依据取消状态停止后续发送
 ImportDatabaseWriter.cpp[PD8L]: F:在导入会话中去重图像、分配类别并事务写入标注 | R:code:src/data/include/data/ImportDatabaseWriter.h,code:src/data/DatasetIO.cpp | A:onDataBatchReady,onImporterFinished | S:会话成功才提交事务，失败或取消全部回滚；类别排序初值负一确保从零开始
 LabelCLasses.cpp[DD6L]: F:管理类别、颜色、排序、快捷键及异常类别分组 | R:code:src/data/include/data/LabelClasses.h | A:LabelClassesListModel,normalizeLabelClassGroup | S:分组归一为unlabeled、good、anomaly；排序值直接对应显示行
-LabelData.cpp[KD6L]: F:实现框、多边形和分类标注序列化、命中及编辑几何 | R:code:src/data/include/data/LabelData.h,code:src/common/GeometryKernel.cpp | A:createLabelDataHelper,DetLabelDataHelper,SegLabelDataHelper | S:异常标注复用多边形；未知任务类型返回空helper
+LabelData.cpp[KD7L]: F:实现框、多边形和像素区域的序列化、命中、边界与拖动 | R:code:src/data/DatasetIO.cpp,code:src/common/include/common/MaskRle.h,code:src/data/include/data/LabelData.h | A:SegLabelData_t,SegLabelDataHelper,createLabelDataHelper | S:按 region 字节前缀区分 MRLE 和 BSON；命中排除孔洞，平移累计亚像素余量
 LabelInstanceImageProvider.cpp[IU5M]: F:裁剪标注区域并提供带边距的QML实例缩略图 | R:code:src/data/include/data/LabelInstanceImageProvider.h | A:requestImage | S:多边形优先从顶点求边界；越界部分用填充色补齐
-LabelMeDataIO.cpp[ID6L]: F:解析LabelMe图形并按图像序列化导入导出 | R:code:src/data/ExportPipeline.cpp | A:LabelMeIO | S:以相对图像主名匹配标注；输出失败或取消不发布暂存结果
-Labels.cpp[DD6L]: F:维护标注源实体、图像反向关系及当前图像列表表格模型 | R:code:src/data/include/data/Labels.h | A:LabelInstancesListModel,ImageLabelsListModel,ImageLabelsTableModel | S:源模型与视图选择分开；颜色从标注类别取得；类别更新仅当前图像含匹配标注才发射变更信号
+LabelMeDataIO.cpp[ID6L]: F:解析 LabelMe 标注，按图像发布矩形、多边形及 Mask 外轮廓 | R:code:src/data/ExportPipeline.cpp,code:src/common/MaskRle.cpp | A:LabelMeIO | S:同一像素实例的各外轮廓共享 group_id；轮廓格式不能保留孔洞
+LabelShapeOperations.cpp[AD7S]: F:判定区域选区可用操作，执行形态转换、同图同类合并与连通域拆分 | R:code:src/database/DataBase.cpp,code:src/data/Labels.cpp,code:src/common/MaskRle.cpp | A:shapeActionsFor,convertLabelsToMask,convertLabelsToPolygon,mergeSelectedLabels,splitMaskLabel | S:能力查询不解码像素；重复或无效标识不可操作；合并保留首项，几何与标签事务成功后才发布到模型
+Labels.cpp[DD7L]: F:维护标注实体、图像反向映射、表格及列表的选择和几何更新 | R:code:src/data/include/data/Labels.h,code:src/database/DataBase.cpp,code:src/data/LabelData.cpp | A:LabelInstancesListModel,ImageLabelsListModel,ImageLabelsTableModel,updateLabelsData | S:持久化成功后替换几何；删除前先发出标注身份通知供标签关系同步
 Logger.cpp[CO3T]: F:向数据模块注册默认spdlog日志器 | R:code:src/data/include/data/Logger.h | A:registerLogger | S:-
-MaskDataIO.cpp[ID6L]: F:导入掩膜为标注并导出二值或类别掩膜与映射元数据 | R:code:src/data/ExportPipeline.cpp,code:src/common/MaskPolygonUtils.cpp | A:MaskIO | S:非零灰度作为前景；导出需要生成classes.json
-README.md[SD4T]: F:索引数据工作区、统计计算入口、私有用例服务和扩展边界 | R:code:src/data/DataManager.cpp,code:src/data/include/data/DistributionHeatmapCalculator.h,code:src/data/include/data/CategoryStatisticsModel.h | A:- | S:-
+MaskDataIO.cpp[ID7L]: F:将二值或类别像素图导入为连通区域并导出 PNG 与类别映射 | R:code:src/data/DatasetIO.cpp,code:src/data/ExportPipeline.cpp,code:src/common/MaskRle.cpp | A:MaskIO | S:检测任务保留框，分割与异常保留孔洞；多类别全前景同值时无法仅凭灰度恢复类别
+MaskEditOverlayItem.cpp[DU6S]: F:监听编辑会话并局部刷新工作像素、种子、预览、笔刷与直线光标 | R:code:src/data/MaskRaster.h,code:src/data/MaskEditSession.cpp | A:MaskEditOverlayItem,setSession,refresh,paint | S:悬停光标无需分配整图工作掩膜；会话结束即释放图像缓存
+MaskEditSession.cpp[DD7L]: F:管理像素编辑草稿、按笔触撤销重做、封闭区域填充和分水岭预览 | R:code:src/common/WatershedRefiner.cpp,code:src/common/MaskRle.cpp,code:src/data/DatasetIO.cpp | A:MaskEditSession,beginNewMask,beginEditMask,endStroke,buildCommitData,endSession | S:源图以 QFile 和 imdecode 加载；开放背景拒绝填充；预览未应用前不生成提交值，最多保留三十步撤销
+MaskOverlayItem.cpp[DU6M]: F:缓存已存 Mask 的前景局部图并按画布或缩略视口坐标绘制 | R:code:src/data/MaskRaster.h,code:src/common/MaskRleCodec.cpp | A:MaskOverlayItem,setMaskBlob,rebuild,paint | S:仅像素或着色变化重建缓存；缩放平移与裁剪不重新解码 MRLE
+MaskRaster.h[CU6T]: F:为静态与编辑覆盖层共同生成带透明填充、轮廓及种子的像素 | R:code:src/data/MaskEditOverlayItem.cpp,code:src/data/MaskOverlayItem.cpp | A:paintMaskRegion | S:写入预乘 Alpha，前背景种子和待应用预览优先于工作掩膜显示
+README.md[SD4T]: F:导航数据工作区、几何与统计模型、形态用例和草稿入口 | R:code:src/data/DataManager.cpp,code:src/data/LabelShapeOperations.cpp,code:src/data/MaskEditSession.cpp | A:- | S:-
 SafeExportScope.cpp[IR7S]: F:以同父目录暂存、备份和重命名发布导出目录 | R:code:src/data/ExportPipeline.cpp | A:SafeExportScope,publish,discard | S:发布失败尝试恢复旧目标；恢复失败保留备份路径，不销毁原内容
 SelectionSupport.cpp[CU5S]: F:统一可见行选择、范围锚点与按稳定ID原子恢复选择 | R:code:src/data/include/data/SelectionSupport.h | A:SelectionSupport | S:非空选区恢复使用ClearAndSelect合并连续区间，避免短暂清空抖动
 ShortcutManager.cpp[DU5T]: F:统一校验类别和Tag快捷键并查找目标 | R:code:src/data/include/data/ShortcutManager.h | A:validateLabelShortcut,validateTagShortcut | S:快捷键只能为单个可打印字符，类别与Tag之间也不得重复
@@ -200,16 +211,16 @@ ShortcutManager.cpp[DU5T]: F:统一校验类别和Tag快捷键并查找目标 | 
 ===/<repository>/src/data/include/data/===
 CategoryStatisticsCalculator.h[DD5T]: F:导出类别统计值结构、图像与实例级筛选谓词及统计计算函数 | R:code:src/data/CategoryStatisticsCalculator.cpp | A:CategoryStatisticsResult,calculateCategoryStatistics | S:标注搜索过滤必须携带label_id；导出DATA_API供跨DLL测试与服务调用
 CategoryStatisticsModel.h[DU5S]: F:声明QML类别统计角色、三维分布热力图属性及active与applyFilter控制接口 | R:code:src/data/CategoryStatisticsModel.cpp,code:src/data/include/data/DistributionHeatmapCalculator.h | A:CategoryStatisticsModel | S:导出DATA_API；hasInstanceGeometry在非分类项目中为true
-DataDef.h[DU5T]: F:集中定义画布工具、交互状态与SAM提示枚举 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:LabelCanvasEnums | S:-
+DataDef.h[DU5T]: F:统一声明画布工具、Mask 子工具、笔头、交互状态及 SAM 提示枚举 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:LabelCanvasEnums,ToolMode,MaskSubTool,BrushShape,InteractionState | S:-
 DataFormat.h[CD6S]: F:集中定义数据格式ID及按任务类型的导入导出能力 | R:code:src/core/include/core/CoreDef.h | A:DataFormat | S:异常检测可导入Folder但不导出Folder；分类仅支持Folder
-DataIO.h[ID7M]: F:定义格式I/O工厂、异步信号、批次和安全发布接口 | R:code:src/data/DataIO.cpp,code:src/data/ImportBatchEmitter.cpp | A:DataIO,COCOIO,LabelMeIO,MaskIO,FolderIO,SafeExportScope | S:导入批次上限256，同步交接GUI形成背压；waitForDone不等于回调已投递
-DataManager.h[AD8L]: F:公开项目数据门面、模型属性、标签Tag覆盖与关闭契约 | R:code:src/data/DataManager.cpp | A:DataManager,beginShutdown,shutdown,waitForOperations,replaceLabelsTag | S:shutdown幂等，返回后才能释放数据模型和项目数据库
+DataIO.h[ID7M]: F:定义各格式后台导入导出、类别扫描、批次交接与取消的公共接口 | R:code:src/data/DataIO.cpp,code:src/data/MaskDataIO.cpp,code:src/data/ImportBatchEmitter.cpp | A:DataIO,COCOIO,LabelMeIO,MaskIO,FolderIO,SafeExportScope | S:同一对象不能并行启动两个操作；等待 worker 不等价于主线程已接收完成回调
+DataManager.h[AD8L]: F:公开项目数据工作区、模型、选区操作能力、写入结果及生命周期接口 | R:code:src/data/DataManager.cpp,code:src/data/LabelShapeOperations.cpp | A:DataManager,shapeActionsFor,convertLabelsToMask,convertLabelsToPolygon,mergeSelectedLabels,splitMaskLabel | S:形态能力位是只读查询，写入口仍自行验证；保存失败不能当作草稿已提交
 DataNameUtils.h[CD4T]: F:公开名称合法性校验与清洗接口 | R:code:src/data/DataNameUtils.cpp | A:isValidNameCharacter,invalidNameError,sanitizeName | S:-
 DataOperationWorkflow.h[RW7T]: F:定义数据异步工作、线程本地数据库与进度适配接口 | R:code:src/data/DataOperationWorkflow.cpp | A:DataOperationWorkflow | S:worker只消费冻结纯值；Completion在context线程执行
 DataSelectionTreeModel.h[DU6S]: F:公开平面与数据集类别树选择模型及部分选中角色 | R:code:src/data/DataSelectionTreeModel.cpp | A:DataSelectionTreeModel | S:类别选择身份由dataset_id与label_class_id共同确定
 DataViewModels.h[DU6M]: F:定义图像标注代理、排序、选择和选中信息摘要与变更模型 | R:code:src/data/DataViewModels.cpp | A:ImageInstancesViewModel,LabelInstancesViewModel,SelectedLabelsInfoModel | S:可见ID和选择属于代理，原始模型仅存实体
 DatasetExportSource.h[DD7S]: F:定义后台导出只读源、不可变快照及请求值 | R:code:src/data/DatasetExportSource.cpp | A:DatasetExportSource,DatasetExportSnapshot,DatasetExportRequest | S:快照生命周期独立于项目，图像和标注ID按升序返回
-DatasetIO.h[CD6T]: F:定义导出实体值和共享格式、文件及颜色工具 | R:code:src/data/DatasetIO.cpp | A:ExportDataset,DatasetIO | S:-
+DatasetIO.h[CD6T]: F:定义导出实体及几何、图像、颜色与路径的共享交换接口 | R:code:src/data/DatasetIO.cpp,code:src/common/include/common/MaskRle.h | A:DatasetIO,ExportDataset,maskToLabelData,extractMaskRle | S:像素区域在 QVariantMap 中传递二进制 mask_blob；目标尺寸可用于映射原图
 DatasetSelectionStatisticsModel.h[DU5T]: F:公开选择范围的图像和标注统计图表属性 | R:code:src/data/DatasetSelectionStatisticsModel.cpp | A:DatasetSelectionStatisticsModel | S:-
 DatasetSplitter.h[KD6T]: F:定义可重复图像级分层划分的输入比例和结果 | R:code:src/data/DatasetSplitter.cpp | A:DatasetSplitter,DatasetSplitItem,DatasetSplitRatios | S:同一图像的多个实例不能拆入不同子集；算法不改数据库
 DatasetViewModelFactory.h[DU4T]: F:声明数据集和类别选择模型的统一工厂 | R:code:src/data/DatasetViewModelFactory.cpp | A:DatasetViewModelFactory | S:-
@@ -222,17 +233,20 @@ ImageTags.h[DD6M]: F:定义Tag实体、图像标注双向关联、覆盖替换�
 Images.h[DD6L]: F:定义图像实体、加载值、全量源模型、尺寸预取接口与当前图像信息 | R:code:src/data/Images.cpp | A:LoadedImageInstance,ImageInstance,ImageInstancesListModel,ImageInfoListModel | S:FromMemory入口用于已提交数据库结果，避免重复写库；size_lock_保护image_sizes_与attempted_size_ids_跨线程读写
 ImportDatabaseWriter.h[PD6T]: F:定义流式导入批次写入槽和最终统计通知 | R:code:src/data/ImportDatabaseWriter.cpp | A:ImportDatabaseWriter,Stats | S:通过Pimpl封装连接和事务生命周期
 LabelClasses.h[DD6M]: F:定义标注类别实体、分组、排序及列表管理接口 | R:code:src/data/LabelCLasses.cpp | A:LabelClass,LabelClassesListModel | S:导入添加类别时可禁用自动选择，避免触发编辑
-LabelData.h[KD6S]: F:定义标注几何多态、二进制转换和编辑helper接口 | R:code:src/data/LabelData.cpp | A:LabelData_t,DetLabelData_t,SegLabelData_t,LabelDataHelper_t | S:异常标注继承多边形，保持独立任务类型
+LabelData.h[KD7S]: F:定义标注几何及编辑策略，并以同一分割类型承载多边形和像素区域 | R:code:src/data/LabelData.cpp,code:src/common/include/common/MaskRle.h | A:LabelData_t,SegLabelData_t,AnomalyLabelData_t,SegLabelDataHelper | S:异常任务保留独立类型标识但复用分割几何；已存 Mask 缓存原生字节
 LabelInstanceImageProvider.h[IU4T]: F:声明标注ROI缩略图及padding查询参数契约 | R:code:src/data/LabelInstanceImageProvider.cpp | A:LabelInstanceImageProvider | S:边框绘制属于QML层
-Labels.h[DD6L]: F:定义标注实体、全量源及当前图像列表和表格接口 | R:code:src/data/Labels.cpp | A:LoadedLabelInstance,LabelInstance,LabelInstancesListModel,ImageLabelsListModel | S:几何对象由unique_ptr独占；图像到标注维护反向索引；导出DATA_API
+Labels.h[DD6L]: F:定义标注实体所有权、源模型及当前图像的列表表格更新契约 | R:code:src/data/Labels.cpp,code:src/data/include/data/LabelData.h | A:LoadedLabelInstance,LabelInstance,LabelInstancesListModel,ImageLabelsListModel,ImageLabelsTableModel | S:加载对象独占几何；内存发布接口与写库接口分离
 Logger.h[CO3T]: F:声明数据模块日志注册接口 | R:code:src/data/Logger.cpp | A:registerLogger | S:-
+MaskEditOverlayItem.h[DU5S]: F:定义 QML 编辑覆盖层的会话、颜色、视图变换与悬停光标属性 | R:code:src/data/MaskEditOverlayItem.cpp,code:src/data/include/data/MaskEditSession.h | A:MaskEditOverlayItem,setSession,paint | S:-
+MaskEditSession.h[DD7M]: F:定义像素草稿生命周期、笔触交互、分水岭与提交数据接口 | R:code:src/data/MaskEditSession.cpp,code:src/data/include/data/DataDef.h | A:MaskEditSession,beginNewMask,beginEditMask,buildCommitData,maskDirty,endSession | S:草稿、种子、未应用预览分别报告状态；重绘信号用原图像素区域
+MaskOverlayItem.h[DU5S]: F:定义二进制 Mask、轮廓着色、平移缩放及裁剪视口的 QML 绘制项 | R:code:src/data/MaskOverlayItem.cpp | A:MaskOverlayItem,maskBlob,useViewportMode,coordinateViewport | S:-
 ParallelFor.h[CP6T]: F:以jthread和原子索引执行可取消并行循环 | R:code:src/data/DataIOInternal.cpp | A:parallelFor | S:首个异常使其他worker停止，全部join后向调用者重抛
 SelectionSupport.h[CU5T]: F:定义视图选择、Shift锚点和稳定ID恢复接口 | R:code:src/data/SelectionSupport.cpp | A:SelectionSupport | S:仅封装QItemSelectionModel，不持有业务实体
 ShortcutManager.h[DU5T]: F:定义项目内类别与Tag共用的快捷键注册查询接口 | R:code:src/data/ShortcutManager.cpp | A:ShortcutManager | S:两个模型共享单字符快捷键命名空间
 
 ===/<repository>/src/data/qml/===
 GalleryPage.qml[AU5T]: F:装配数据集、图库、显示调整、图像信息和Tag侧栏 | R:code:src/data/qml/gallery/GalleryView.qml | A:dataManager,featureManager | S:-
-LabelPage.qml[AU4T]: F:为标注工作区传入数据与特征管理器并暴露当前信息 | R:code:src/data/qml/label/LabelPageContent.qml | A:currentSidebarState,currentImageName,currentDatasetName | S:-
+LabelPage.qml[AU4T]: F:装配标注页并将离开草稿请求及当前图像信息转发给工作区 | R:code:src/data/qml/label/LabelPageContent.qml | A:leaveDraft,currentSidebarState,currentImageName | S:-
 ReviewPage.qml[AU5T]: F:组合数据集类别筛选、实例网格与选中信息复核工作区 | R:code:src/data/qml/review/LabelInstancesGridView.qml,code:src/data/qml/review/SelectedLabelsInfoPanel.qml | A:dataManager,featureManager | S:-
 
 ===/<repository>/src/data/qml/component/===
@@ -261,26 +275,27 @@ ImageInstanceInfo.qml[DU3T]: F:展示当前图片属性并支持复制单项值 
 ImageInstancesSelection.qml[DU4T]: F:显示选择数量并提供清空和确认删除图像操作 | R:code:src/data/ImageTransferService.cpp | A:dataManager | S:-
 
 ===/<repository>/src/data/qml/label/===
-AnomalyLabelCanvas.qml[DU6T]: F:组合图像级异常类别与多边形标注画布 | R:code:src/data/qml/label/ClassificationLabelCanvas.qml,code:src/data/qml/label/LabelCanvasAnnotationLayer.qml | A:actions,smartPromptMode | S:绘图时快捷键选绘制类别，其他时候优先修改选中实例
+AnomalyLabelCanvas.qml[DU6T]: F:将图像级异常类别编辑与多边形、Mask、智能标注工具组合 | R:code:src/data/qml/label/ClassificationLabelCanvas.qml,code:src/data/qml/label/LabelCanvasAnnotationLayer.qml | A:actions,smartPromptMode,drawingToolActive | S:绘制像素区域时类别快捷键只切换绘制类别，避免改写图像类别
 AnomalyLabelClassEditor.qml[DU4T]: F:扩展类别编辑器以选择正常、异常和未标注分组 | R:code:src/data/qml/label/LabelClassEditorBase.qml | A:allowUnlabeledGroup,normalizeClassGroup | S:-
 AnomalyLabelClassesView.qml[DU5L]: F:按异常分组组织类别并应用图像级或实例级类别 | R:code:src/data/qml/label/LabelClassesViewBase.qml | A:imageLevelClassEditing | S:分组顺序为未标注、正常、异常；更新选择不重建全部行
 ClassColumnDelegate.qml[DU3T]: F:显示标注表格中的类别名和颜色 | R:code:src/data/qml/label/LabelsTableView.qml | A:mdata,selected | S:-
 ClassificationLabelCanvas.qml[DU5S]: F:显示图像分类徽标并以快捷键创建或更改类别 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:badgeDataProvider,applyClassToCurrentImage | S:已有分类标注则更新，无标注时创建空几何分类标注
 CrosshairCanvas.qml[CU3T]: F:按鼠标位置绘制虚线十字辅助线 | R:- | A:mousePos | S:-
-DataColumnDelegate.qml[DU3T]: F:显示标注数值单元格和选中行背景 | R:code:src/data/qml/label/LabelsTableView.qml | A:mdata,selected | S:只显示有限数字并固定两位小数
+DataColumnDelegate.qml[DU3T]: F:展示标注表中的形态文字、像素面积和几何数值 | R:code:src/data/qml/label/LabelsTableView.qml | A:mdata,selected | S:整数不补小数，非整数显示两位
 DetectionLabelCanvas.qml[DU5T]: F:为检测任务装配矩形标注与智能提示画布 | R:code:src/data/qml/label/LabelCanvasAnnotationLayer.qml | A:rectangleToolAvailable,actions,smartPromptMode | S:默认启用矩形工具而不启用多边形区域模式
-DrawingItem.qml[DU4S]: F:绘制矩形多边形预览并读写当前图元数据 | R:code:src/data/qml/label/LabelCanvasAnnotationVisuals.qml | A:updateItem,clearItem,getData | S:-
+DrawingItem.qml[DU4S]: F:在画布上预览框、顶点或拖动中的原生 Mask | R:code:src/data/qml/label/LabelCanvasAnnotationVisuals.qml,code:src/data/MaskOverlayItem.cpp | A:updateItem,clearItem,getData | S:-
 FileListDelegate.qml[DU3T]: F:显示图片文件名、标注状态和选择背景 | R:code:src/data/qml/label/FileListView.qml | A:clicked,rightClicked | S:-
-FileListView.qml[DU4S]: F:提供标注页文件导航、复制路径和数据集流转菜单 | R:code:src/data/DataViewModels.cpp | A:switchToImage,dataManager | S:-
+FileListView.qml[DU5S]: F:为标注文件列表提供切图、上下文菜单和带草稿保护的导航 | R:code:src/data/qml/label/LabelPageContent.qml,code:src/data/qml/label/LabelCanvasMaskLayer.qml | A:switchToImage,leaveDraft | S:变更当前图和删除选择要等离开动作获准再执行
 ImageAdjustmentRow.qml[CU4S]: F:封装数值步进、滑块、重置和适应窗口交互 | R:- | A:valueAdjusted,resetClicked,fitClicked | S:-
 ImageEnhancementPanel.qml[DU4S]: F:组合画布缩放、亮度、对比度和标注透明度调整 | R:code:src/data/qml/label/ImageAdjustmentRow.qml | A:fitToWindow,zoomChanged | S:-
-LabelCanvasAnnotationInputRouter.qml[DU6M]: F:路由绘图、选择、智能标注输入并验证新增标注上下文 | R:code:src/data/qml/label/LabelCanvasAnnotationLayer.qml | A:installHandlers,addCurrentLabel | S:当前图像和类别均有效才新增标注；工具不可用时切回选择模式
-LabelCanvasAnnotationLayer.qml[AU6S]: F:装配画布编辑、预览、多边形和智能提示层及快捷键 | R:code:src/data/qml/label/LabelCanvasAnnotationInputRouter.qml | A:canvas,actions,smartPromptMode | S:工具可用性决定F2、F3、F4快捷键是否启用
+LabelCanvasAnnotationInputRouter.qml[DU6M]: F:将工具、按键和指针事件分派给形态编辑、SAM、Mask 或绘图层 | R:code:src/data/qml/label/LabelCanvasMaskLayer.qml,code:src/data/qml/label/LabelCanvasShapeEditor.qml | A:installHandlers,addCurrentLabel,handleToolMouseDoubleClicked | S:选中工具双击像素区域优先打开原标注编辑；抑制紧随双击的释放事件
+LabelCanvasAnnotationLayer.qml[AU6S]: F:装配标注画布的编辑、视觉、输入路由与任务相关快捷键 | R:code:src/data/qml/label/LabelCanvasAnnotationInputRouter.qml,code:src/data/qml/label/LabelCanvasMaskLayer.qml | A:canvas,actions,smartPromptMode | S:F4 仅在支持像素区域时启用，SAM 使用 F5
 LabelCanvasAnnotationSettings.qml[DU4T]: F:将设置目录映射为画布搜索开关和渲染参数 | R:code:config/settings/SmartAnnotationSettings.yaml | A:settingsUpdated,refresh | S:标注填充百分比转换为零到一透明度
-LabelCanvasAnnotationVisuals.qml[DU5T]: F:合成已有标注、绘图预览、SAM掩膜提示与十字线 | R:code:src/data/qml/label/LabelSmartMaskCanvas.qml,code:src/data/qml/label/LabelsListView.qml | A:drawingItem,requestSmartOverlayPaint | S:图像未就绪时不绑定已有标注模型
-LabelCanvasBase.qml[DU6M]: F:统一画布模型绑定、工具状态、事件接口与类别快捷键 | R:code:src/data/qml/label/LabelCanvasGeometry.qml,code:src/data/include/data/DataDef.h | A:geometry,activateToolMode,rectangleDataToPolygon | S:分割和异常任务的矩形绘制转换为四点多边形
-LabelCanvasContextMenu.qml[DU5S]: F:提供画布搜索、聚类与标注删除上下文操作 | R:code:src/feature/qml/RegionSearchDialog.qml | A:startRoiSearchForSelectedLabels,startRoiClusterForSelectedLabels | S:操作按控制器可用性、运行状态和当前选择启用
+LabelCanvasAnnotationVisuals.qml[DU5T]: F:合成已存区域、编辑预览、SAM 像素覆盖和提示点 | R:code:src/data/MaskOverlayItem.cpp,code:src/data/qml/label/LabelsListView.qml | A:drawingItem,labelsListView,editingMaskLabelId | S:编辑已有 Mask 时隐藏对应已存委托以避免重叠
+LabelCanvasBase.qml[DU6M]: F:管理画布上下文、图像平移、快捷键和可延期的工具切换 | R:code:src/data/qml/label/LabelCanvasGeometry.qml,code:src/data/qml/label/LabelCanvasMaskLayer.qml | A:leaveDraft,activateToolMode,setToolMode,restingState | S:Mask 草稿绑定原图；Alt 滚轮调直径时不透传缩放，离开工具需等待草稿处理
+LabelCanvasContextMenu.qml[DU5S]: F:绑定画布选区的形态动作、编辑请求、检索聚类和删除操作 | R:code:src/data/qml/label/LabelShapeActions.qml,code:src/data/qml/label/LabelShapeMenu.qml | A:shapeActions,editMaskRequested,popup | S:顶栏与画布菜单使用同一组动作实例，编辑请求携带原标注标识
 LabelCanvasGeometry.qml[CU5T]: F:统一画布与图像坐标互换、边界裁剪及点集复制 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:toScreen,getPosOnImagePoint,clampPointToImage | S:坐标换算使用图像位置和缩放值，边界允许等于源图宽高
+LabelCanvasMaskLayer.qml[AU7M]: F:桥接像素编辑会话、画布事件、临时覆盖与离开草稿对话框 | R:code:src/data/MaskEditSession.cpp,code:src/data/MaskEditOverlayItem.cpp,code:src/data/qml/label/LabelCanvasBase.qml | A:start,openLabel,confirm,leave,finishLeave,cancel | S:保存失败或继续编辑保留原草稿和原图；待应用预览先应用后写库，新增与更新选用不同写入口
 LabelCanvasPolygonLayer.qml[DU4T]: F:为画布接入多边形绘制、预览和顶点插入工具 | R:code:src/data/qml/label/LabelPolygonTool.qml | A:addLabelHandler,cancelDrawing | S:-
 LabelCanvasSelectionBridge.qml[IU4T]: F:将全局标注表格选择信号桥接到画布选择模型 | R:code:src/ui/include/ui/SignalHelper.h | A:imageLabelsList,selection | S:-
 LabelCanvasShapeEditor.qml[DU5M]: F:处理画布标注选择、矩形草稿、拖动编辑与删除键 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:selectAt,hitTest,handleKeyPressed | S:仅在选择工具且有选中标注时命中编辑手柄
@@ -290,31 +305,33 @@ LabelClassDelegateBase.qml[DU4S]: F:显示类别色块、快捷键、编辑删�
 LabelClassEditorBase.qml[DU5M]: F:封装类别名、颜色、快捷键和顺序编辑表单 | R:code:src/data/qml/component/DataFormDialog.qml | A:extraFields,labelClassChangedAccepted | S:error前缀阻止提交，warning仅改变提示颜色
 LabelClassSelector.qml[DU4S]: F:呈现带颜色的类别选择及多类别占位状态并随类别模型变更同步刷新显示 | R:code:src/data/LabelCLasses.cpp | A:currentClassId,classChanged | S:用户选择仅发信号，由父组件回写currentClassId；通过内部版本号联动刷新名称与颜色
 LabelClassesViewBase.qml[DU5M]: F:统一类别列表展示、颜色推荐、快捷键选择并委托宿主管理编辑删除弹窗 | R:code:src/data/qml/label/LabelClassCrudHost.qml,code:src/data/qml/label/LabelClassDelegateBase.qml | A:editorComponent,rowDelegateComponent,handleShortcutEvent | S:编辑器打开时不处理类别快捷键
-LabelImage.qml[DU5M]: F:显示标注原图并管理缩放、平移、适应窗口及增强 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:image,fitInView,scaleInCenter | S:图像位置变更触发坐标绑定，缩放修正语句不能随意合并
-LabelInstanceEditor.qml[DU4M]: F:显示选中实例类别和矩形几何编辑控件 | R:code:src/data/Labels.cpp | A:commitGeometryChange | S:多选或多边形实例禁用矩形尺寸编辑
-LabelLSidebar.qml[DU4S]: F:按任务类型提供绘图、SAM提示和小样本工具入口 | R:code:src/data/include/data/DataDef.h | A:toolSelected,smartPromptModeSelected | S:-
-LabelPageContent.qml[AU6M]: F:按任务类型装配标注画布、侧栏和快捷键分派 | R:code:src/data/qml/label/LabelCanvasBase.qml,code:src/data/qml/label/AnomalyLabelCanvas.qml | A:currentSidebarState,currentImageName,currentDatasetName | S:分类任务隐藏图元工具和实例编辑；Tag快捷键优先处理
+LabelImage.qml[DU5S]: F:显示和增强标注底图，管理首次适应窗口、鼠标缩放与拖动 | R:code:src/data/qml/label/LabelCanvasBase.qml | A:image,imageReady,fitInView,scaleInCenter | S:切图重置待适应状态，只在控件可见、原图就绪且视口非零时完成首次居中
+LabelInstanceEditor.qml[DU5M]: F:显示选中实例类别和几何，为原生 Mask 提供像素面积及编辑入口 | R:code:src/data/Labels.cpp,code:src/data/qml/label/LabelPageContent.qml | A:canEditBounds,editMaskRequested,commitGeometryChange | S:多边形及像素区域均不能用矩形数值编辑器改写
+LabelLSidebar.qml[DU4S]: F:按项目类型提供常规绘图、Mask、SAM 与小样本工具入口 | R:code:src/data/include/data/DataDef.h | A:toolSelected,smartPromptModeSelected | S:F4 对应像素标注，F5 对应智能标注，F6 对应小样本
+LabelPageContent.qml[AU6M]: F:按项目类型装配画布、实例侧栏与工具栏，协调导航和类别快捷键 | R:code:src/data/qml/label/LabelCanvasBase.qml,code:src/data/qml/label/LabelTSidebar.qml,code:src/data/qml/label/FileListView.qml | A:leaveDraft,activeLabelCanvas,currentSidebarState | S:异常项目画 Mask 时类别切换作用于当前绘制，不修改图像级类别
 LabelPolygonTool.qml[DU5S]: F:维护多边形点集、闭合预览与边上插点交互 | R:code:src/data/qml/label/LabelCanvasGeometry.qml | A:finishDrawing,insertPointOnSelectedPolygonEdge | S:至少三点且边界宽高大于一才提交；点限制在图像范围
-LabelSmartAnnotationController.qml[DU6L]: F:维护SAM点框提示、节流预览、可见视野输入和结果确认 | R:code:src/feature/SmartAnnotationController.cpp | A:updatePreview,inferenceOptions,clear | S:预览单次定时器间隔最低20毫秒；清空时取消定时并重置提示结果
-LabelSmartMaskCanvas.qml[DU4T]: F:按行程掩膜结果在图像坐标上绘制半透明覆盖 | R:code:src/data/qml/label/LabelCanvasAnnotationVisuals.qml | A:result,maskAlpha | S:-
+LabelShapeActions.qml[DU6T]: F:将选区模型及数据管理器的形态能力映射为顶栏和菜单复用的编辑动作 | R:code:src/data/LabelShapeOperations.cpp,code:src/data/qml/label/LabelShapeMenu.qml | A:edit,toMask,toPolygon,merge,split,editRequested | S:标识不变的几何更新仍需刷新能力；数据操作期间禁用写动作
+LabelShapeMenu.qml[DU4T]: F:将宿主提供的形态动作显示为编辑、转换、合并和拆分菜单项 | R:code:src/data/qml/label/LabelShapeActions.qml | A:shapeActions,allowEdit | S:-
+LabelSmartAnnotationController.qml[DU6L]: F:维护 SAM 点框提示、节流推理、预览及标注确认 | R:code:src/feature/SmartAnnotationController.cpp,code:src/data/qml/label/LabelCanvasAnnotationVisuals.qml | A:buildLabelData,updatePreview,clear | S:分割用原生掩膜载荷，检测仍用框；清空操作取消待执行预览
 LabelSmartPromptCanvas.qml[DU4T]: F:绘制SAM正负提示点、悬停预览和提示框 | R:code:src/data/qml/label/LabelCanvasGeometry.qml | A:points,box | S:-
-LabelTSidebar.qml[DU3T]: F:提供删除复制实例与边界框显示按钮 | R:- | A:deleteSelected,copySelected,toggleBoundingBoxes | S:-
-LabelsListView.qml[DU5S]: F:绘制已有标注轮廓、填充、选择手柄和可选边界框 | R:code:src/data/qml/label/LabelCanvasAnnotationVisuals.qml | A:factor,offsetX,offsetY | S:每个画布裁剪到视口可见区域，避免放大后创建巨幅画布
+LabelTSidebar.qml[DU5S]: F:装配标注顶栏，按当前工具切换形态直达按钮与可滚动的像素编辑工具 | R:code:src/data/qml/label/LabelShapeActions.qml,code:src/data/qml/label/MaskToolbar.qml | A:canvas,shapeActions,deleteSelected,copySelected,toggleBoundingBoxes | S:形态按钮直接绑定画布动作，顶部不另存选区
+LabelsListView.qml[DU5M]: F:按已存几何形态选择画布或原生 Mask 绘制，呈现选择与边框 | R:code:src/data/MaskOverlayItem.cpp,code:src/data/qml/label/LabelCanvasAnnotationVisuals.qml | A:editingMaskLabelId,factor,offsetX,offsetY | S:编辑中的实例隐藏原件；裁剪到可见视口再建立委托界面
 LabelsTableHeader.qml[DU3T]: F:提供可调整列宽的标注表头 | R:code:src/data/qml/label/LabelsTableView.qml | A:textRole | S:-
-LabelsTableView.qml[DU5M]: F:展示动态标注列、同步选择并提供删除和ROI聚类入口 | R:code:src/data/Labels.cpp | A:rebuildTable,dataManager | S:列schema不变时保留表格列配置
+LabelsTableView.qml[DU5M]: F:展示当前图像的标注形态和几何列，同步选区并提供形态与检索聚类操作 | R:code:src/data/Labels.cpp,code:src/data/qml/label/LabelShapeActions.qml,code:src/data/qml/label/LabelShapeMenu.qml | A:rebuildTable,selectLabelById,dataManager | S:表格菜单的动作绑定表格自己的选择模型；列结构未变时保留现有列
+MaskToolbar.qml[DU5S]: F:提供五种像素工具的直接入口，并按当前工具显示笔头、精修、种子和预览操作 | R:code:src/data/include/data/MaskEditSession.h,code:src/data/qml/label/LabelCanvasMaskLayer.qml | A:session,confirmRequested,cancelRequested | S:预览存在时确认按钮显示应用预览；持久化由画布处理，工具栏不直接写库
 SegmentationLabelCanvas.qml[DU4T]: F:以多边形区域模式复用检测画布 | R:code:src/data/qml/label/DetectionLabelCanvas.qml | A:polygonRegionMode | S:-
 
 ===/<repository>/src/data/qml/review/===
 ClassFilterDelegate.qml[DU3T]: F:展示复核类别色块和编辑删除按钮 | R:code:src/data/qml/review/ClassFilterView.qml | A:clicked,editClicked,deleteClicked | S:-
 ClassFilterView.qml[DU4S]: F:按类别应用或清除全局标注筛选并接入类别编辑与删除操作 | R:code:src/data/GlobalFilter.cpp,code:src/data/qml/label/LabelClassCrudHost.qml | A:dataManager,clearClassFilter | S:删除当前激活筛选类别时自动清除GlobalFilter中的LabelClass过滤状态
-LabelInstanceThumbnail.qml[DU5L]: F:渲染标注ROI图像、矩形多边形轮廓和增强效果 | R:code:src/data/LabelInstanceImageProvider.cpp | A:labelId,labelData,providerCacheKey | S:分类模式不绘制区域；边距与轮廓使用同一裁剪坐标
+LabelInstanceThumbnail.qml[DU5L]: F:为复核实例渲染裁剪图及框、多边形或像素 Mask 叠层 | R:code:src/data/LabelInstanceImageProvider.cpp,code:src/data/MaskOverlayItem.cpp,code:src/ui/qml/PolygonOverlay.qml | A:labelId,labelData,providerCacheKey | S:像素和多边形叠层共享缩略图裁剪视口和实际绘制尺寸；分类隐藏区域
 LabelInstancesGridView.qml[DU5L]: F:提供标注网格选择、缩放、搜索聚类与删除操作 | R:code:src/data/qml/review/LabelInstanceThumbnail.qml | A:dataManager,featureManager | S:图片提供器URL绑定项目缓存身份，避免跨项目复用缩略图
 ReviewAdjustmentPanel.qml[DU4S]: F:调整复核缩略图比例、边距、亮度和对比度 | R:code:config/settings/DataSettings.yaml | A:refreshSettings | S:-
 SelectedLabelsInfoPanel.qml[DU4S]: F:展示所选标注统计并支持批量下拉修改Tag与类别 | R:code:src/data/DataViewModels.cpp,code:src/data/qml/component/LabelTagSelector.qml,code:src/data/qml/label/LabelClassSelector.qml | A:dataManager | S:-
 
 ===/<repository>/src/database/===
 CMakeLists.txt[FV6T]: F:构建数据库库并将唯一SQL建表源打入Qt资源 | R:code:src/database/DatabaseSchema.cpp | A:dltool_database | S:SQL资源前缀为/dltool/database/schema，不生成QML模块
-DataBase.cpp[PD8L]: F:统一连接池、项目持久化门面及跨仓储原子工作流 | R:code:src/database/Repositories/DatabaseContext.h,code:src/database/DatabaseSchema.cpp | A:DataBase,ProjectDataBase,SettingsDataBase,RecentProjectsDataBase | S:连接忙等待5秒；原子拆分遇取消或目标冲突时回滚并清空输出ID
+DataBase.cpp[PD8L]: F:维护项目连接池和持久化门面，统一裁决跨仓储原子操作 | R:code:src/database/Repositories/DatabaseContext.h,code:src/database/Repositories/LabelRepository.cpp,code:src/database/Repositories/TagRepository.cpp | A:ProjectDataBase,replaceLabelsAtomic,splitDatasetAtomic | S:几何更新、插入、标签继承和删除共用事务，失败无新增 ID；目标不能重复
 DatabaseSchema.cpp[PD8L]: F:从DDL资源建立并严格校验各类SQLite schema | R:code:src/database/include/database/DatabaseSchema.h,code:src/database/include/database/ddl/create_project.sql | A:ensureSchema,ensureSettingsTable | S:当前版本1，拒绝更高版本；初始化迁移在BEGIN IMMEDIATE内校验成功才提交
 DatabaseSqliteUtils.cpp[PD6M]: F:复用模型任务参数和数据集选择的SQL读写 | R:code:src/database/DatabaseValueUtils.cpp | A:readParams,replaceParams,readDatasets,replaceDatasets | S:只接受train_params或test_params；替换在事务中先清后写
 DatabaseSqliteUtils.h[PD5T]: F:声明模型任务schema和参数选择持久化内部接口 | R:code:src/database/DatabaseSqliteUtils.cpp | A:ensureModelSchema,ensureTaskSchema | S:-
@@ -330,7 +347,7 @@ DatasetRepository.cpp[PD6S]: F:执行数据集增删改查和从属数据删除 
 DatasetRepository.h[PD5T]: F:声明数据集仓储及同事务跨实体删除接口 | R:code:src/database/Repositories/DatasetRepository.cpp | A:DatasetRepository | S:-
 ImageRepository.cpp[PD6M]: F:读写图像、归属和扩展数据并插入完整图像快照 | R:code:src/database/Repositories/ImageRepository.h,code:src/database/Repositories/TagIdCodec.h | A:ImageRepository | S:复制快照同步创建标注及其Tag关系，返回新的实体ID
 ImageRepository.h[PD5T]: F:定义图像批量查询、移动与复制快照的仓储契约 | R:code:src/database/Repositories/ImageRepository.cpp | A:ImageRepository | S:分批与取消检查由调用方负责
-LabelRepository.cpp[PD6L]: F:读写标注类别、实例和数据集使用的类别集合 | R:code:src/database/Repositories/LabelRepository.h | A:LabelRepository | S:数据集类别合并实例标注与图像级extra_data；删除标注先清Tag关联
+LabelRepository.cpp[PD6L]: F:读写标注和类别并在调用方事务中校验区域更新和批量删除 | R:code:src/database/Repositories/LabelRepository.h,code:src/database/DataBase.cpp | A:LabelRepository,updateLabelsData,deleteLabels | S:预编译区域更新直接调用 run_prepared_update 核对影响行数；删除先清标签关系，数量不符报错
 LabelRepository.h[PD5T]: F:声明类别、标注批量增删改查的仓储接口 | R:code:src/database/Repositories/LabelRepository.cpp | A:LabelRepository | S:所有方法复用门面传入的事务连接
 ModelRepository.cpp[PD6S]: F:读写项目模型UUID、框架、名称和修改时间 | R:code:src/database/Repositories/ModelRepository.h | A:ModelRepository | S:全量读取按数据库ID升序，输出数组在查询前清空
 ModelRepository.h[PD5T]: F:声明模型记录仓储的增删改查接口 | R:code:src/database/Repositories/ModelRepository.cpp | A:ModelRepository | S:-
@@ -341,7 +358,7 @@ TagRepository.cpp[PD6M]: F:持久化Tag类别与图像标注Tag集合的增删�
 TagRepository.h[PD5T]: F:声明Tag类别和图像标注关系的仓储读写与覆盖接口 | R:code:src/database/Repositories/TagRepository.cpp | A:TagRepository | S:事务由门面裁决，跨实体写入复用共享上下文
 
 ===/<repository>/src/database/include/database/===
-DataBase.h[PD8M]: F:定义连接池、项目原子操作及设置和近期项目持久化门面 | R:code:src/database/DataBase.cpp | A:DataBase,ProjectDataBase,SettingsDataBase,RecentProjectsDataBase | S:应用数据库位于可执行目录db子目录；原子操作以纯值快照跨线程
+DataBase.h[PD8L]: F:定义项目数据库、原子区域替换计划、连接池与设置近期项目门面 | R:code:src/database/DataBase.cpp | A:DataBase,ProjectDataBase,ReplaceLabelsPlan,replaceLabelsAtomic,SettingsDataBase | S:新标注 ID 仅在事务整体成功后返回；区域形态不增加 schema 版本
 DatabaseSchema.h[PD7T]: F:定义数据库种类、schema验证初始化和测试迁移钩子 | R:code:src/database/DatabaseSchema.cpp | A:SchemaKind,ensureSchema,ensureSettingsTable | S:DDL资源为建表与校验依据，未知版本直接失败
 ModelDataBase.h[PD6T]: F:公开模型训练参数、数据选择和测试任务索引存储 | R:code:src/database/ModelDataBase.cpp | A:ModelDataBase | S:项目库仍是模型元数据唯一来源
 ModelDatabaseTypes.h[DD6T]: F:定义模型数据选择、测试任务和预测持久化记录值 | R:code:src/database/ModelDataBase.cpp | A:DatasetSelectionRecord,ModelTestTaskRecord,TaskInfoRecord,PredictionRecord | S:空class_ids表示未选类别，不能按整个数据集解释
@@ -396,7 +413,7 @@ RoiSearchController.cpp[AA6M]: F:适配标注ROI特征收集、检索和结果�
 SearchControllerBase.cpp[AW7L]: F:统一搜索校验、冻结请求、后台执行和结果进度收敛 | R:code:src/feature/include/feature/SearchControllerBase.h,code:src/feature/SearchControllerUtils.cpp | A:search,shutdown,requestShutdown | S:关闭幂等并等待搜索线程；关闭后不向全局进度投递迟到消息
 SearchControllerUtils.cpp[CA6L]: F:转换检索聚类设置、索引路径、ROI及进度结果 | R:code:src/feature/SearchControllerUtils.h | A:indexPathForRequest,roiItemFromLabelData,sortedSearchResultIds | S:FAISS GPU配置强制RAM存储，避免不支持的磁盘组合
 SearchControllerUtils.h[CA5M]: F:定义特征配置值与路径、ROI和进度转换接口 | R:code:src/feature/SearchControllerUtils.cpp | A:ImageSearchBaseSettings,ImageClusterSettings,RoiClusterSettings | S:-
-SmartAnnotationController.cpp[AA7L]: F:异步加载缓存SAM预测器并执行点框提示与轮廓后处理 | R:code:src/feature/include/feature/SmartAnnotationController.h,code:src/common/MaskPolygonUtils.cpp | A:infer,clearCache,shutdown | S:提示点上限16；请求ID隔离迟到结果，模型键包含运行时和精度
+SmartAnnotationController.cpp[AA7L]: F:异步管理 SAM 预测器与点框推理，将原生像素结果映射回源图 | R:code:src/data/DatasetIO.cpp,code:src/common/MaskRle.cpp,code:src/feature/include/feature/SmartAnnotationController.h | A:infer,clearCache,shutdown | S:视野内掩膜先还原 ROI 尺寸再平移至源图；完整像素载荷与展示轮廓分离，请求身份隔离迟到结果
 
 ===/<repository>/src/feature/include/feature/===
 FeatureDataProvider.h[ID5T]: F:公开特征控制器读取图像、标注及项目路径的适配接口 | R:code:src/feature/FeatureDataProvider.cpp | A:FeatureDataProvider | S:-
@@ -445,7 +462,7 @@ EvaluationArtifactCache.cpp[CP7S]: F:缓存阈值、TIFF最大分数、完整分
 EvaluationCharts.cpp[KA6L]: F:生成PR、分数分布、阈值指标与混淆图表描述 | R:code:src/model/EvaluationMatching.cpp,code:src/model/EvaluationThresholdSearch.cpp | A:evaluationConfusionCells | S:分数直方图固定24箱；阈值仅扩展坐标范围不参与计数
 EvaluationDataset.cpp[IA6L]: F:加载评估文件列表、数据库真值、预测及TIFF分数 | R:code:src/model/include/model/EvaluationDataset.h | A:readEvaluationScoreMap,EvaluationDiskIoTracker | S:图像列表按ID去重并限制规模；预测几何裁剪到有效图像边界
 EvaluationEngineRegistry.cpp[CA6T]: F:按任务方法创建异常、检测和分割评估引擎 | R:code:src/model/include/model/EvaluationEngineRegistry.h | A:registerEngine,createEngine | S:未注册方法返回空，不隐式替换引擎
-EvaluationGeometry.cpp[KA6L]: F:规范评估框、多边形、裁剪区域和归一化覆盖几何 | R:code:src/model/include/model/EvaluationGeometry.h | A:evaluationBoxMap,normalizedOverlayBounds | S:拒绝非有限坐标；覆盖范围限制在零到一
+EvaluationGeometry.cpp[KA6L]: F:规范评估几何、识别原生掩膜并提供框匹配及坐标投影 | R:code:src/model/include/model/EvaluationGeometry.h,code:src/data/DatasetIO.cpp | A:canonicalGeometry,evaluationBoxMap,normalizedOverlayBounds | S:原生真值标识为 mask/mrle，保留像素来源；识别该形态不改变现有基于外接框的匹配
 EvaluationImageRequestCache.cpp[CP6S]: F:按字节缓存评估图片并合并相同键的并发加载 | R:code:src/model/include/model/detail/EvaluationImageRequestCache.h | A:getOrCreate | S:加载异常唤醒等待者并清pending；过大图片不进缓存
 EvaluationMatching.cpp[KA7M]: F:实现可取消的贪心及匈牙利IoU匹配和按类别匹配 | R:code:src/model/include/model/EvaluationMatching.h | A:greedyIoUMatches,IncrementalHungarianMatcher,matchPredictions | S:IoU相等时按预测再真值索引稳定排序，匹配一对一
 EvaluationThresholdSearch.cpp[KA7S]: F:生成有效分数阈值候选并选取最佳microF1 | R:code:src/model/include/model/EvaluationThresholdSearch.h | A:evaluationThresholdCandidates,selectBestEvaluationThreshold | S:F1直接由计数计算；并列最优取更高阈值，追加无预测边界候选
@@ -462,7 +479,7 @@ InstanceMatchingEvaluationViewModel.cpp[DU5T]: F:从PR图表描述符派生可�
 JsonModel.cpp[IC6M]: F:根据JSON模型schema构建运行时训练测试参数与模型实例 | R:code:src/model/include/model/JsonModel.h,code:src/model/ModelParamsSchema.cpp | A:createJsonModel | S:加载或校验失败时记录日志并返回nullptr
 Logger.cpp[CO3T]: F:注册模型模块默认日志器 | R:code:src/model/include/model/Logger.h | A:registerLogger | S:-
 ModelCheckpoints.cpp[IC6L]: F:为动态参数枚举官方和用户模型权重并按元信息筛选 | R:code:src/model/include/model/ModelCheckpoints.h | A:registerModelCheckpointsProvider | S:provider键为model.checkpoints，包含框架架构及模型参数上下文
-ModelDatasetOrganizer.cpp[IA6L]: F:按框架组织训练验证测试文件列表、Mask和数据配置 | R:code:src/model/include/model/ModelDatasetOrganizer.h,code:src/common/include/common/JsonUtils.h | A:ModelDatasetOrganizer | S:仅在明确训练根内清理过期划分文件；框架布局显式选择
+ModelDatasetOrganizer.cpp[IA7L]: F:按训练框架组织样本、标注清单、提示与像素真值图 | R:code:src/model/include/model/ModelDatasetOrganizer.h,code:src/data/DatasetIO.cpp,code:src/common/MaskRle.cpp | A:ModelDatasetOrganizer,trainingMask | S:Mask 训练真值保留孔洞，不按外接框填充；只能表达轮廓的 YOLO 分割选最大外轮廓
 ModelDatasetSelection.cpp[DD6M]: F:转换模型数据选择树、值映射和数据库选择记录 | R:code:src/model/include/model/ModelDatasetSelection.h | A:readModelDatasetSelections,modelDatasetSelectionsFromDatabase | S:加载仅还原显式类别ID，未知split和负ID跳过
 ModelEvaluationModels.cpp[DU6L]: F:提供评估指标、图像、实例、混淆和图表Qt模型与筛选 | R:code:src/model/include/model/ModelEvaluationModels.h | A:EvaluationInstanceModel,EvaluationChartModel | S:混淆布局不变时增量通知；代理定位逐层映射至源记录
 ModelEvaluationProtocol.cpp[CA7L]: F:集中映射评估方法、字段、状态和图表协议及QML键 | R:code:src/model/include/model/ModelEvaluationProtocol.h | A:EvaluationProtocolKeys,methodKey,fieldName | S:未知或未支持任务映射Unknown，协议字符串由本模块统一提供
@@ -668,7 +685,7 @@ qtquickcontrols2.conf[FU3T]: F:选择Qt Quick Controls的Basic样式 | R:code:sr
 
 ===/<repository>/src/tool/qml/===
 Content.qml[AU6S]: F:按项目生命周期装配项目图库标注复核训练测试页 | R:code:src/project/Projects.cpp | A:shuttingDown,labelPageItem | S:项目generation变化重建页面；关闭阶段卸载领域页面
-Main.qml[AU6S]: F:装配主窗口、导航内容状态区和全局通知退出交互 | R:code:src/tool/qml/Content.qml,code:src/ui/include/ui/SignalHelper.h | A:- | S:退出确认后先标记内容关闭，再延后退出Qt事件循环
+Main.qml[AU6S]: F:装配窗口、导航、全局状态与通知，将退出请求提交给草稿保护 | R:code:src/tool/qml/Content.qml,code:src/data/qml/LabelPage.qml | A:leaveDraft | S:退出先处理未确认 Mask，再显示应用退出确认并按关闭顺序卸载页面
 
 ===/<repository>/src/tool/qml/footer/===
 Footer.qml[DU5S]: F:展示标注上下文、日志进度徽标并定位详情窗口 | R:code:src/tool/qml/footer/LogDialog.qml,code:src/tool/qml/footer/ProgressDialog.qml | A:showLabelStatus,labelImageName,labelDatasetName | S:-
@@ -679,7 +696,7 @@ ProgressInfoBadge.qml[DU3T]: F:显示活跃任务百分比并切换进度详情�
 
 ===/<repository>/src/tool/qml/header/===
 DropDownMenuButton.qml[DU6L]: F:统一筛选下拉选项、全选清空及全局条件状态同步 | R:code:src/data/GlobalFilter.cpp | A:model,filterType,globalFilter,showItemList | S:批量更新和勾选处理有独立抑制标志，避免同步时反复触发筛选
-Header.qml[AU6M]: F:组织页面导航、全局筛选、设置与任务中心入口 | R:code:src/data/GlobalFilter.cpp,code:src/tool/qml/header/TaskCenterWindow.qml | A:currentIndex | S:文件名筛选以180毫秒单次定时器合并输入
+Header.qml[AU6M]: F:协调顶层页面、筛选、设置和任务入口，允许标注页延后切换 | R:code:src/tool/qml/header/MenuTabBar.qml,code:src/tool/qml/Main.qml,code:src/data/GlobalFilter.cpp | A:currentIndex,leaveDraft | S:离开标注页需通过草稿处理；若被延期，保持原选项直到回调执行
 MenuTabBar.qml[CU3T]: F:提供横向标签导航与底部选中指示动画 | R:- | A:bgColor,highlightColor | S:-
 TaskCenterWindow.qml[DU6L]: F:展示项目任务表、类型状态筛选与任务操作 | R:code:src/model/TaskManager.cpp | A:taskManager,selectedTaskId | S:任务表直接使用TaskManager；项目关闭时清选择并关闭窗口
 
