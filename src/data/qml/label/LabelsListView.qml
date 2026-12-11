@@ -1,7 +1,9 @@
 import QtQuick
+import dltool.data
 
 Repeater {
     id: repeater
+    property int editingMaskLabelId: -1
     property real offsetX: 0
     property real offsetY: 0
     property real factor: 0
@@ -11,6 +13,7 @@ Repeater {
     delegate: Item {
         id: labelDelegate
 
+        readonly property bool isMask: labelData?.region_kind === "mask"
         property var labelData: model.data
         property color labelColor: model.color
         property bool labelSelected: modelBool(model.selected)
@@ -38,10 +41,19 @@ Repeater {
         y: repeater.offsetY + visibleTop * safeFactor
         width: Math.max(1, (visibleRight - visibleLeft) * safeFactor)
         height: Math.max(1, (visibleBottom - visibleTop) * safeFactor)
-        visible: labelData !== undefined && labelData !== null
+        visible: model.label_id !== repeater.editingMaskLabelId && labelData !== undefined && labelData !== null
                  && visibleRight > visibleLeft && visibleBottom > visibleTop
 
-        Canvas {
+        Loader {
+            anchors.fill: parent
+            active: labelDelegate.isMask
+            sourceComponent: MaskOverlayItem {
+                maskBlob: labelDelegate.labelData?.mask_blob ?? new ArrayBuffer(0)
+                offsetX: -labelDelegate.visibleLeft * factor; offsetY: -labelDelegate.visibleTop * factor; factor: labelDelegate.safeFactor
+                fillColor: labelDelegate.labelColor; fillOpacity: repeater.fillOpacity; selected: labelDelegate.labelSelected; hovered: labelDelegate.labelHovered; showBoundingBox: repeater.showBoundingBoxes
+            }
+        }
+        Loader {id: vectorLoader;active: !labelDelegate.isMask;anchors.fill:parent;sourceComponent: Canvas {
             id: canvas
             anchors.fill: parent
             antialiasing: true
@@ -52,20 +64,21 @@ Repeater {
             }
         }
 
-        onLabelDataChanged: canvas.requestPaint()
-        onLabelColorChanged: canvas.requestPaint()
-        onLabelSelectedChanged: canvas.requestPaint()
-        onLabelHoveredChanged: canvas.requestPaint()
-        onWidthChanged: canvas.requestPaint()
-        onHeightChanged: canvas.requestPaint()
-        onVisibleLeftChanged: canvas.requestPaint()
-        onVisibleTopChanged: canvas.requestPaint()
+        }
+        onLabelDataChanged: vectorLoader.item?.requestPaint()
+        onLabelColorChanged: vectorLoader.item?.requestPaint()
+        onLabelSelectedChanged: vectorLoader.item?.requestPaint()
+        onLabelHoveredChanged: vectorLoader.item?.requestPaint()
+        onWidthChanged: vectorLoader.item?.requestPaint()
+        onHeightChanged: vectorLoader.item?.requestPaint()
+        onVisibleLeftChanged: vectorLoader.item?.requestPaint()
+        onVisibleTopChanged: vectorLoader.item?.requestPaint()
 
         Connections {
             target: repeater
-            function onFactorChanged() { canvas.requestPaint() }
-            function onShowBoundingBoxesChanged() { canvas.requestPaint() }
-            function onFillOpacityChanged() { canvas.requestPaint() }
+            function onFactorChanged() { vectorLoader.item?.requestPaint() }
+            function onShowBoundingBoxesChanged() { vectorLoader.item?.requestPaint() }
+            function onFillOpacityChanged() { vectorLoader.item?.requestPaint() }
         }
 
         function toScreen(point) {
@@ -120,7 +133,7 @@ Repeater {
         }
 
         function paint(ctx) {
-            ctx.clearRect(0, 0, canvas.width, canvas.height)
+            ctx.clearRect(0, 0, labelDelegate.width, labelDelegate.height)
             if (!labelData) {
                 return
             }

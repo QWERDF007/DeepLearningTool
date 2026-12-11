@@ -1,7 +1,7 @@
 #include "../test_runner.h"
-
-#include "data/DatasetExportSource.h"
 #include "core/CoreDef.h"
+#include "data/DatasetExportSource.h"
+#include "data/DatasetIO.h"
 #include "model/ModelDatasetOrganizer.h"
 #include "model/ModelTaskTypes.h"
 
@@ -14,7 +14,6 @@
 #include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
-
 #include <algorithm>
 #include <map>
 #include <vector>
@@ -142,7 +141,14 @@ void populateSource(InMemoryExportSource &source, const QString &root)
     source.addImage(root, 102, 1, {{QStringLiteral("label_class_id"), 20},
                                    {QStringLiteral("label_class_name"), QStringLiteral("Scratch")},
                                    {QStringLiteral("group"), QStringLiteral("anomaly")} });
-    source.addLabel(101, 1001, 20, box(4, 3, 10, 8));
+    dltool::common::MaskRle mask(32, 24,
+                                 {
+                                     {3,  4, 13},
+                                     {4,  4,  4},
+                                     {4, 13, 13},
+                                     {5,  4, 13}
+    });
+    source.addLabel(101, 1001, 20, dltool::data::DatasetIO::maskToLabelData(mask));
     source.addLabel(102, 1002, 10, box(8, 4, 12, 9));
 }
 
@@ -259,6 +265,7 @@ private slots:
             QImage mask(mask_path);
             QVERIFY(!mask.isNull());
             QVERIFY(mask.pixelColor(6, 5).value() > 0);
+            QCOMPARE(mask.pixelColor(6, 4).value(), 0);
             if (framework == QStringLiteral("dinomaly2"))
             {
                 QCOMPARE(mask.pixelColor(6, 5).value(), 20);

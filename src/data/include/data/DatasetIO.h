@@ -1,5 +1,6 @@
 #pragma once
 
+#include "common/MaskRle.h"
 #include "dltool/data/Export.h"
 
 #include <QPointF>
@@ -57,6 +58,9 @@ struct DATA_API ExportDataset
 class DATA_API DatasetIO
 {
 public:
+    static bool                 isMask(const QVariantMap &data);
+    static QVariantMap          maskToLabelData(const common::MaskRle &mask, const QByteArray &blob = {});
+    static common::MaskRle      extractMaskRle(const QVariantMap &data, int width = 0, int height = 0);
     static std::vector<QString> scanImageFiles(const QString &image_dir);
     static std::vector<QString> scanJsonFiles(const QString &data_path);
     static bool                 getImageDimensions(const QString &image_path, int &width, int &height);

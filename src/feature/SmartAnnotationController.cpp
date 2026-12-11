@@ -2,6 +2,7 @@
 
 #include "common/MaskPolygonUtils.h"
 #include "common/Utils.h"
+#include "data/DatasetIO.h"
 #include "settings/GlobalSettings.h"
 #include "settings/SettingsValue.h"
 #include "ui/SignalHelper.h"
@@ -16,8 +17,8 @@
 #include <QLineF>
 #include <QMetaObject>
 #include <QPointF>
-#include <QPolygonF>
 #include <QPointer>
+#include <QPolygonF>
 #include <QRectF>
 #include <QSize>
 #include <QTemporaryFile>
@@ -339,14 +340,6 @@ QPointF mapInputPointToSource(const QPointF &point, const InferenceImageInput &i
                    input.source_rect.y() + point.y() / input.scale_y);
 }
 
-QRectF mapInputRectToSource(const QRectF &rect, const InferenceImageInput &input)
-{
-    if (!input.viewport_input)
-        return rect;
-    return QRectF(input.source_rect.x() + rect.x() / input.scale_x, input.source_rect.y() + rect.y() / input.scale_y,
-                  rect.width() / input.scale_x, rect.height() / input.scale_y);
-}
-
 std::vector<QPointF> mapInputPolygonToSource(const std::vector<QPointF> &polygon, const InferenceImageInput &input)
 {
     if (!input.viewport_input)
@@ -454,40 +447,6 @@ int positivePointOverlapCount(const std::vector<QPointF> &polygon, const std::ve
     return count;
 }
 
-/**
- * @brief 从二值 Mask 中计算外接矩形
- * @param mask 二值 Mask 数据
- * @param width 图像宽度
- * @param height 图像高度
- * @return 外接矩形，无前景时返回空矩形
- */
-QRectF boundingBoxFromMask(const std::vector<uint8_t> &mask, int width, int height)
-{
-    int x_min = width, y_min = height, x_max = -1, y_max = -1;
-
-    for (int y = 0; y < height; ++y)
-    {
-        for (int x = 0; x < width; ++x)
-        {
-            if (mask[static_cast<size_t>(y) * width + x] == 0)
-                continue;
-            x_min = std::min(x_min, x);
-            y_min = std::min(y_min, y);
-            x_max = std::max(x_max, x);
-            y_max = std::max(y_max, y);
-        }
-    }
-
-    if (x_max < x_min || y_max < y_min)
-        return {};
-    return QRectF(x_min, y_min, x_max - x_min + 1, y_max - y_min + 1);
-}
-
-/**
- * @brief 计算多边形面积（绝对值）
- * @param points 多边形顶点
- * @return 面积
- */
 /**
  * @brief 计算多边形有向面积
  * @param points 多边形顶点
@@ -611,51 +570,6 @@ QVariantList pointsToVariantList(const std::vector<QPointF> &points)
             {QStringLiteral("x"), point.x()},
             {QStringLiteral("y"), point.y()}
         });
-    return result;
-}
-
-/**
- * @brief 将 Mask 数据转换为行程编码格式（RLE）
- * @param mask 二值 Mask 数据
- * @param width 图像宽度
- * @param height 图像高度
- * @return RLE 格式的 QVariantList
- */
-QVariantMap maskRunToVariantMap(int x, int y, int width, const InferenceImageInput &input)
-{
-    if (!input.viewport_input)
-        return QVariantMap{
-            {    QStringLiteral("x"),     x},
-            {    QStringLiteral("y"),     y},
-            {QStringLiteral("width"), width}
-        };
-
-    return QVariantMap{
-        {     QStringLiteral("x"), input.source_rect.x() + static_cast<double>(x) / input.scale_x},
-        {     QStringLiteral("y"), input.source_rect.y() + static_cast<double>(y) / input.scale_y},
-        { QStringLiteral("width"),                     static_cast<double>(width) / input.scale_x},
-        {QStringLiteral("height"),                                            1.0 / input.scale_y}
-    };
-}
-
-QVariantList maskRunsToVariantList(const std::vector<uint8_t> &mask, int width, int height,
-                                   const InferenceImageInput &input)
-{
-    QVariantList result;
-    for (int y = 0; y < height; ++y)
-    {
-        const size_t row_offset = static_cast<size_t>(y) * width;
-        int          x          = 0;
-        while (x < width)
-        {
-            while (x < width && mask[row_offset + static_cast<size_t>(x)] == 0) ++x;
-            const int run_start = x;
-            while (x < width && mask[row_offset + static_cast<size_t>(x)] != 0) ++x;
-            const int run_width = x - run_start;
-            if (run_width > 0)
-                result.push_back(maskRunToVariantMap(run_start, y, run_width, input));
-        }
-    }
     return result;
 }
 
@@ -816,9 +730,9 @@ public:
             if (input_prompt_box)
                 intersectMaskWithBox(binary_mask, input_image_width, input_image_height, *input_prompt_box);
 
-            const int foreground_pixels
-                = static_cast<int>(std::count(binary_mask.begin(), binary_mask.end(), uint8_t{1}));
-            const QRectF input_bbox = boundingBoxFromMask(binary_mask, input_image_width, input_image_height);
+            using common::MaskRle;
+            auto         mask = MaskRle::fromBinaryMask(binary_mask.data(), input_image_width, input_image_height);
+            const QRectF input_bbox = mask.boundingBox();
             if (input_bbox.isEmpty())
                 throw std::runtime_error("SAM 没有生成有效 mask，请调整提示点或阈值");
 
@@ -850,15 +764,25 @@ public:
                 polygon = rectanglePoints(input_bbox);
             }
 
-            const QRectF         bbox           = mapInputRectToSource(input_bbox, image_input);
+            if (image_input.viewport_input)
+            {
+                const QRect roi  = image_input.source_rect.toRect();
+                auto        runs = mask.resized(roi.width(), roi.height()).runs();
+                for (auto &r : runs)
+                {
+                    r.row += roi.y();
+                    r.col_begin += roi.x();
+                    r.col_end += roi.x();
+                }
+                mask = MaskRle(image_width, image_height, std::move(runs));
+            }
+            const QRectF         bbox           = mask.boundingBox();
             std::vector<QPointF> output_polygon = mapInputPolygonToSource(polygon, image_input);
             output_polygon = postprocessContourPolygon(std::move(output_polygon), contour_options);
             if (output_polygon.size() < 3)
                 output_polygon = rectanglePoints(bbox);
 
-            const QVariantList mask_runs
-                = maskRunsToVariantList(binary_mask, input_image_width, input_image_height, image_input);
-
+            result.insert(data::DatasetIO::maskToLabelData(mask));
             if (stopping_.load(std::memory_order_acquire) || request.cancellationRequested())
                 return;
 
@@ -880,10 +804,9 @@ public:
             result[QStringLiteral("has_box_prompt")]   = request.prompt_box.has_value();
             result[QStringLiteral("mask_index")]       = mask_index;
             result[QStringLiteral("iou")]              = selected_iou;
-            result[QStringLiteral("mask_pixel_count")] = foreground_pixels;
+            result[QStringLiteral("mask_pixel_count")] = static_cast<qlonglong>(mask.pixelCount());
             result[QStringLiteral("mask_width")]       = image_width;
             result[QStringLiteral("mask_height")]      = image_height;
-            result[QStringLiteral("mask_runs")]        = mask_runs;
         }
         catch (const std::exception &e)
         {

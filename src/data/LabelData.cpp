@@ -1,7 +1,9 @@
 #include "data/LabelData.h"
 
 #include "LabelData.h"
+#include "common/MaskPolygonUtils.h"
 #include "core/CoreDef.h"
+#include "data/DatasetIO.h"
 
 #include <json.hpp>
 
@@ -265,8 +267,21 @@ int AnomalyLabelData_t::type() const
     return DeepLearningMethod::AnomalyDetection;
 }
 
+void SegLabelData_t::setMask(common::MaskRle m)
+{
+    mask_ = std::move(m);
+    points.clear();
+    blob_  = mask_.toByteArray();
+    auto b = mask_.pixelBounds();
+    x      = b.x();
+    y      = b.y();
+    width  = b.width();
+    height = b.height();
+}
 std::vector<uint8_t> SegLabelData_t::toBlob() const
 {
+    if (isMask())
+        return {blob_.begin(), blob_.end()};
     json point_array = json::array();
     for (const QPointF &point : points)
     {
@@ -290,6 +305,16 @@ std::vector<uint8_t> SegLabelData_t::toBlob() const
 
 void SegLabelData_t::fromBlob(const std::vector<uint8_t> &blob)
 {
+    if (common::MaskRle::isMaskBlob(blob))
+    {
+        common::MaskRle m;
+        if (!common::MaskRle::fromBlob(blob, m) || m.isEmpty())
+            throw std::invalid_argument("Invalid MRLE label");
+        setMask(std::move(m));
+        return;
+    }
+    mask_ = {};
+    blob_.clear();
     json j = json::from_bson(blob);
     x      = j.value<double>("x", -1);
     y      = j.value<double>("y", -1);
@@ -326,6 +351,13 @@ void SegLabelData_t::fromBlob(const std::vector<uint8_t> &blob)
 
 void SegLabelData_t::fromQVariantMap(const QVariantMap &data, const QRectF &image_rect)
 {
+    if (DatasetIO::isMask(data))
+    {
+        setMask(DatasetIO::extractMaskRle(data, qRound(image_rect.width()), qRound(image_rect.height())));
+        return;
+    }
+    mask_ = {};
+    blob_.clear();
     points = clippedPointsToImage(variantListToPoints(data.value("points")), image_rect);
 
     if (points.size() < 3)
@@ -349,21 +381,26 @@ void SegLabelData_t::fromQVariantMap(const QVariantMap &data, const QRectF &imag
 
 QVariantMap SegLabelData_t::dataMap()
 {
+    if (isMask())
+        return DatasetIO::maskToLabelData(mask_, blob_);
     return QVariantMap{
-        {          "x",                               x},
-        {          "y",                               y},
-        {      "width",                           width},
-        {     "height",                          height},
-        {"point_count", static_cast<int>(points.size())},
-        {     "points",     pointsToVariantList(points)},
+        {      "region_kind",                                            "polygon"},
+        {"region_type_label",                          QStringLiteral("多边形")},
+        {             "area", qlonglong(std::llround(common::polygonArea(points)))},
+        {                "x",                                                    x},
+        {                "y",                                                    y},
+        {            "width",                                                width},
+        {           "height",                                               height},
+        {      "point_count",                      static_cast<int>(points.size())},
+        {           "points",                          pointsToVariantList(points)},
     };
 }
 
 std::pair<std::vector<QString>, std::vector<QString>> SegLabelData_t::columns()
 {
     return {
-        std::vector<QString>{          "类别",      "顶点数", "X", "Y",  "宽度",   "高度"},
-        std::vector<QString>{"label_class_id", "point_count", "x", "y", "width", "height"}
+        std::vector<QString>{        "类别",            "形态", "面积(px)", "X", "Y", "宽度", "高度"},
+        std::vector<QString>{"label_class_id", "region_type_label",       "area", "x", "y",  "width", "height"}
     };
 }
 
@@ -657,6 +694,8 @@ bool SegLabelDataHelper::isInside(const QPointF &pos, const std::unique_ptr<Labe
     if (label_data_ptr == nullptr)
         return false;
     const SegLabelData_t *data = dynamic_cast<SegLabelData_t *>(label_data_ptr.get());
+    if (data && data->isMask())
+        return data->mask().contains(pos.x(), pos.y());
     if (data == nullptr || data->points.size() < 3)
         return false;
     if (!isPointNearLabelBounds(*data, pos))
@@ -679,6 +718,17 @@ QVariantMap SegLabelDataHelper::hitTestHandle(const QPointF &pos, const std::uni
     }
 
     const SegLabelData_t *data = dynamic_cast<SegLabelData_t *>(label_data_ptr.get());
+    if (data && data->isMask())
+    {
+        bool hit = data->mask().contains(pos.x(), pos.y());
+        return {
+            {    "found",                                            hit},
+            {     "mode",      hit ? EditMode::Move : EditMode::NoneMode},
+            {"direction",                          EditDirection::Inside},
+            {   "cursor", int(hit ? Qt::SizeAllCursor : Qt::ArrowCursor)},
+            {  "is_mask",                                           true}
+        };
+    }
     if (data == nullptr || data->points.empty())
     {
         return QVariantMap{
@@ -753,6 +803,25 @@ QVariantMap SegLabelDataHelper::hitTestHandle(const QPointF &pos, const std::uni
 QVariantMap SegLabelDataHelper::getEditedData(const QVariantMap &data, const QPointF &start, const QPointF &end,
                                               const QRectF &image_rect) const
 {
+    if (DatasetIO::isMask(data))
+    {
+        auto          map = data;
+        const QPointF delta
+            = end - start + QPointF(data.value("drag_accum_x").toDouble(), data.value("drag_accum_y").toDouble());
+        int dx = int(delta.x()), dy = int(delta.y());
+        if (dx || dy)
+        {
+            auto m  = DatasetIO::extractMaskRle(data);
+            auto b  = m.pixelBounds();
+            int  tx = std::clamp(dx, -b.left(), m.width() - 1 - b.right()),
+                ty  = std::clamp(dy, -b.top(), m.height() - 1 - b.bottom());
+            if (tx || ty)
+                map.insert(DatasetIO::maskToLabelData(m.translated(tx, ty)));
+        }
+        map["drag_accum_x"] = delta.x() - dx;
+        map["drag_accum_y"] = delta.y() - dy;
+        return map;
+    }
     std::vector<QPointF> points = variantListToPoints(data.value("points"));
     if (points.empty())
     {

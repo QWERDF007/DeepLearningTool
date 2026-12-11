@@ -28,7 +28,10 @@ ApplicationWindow {
         }
     }
 
+    function leaveDraft(next){if(content.labelPageItem)return content.labelPageItem.leaveDraft(next);next();return true}
+
     header: Header {
+        leaveDraft: window.leaveDraft
         id: _header
         width: parent.width
         // height: 48
@@ -87,7 +90,7 @@ ApplicationWindow {
 
     onClosing: function (close){
         close.accepted = false
-        exitDialog.open()
+        window.leaveDraft(function(){exitDialog.open()})
     }
 
     QuiContentDialog {

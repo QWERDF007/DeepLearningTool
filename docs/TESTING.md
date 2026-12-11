@@ -170,6 +170,14 @@ project-creation
 
 `set-python-env` 和 `data-roundtrip` 是可单独执行的测试层，不包含在 `full` 的主流程选择中。
 
+## Mask 实图验收
+
+[窗口测试](../tests/data/test_MaskCanvasUiFlow.cpp)默认使用仓库中的实拍磁瓦；可将 `DLT_MASK_TEST_IMAGE` 指向另一张原图，复测分割与异常画布。将 `DLT_MASK_EVIDENCE_DIR` 指向已有目录可保存复核缩略图。样本及对应真值见 [图像夹具](../tests/assets/model/)，贴边质量和 4K 局部耗时见 [分水岭测试](../tests/common/test_WatershedRefiner.cpp)。
+
+```powershell
+ctest --test-dir build -C Release -R "(mask_canvas_ui_flow|watershed_refiner)_tests$" --output-on-failure
+```
+
 ## 测试覆盖边界
 
 当前测试重点是模块行为、文件产物、项目级数据流和 PatchCore 训练/预测/评估链路。测试不等同于代码覆盖率报告，也不替代真实桌面环境验证。尚未由当前测试体系系统覆盖的方向包括：硬件/GPU 差异、损坏数据库和图片、极大数据集压力、所有 Python 失败/取消场景以及完整人工 UI 操作链路。

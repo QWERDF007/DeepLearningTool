@@ -17,7 +17,9 @@ Rectangle {
     height: 80
     color: QuiColor.Primary
 
-    property alias currentIndex: mainTabBar.currentIndex
+    property int currentIndex: 0
+    property var leaveDraft: function(next){next();return true}
+    onCurrentIndexChanged: if(mainTabBar.currentIndex!==currentIndex)mainTabBar.currentIndex=currentIndex
     property var globalFilter: ProjectManager.currentProject ? ProjectManager.currentProject.dataManager.globalFilter : null
     property FeatureManager featureManager: ProjectManager.currentProject ? ProjectManager.currentProject.featureManager : null
     property var imageSearch: featureManager ? featureManager.imageSearch : null
@@ -64,6 +66,7 @@ Rectangle {
             Layout.preferredHeight: 36
             MenuTabBar {
                 id: mainTabBar
+                onCurrentIndexChanged:{const target=currentIndex;if(target<0||target===header.currentIndex)return;if(header.currentIndex===2){header.leaveDraft(function(){header.currentIndex=target});if(header.currentIndex!==target)currentIndex=header.currentIndex}else header.currentIndex=target}
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Repeater {

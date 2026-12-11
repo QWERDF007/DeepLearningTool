@@ -11,8 +11,7 @@ Item {
 
     default property alias children: image.data
 
-    property bool isInit: false
-    property bool needFitInView: false
+    property bool needFitInView: true
     property bool isDragging: mouseArea.drag.active
     property bool scalable: true
     property real imageBrightness: 0.0
@@ -22,12 +21,6 @@ Item {
     
     property string currentImagePath: ""
 
-    property real imageSourceScale: {
-        if (image.source !== Qt.url("") && image.status === image.Ready) {
-            return Math.min(labelImage.height / image.sourceSize.height, labelImage.width / image.sourceSize.width)
-        }
-        return 1.0
-    }
     readonly property bool imageReady: currentImagePath.length > 0 && image.status === Image.Ready
 
     property real stepSize: {
@@ -45,7 +38,8 @@ Item {
         return Math.min(Math.max(baseStep * Math.pow(1.5, image.scale - 2), 0.1), 8.0)
     }
 
-    property var scaledImagePos: mapFromItem(image, 0, 0)
+    readonly property bool canFit: visible && imageReady && width > 0 && height > 0
+    onCanFitChanged: if (canFit && needFitInView) fitInView()
 
     property real from: 0.25
     property real to: 32
@@ -62,26 +56,12 @@ Item {
         source: currentImagePath ? Utils.toFileUrl(currentImagePath) : ""
         transformOrigin: Item.TopLeft
 
-        onXChanged: {
-            labelImage.updateImagePos()
-        }
-        onYChanged: {
-            labelImage.updateImagePos()
-        }
-        onScaleChanged: {
-
-        }
         onStatusChanged: {
-            if (image.status === Image.Ready) {
-                if (isInit) {
-                    labelImage.fitInView()
-                } else {
-                    needFitInView = true
-                }
-            }
+            if (status === Image.Ready && labelImage.needFitInView)
+                labelImage.fitInView()
         }
     }
-    
+
     // 应用亮度和对比度效果
     MultiEffect {
         source: image
@@ -114,7 +94,6 @@ Item {
         onWheel: function(event) {
             if (labelImage.scalable) {
                 labelImage.scaleImageByWheel(event)
-                labelImage.updateImagePos()
             }
         }
     }
@@ -124,27 +103,16 @@ Item {
      * @param scale
      */
     function scaleInCenter(scale) {
-        if (labelImage.width === 0 || labelImage.height === 0 || image.sourceSize.height === 0 || image.sourceSize.width === 0)
-            return
-        // 缩放后的原点
-        var scaleOrigin = mapToItem(image, 0, 0)
-        image.scale = Math.min(Math.max(from, scale), to)
-        var dx = (labelImage.width - image.sourceSize.width * image.scale) / 2
-        var dy = (labelImage.height - image.sourceSize.height * image.scale) / 2
-        var pos = mapFromItem(image, scaleOrigin)
-        // 按照差值移动一下图，使得图看起来在(0,0)处缩放
-        image.x -= pos.x
-        image.y -= pos.y
-        // 移动到窗口中央
-        image.x -= scaledImagePos.x - dx
-        image.y -= scaledImagePos.y - dy
-        // 不能将上述四条语句合并，因为 image.x/y 改变时会调用信号槽改变 scaledImagePos
+        if (canFit)
+            centerImage(Math.min(Math.max(from, scale), to))
     }
 
-    /**
-     * @brief 鼠标滚轮缩放图片, 更新图片位置
-     * @param wheel
-     */
+    function centerImage(scale) {
+        image.scale = scale
+        image.x = (width - image.sourceSize.width * scale) / 2
+        image.y = (height - image.sourceSize.height * scale) / 2
+    }
+
     function scaleImageByWheel(wheel) {
         if (labelImage.width === 0 || labelImage.height === 0 || image.sourceSize.height === 0 || image.sourceSize.width === 0)
             return
@@ -152,7 +120,6 @@ Item {
         var scaleOrigin = mapToItem(image, wheel.x, wheel.y)
         // 缩放
         var step = wheel.angleDelta.y / 120 * labelImage.stepSize
-        // _image.scale = Math.min(Math.max(from * scalableImage.imageSourceScale, _image.scale + step), to * scalableImage.imageSourceScale)
         image.scale = Math.min(Math.max(from, image.scale + step), to)
         // 鼠标位置相对于缩放后图像的位置
         var pos = mapFromItem(image, scaleOrigin)
@@ -161,62 +128,22 @@ Item {
         image.y -= pos.y - wheel.y
     }
     
-    /**
-     * @brief 更新缩放后的图像起始点
-     */
-    function updateImagePos() {
-        scaledImagePos = mapFromItem(image, 0, 0)
-    }
-
     function resetViewState() {
-        if (typeof image === "undefined" || image === null) {
-            return
+        needFitInView = true
+        if (image) {
+            image.x = 0
+            image.y = 0
+            image.scale = 1
         }
-        needFitInView = false
-        image.x = 0
-        image.y = 0
-        image.scale = 1.0
-        scaledImagePos = Qt.point(0, 0)
     }
 
-    /**
-     * @brief 图像适应窗口
-     */
     function fitInView() {
-        if (labelImage.width === 0 || labelImage.height === 0 || image.sourceSize.height === 0 || image.sourceSize.width === 0)
+        if (!canFit)
             return
-        labelImage.imageSourceScale = Math.min(labelImage.height / image.sourceSize.height, labelImage.width / image.sourceSize.width)
-        // 缩放后的原点
-        var scaleOrigin = mapToItem(image, 0, 0)
-        // 不设置, 图像无法适应窗口大小
-        image.scale = labelImage.imageSourceScale
-        var dx = (labelImage.width - image.sourceSize.width * image.scale) / 2
-        var dy = (labelImage.height - image.sourceSize.height * image.scale) / 2
-        var pos = mapFromItem(image, scaleOrigin)
-        // 按照差值移动一下图，使得图看起来在(0,0)处缩放
-        image.x -= pos.x
-        image.y -= pos.y
-        // 移动到窗口中央
-        image.x -= scaledImagePos.x - dx
-        image.y -= scaledImagePos.y - dy
+        centerImage(Math.min(width / image.sourceSize.width, height / image.sourceSize.height))
+        needFitInView = false
     }
 
-    // 执行顺序如下, 在可见情况下使图像适应窗口
-    // onWidthChanged -> onHeightChanged -> onCompleted -> onVisibleChanged ->
-    // onVisibleChanged -> onWidthChanged -> onHeightChanged
-    onVisibleChanged: {
-        if (visible && !isInit) {
-            isInit = true
-        }
-    }
-    onWidthChanged: {
-    }
-    onHeightChanged: {
-        if (visible && isInit && needFitInView) {
-            labelImage.fitInView()
-            needFitInView = false
-        }
-    }
     Component.onCompleted: {
         refreshSettings()
     }

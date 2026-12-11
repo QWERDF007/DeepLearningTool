@@ -12,6 +12,7 @@
   - `ImageTransferService`：收敛图像跨数据集复制、移动与删除，保证物理文件操作与仓储数据库更新的原子性；
   - `DatasetSplitService`：处理数据集按比例切分与划分子集；
   - `ClusterWritebackService`：接收特征聚类结果，按复制或移动策略写回对应数据集。
+- 区域形态操作见 [LabelShapeOperations.cpp](LabelShapeOperations.cpp)；画布草稿和提交入口见 [MaskEditSession.h](include/data/MaskEditSession.h) 和 [LabelCanvasMaskLayer.qml](qml/label/LabelCanvasMaskLayer.qml)。
 - 数据模型包括 `DatasetsListModel`、`ImageInstancesListModel`、`LabelClassesListModel`、`ImageTagsListModel`、`LabelInstancesListModel`、`ImageLabelsListModel`、`ImageLabelsTableModel`、`ImageInfoListModel`。
 - 标注数据抽象在 `LabelData_t` 和 `LabelDataHelper_t` 中，当前支持检测框和分割多边形两类数据编辑逻辑。
 - `GlobalFilter` 聚合数据集、图片标签、标注类别、图像级类别和图像搜索过滤模块，对图像和标注模型统一应用过滤。

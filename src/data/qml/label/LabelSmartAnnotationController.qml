@@ -312,12 +312,8 @@ Item {
             return
         }
 
-        if (segmentationMode && result.points && result.points.length >= 3) {
-            drawingItem.updateItem({
-                                       label_id: -1,
-                                       points: result.points,
-                                       color: drawingColor
-                                   })
+        if (segmentationMode) {
+            drawingItem.clearItem()
         } else {
             drawingItem.updateItem({
                                        label_id: -1,
@@ -376,14 +372,11 @@ Item {
         if (!geometry) {
             return null
         }
-        if (segmentationMode && inferResult.points && inferResult.points.length >= 3) {
-            return {
-                points: geometry.clonePoints(inferResult.points),
-                x: inferResult.x,
-                y: inferResult.y,
-                width: inferResult.width,
-                height: inferResult.height
-            }
+        if (segmentationMode) {
+            return inferResult.mask_blob ? {region_kind: "mask", mask_blob: inferResult.mask_blob,
+                mask_width: inferResult.image_width, mask_height: inferResult.image_height,
+                area: inferResult.mask_pixel_count, x: inferResult.x, y: inferResult.y,
+                width: inferResult.width, height: inferResult.height} : null
         }
         if (inferResult.width > 1 && inferResult.height > 1) {
             return {

@@ -163,7 +163,8 @@ public:
                    const std::vector<int64_t> &label_class_ids, const std::vector<QVariantMap> &data,
                    QString *err_msg = nullptr, bool defer_model_update = false);
 
-    void updateLabelsData(const std::vector<int64_t> &label_ids, const std::vector<int64_t> &image_ids,
+    void updateLabelsDataFromMemory(const std::vector<int64_t> &ids, std::vector<LabelData> values);
+    bool updateLabelsData(const std::vector<int64_t> &label_ids, const std::vector<int64_t> &image_ids,
                           const std::vector<QVariantMap> &data);
 
     void updateLabelsClass(const std::vector<int64_t> &label_ids, const std::vector<int64_t> &label_class_ids);

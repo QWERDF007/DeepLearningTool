@@ -33,6 +33,8 @@
 - `tag_classes`、`tags`：图像标签和标注标签。
 - `models`：模型 UUID、名称、框架、架构和扩展数据。
 
+标注形态的读写入口见 [LabelData](../src/data/LabelData.cpp)，像素编码见 [MaskRleCodec](../src/common/MaskRleCodec.cpp)，跨实例的原子变更见 [LabelShapeOperations](../src/data/LabelShapeOperations.cpp)。
+
 `ProjectDataBase` 是项目数据库的访问边界；`DataManager`、`ModelManager` 和项目 QML 不直接管理 SQLite 连接。数据集删除时，项目数据库访问层负责删除其关联的图片、标注和 Tag 关系。
 
 ## 模型目录

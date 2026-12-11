@@ -1,3 +1,4 @@
+import dltool.data
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -36,6 +37,7 @@ Item {
     readonly property bool imageError: thumbnail.status === Image.Error
     readonly property bool classificationMode: method === DeepLearningMethod.Classification
     readonly property bool hasValidLabelData: classificationMode || isLabelDataValid()
+    readonly property bool hasMaskLabelData: !classificationMode && hasValidLabelData && labelData.region_kind === "mask"
     readonly property bool hasPolygonLabelData: !classificationMode && hasValidLabelData
                                                 && labelData.points !== undefined
                                                 && labelData.points !== null
@@ -266,7 +268,7 @@ Item {
 
         anchors.fill: parent
         visible: !root.classificationMode &&
-                 !root.hasPolygonLabelData &&
+                 !root.hasPolygonLabelData && !root.hasMaskLabelData &&
                  hasValidLabelData && imageLoaded && !imageError &&
                  thumbnail.paintedWidth > 0 && thumbnail.paintedHeight > 0 &&
                  cropSize().valid
@@ -296,6 +298,7 @@ Item {
     }
 
     // 分割多边形与模型评估缩略图共用同一个坐标映射覆盖层。
+    MaskOverlayItem {anchors.fill:parent;visible:root.hasMaskLabelData && root.imageLoaded && !root.imageError;useViewportMode:true;coordinateViewport:polygonOverlay.coordinateViewport;sourceWidth:polygonOverlay.sourceWidth;sourceHeight:polygonOverlay.sourceHeight;paintedWidth:thumbnail.paintedWidth;paintedHeight:thumbnail.paintedHeight;maskBlob:root.hasMaskLabelData?root.labelData.mask_blob:new ArrayBuffer(0);fillColor:root.borderColor;fillOpacity:root.fillOpacity}
     PolygonOverlay {
         id: polygonOverlay
         anchors.fill: parent

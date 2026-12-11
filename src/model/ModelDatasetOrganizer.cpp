@@ -342,6 +342,15 @@ std::vector<QPointF> labelPolygon(const QVariantMap &label_data)
     };
 }
 
+using dltool::common::MaskRle;
+using dltool::data::DatasetIO;
+
+MaskRle trainingMask(const QVariantMap &data, int w, int h)
+{
+    return DatasetIO::isMask(data) ? DatasetIO::extractMaskRle(data, w, h)
+                                   : MaskRle::fromPolygons({labelPolygon(data)}, w, h);
+}
+
 QString fsSam2MaskPath(const QString &masks_dir, qint64 image_id, qint64 label_id)
 {
     return QDir(masks_dir).filePath(mappedValue(datasetFileNames(), DatasetFileName::Mask).arg(image_id).arg(label_id));
@@ -457,11 +466,10 @@ bool writeUltralyticsDatasetConfig(const QString &path, const QString &dataset_d
 QString writeFsSam2LabelMask(const QVariantMap &label_data, int image_width, int image_height, const QString &masks_dir,
                              qint64 image_id, qint64 label_id, QString *err_msg)
 {
-    const std::vector<QPointF> polygon = labelPolygon(label_data);
-    if (polygon.size() < 3)
+    const auto shape = trainingMask(label_data, image_width, image_height);
+    if (shape.isEmpty())
         return {};
-
-    const std::vector<uint8_t> mask = dltool::common::polygons2Mask({polygon}, image_width, image_height);
+    const auto mask = shape.toBinaryMask();
     if (mask.empty())
         return {};
 
@@ -476,7 +484,7 @@ QString writeFsSam2LabelMask(const QVariantMap &label_data, int image_width, int
     return cleanPath(path);
 }
 
-QString writeAnomalibImageMask(const std::vector<std::vector<QPointF>> &polygons, int image_width, int image_height,
+QString writeAnomalibImageMask(const std::vector<MaskRle> &masks, int image_width, int image_height,
                                const QString &masks_dir, qint64 image_id, QString *err_msg)
 {
     if (image_width <= 0 || image_height <= 0)
@@ -489,14 +497,14 @@ QString writeAnomalibImageMask(const std::vector<std::vector<QPointF>> &polygons
     const QString file_name = anomalibMaskFileName(image_id);
     const QString path      = QDir(masks_dir).filePath(file_name);
 
-    if (polygons.empty())
+    if (masks.empty())
     {
         if (QFile::exists(path))
             QFile::remove(path);
         return {};
     }
 
-    const std::vector<uint8_t> mask = dltool::common::polygons2Mask(polygons, image_width, image_height);
+    const std::vector<uint8_t> mask = MaskRle::unite(masks).toBinaryMask();
     if (mask.empty() || std::none_of(mask.cbegin(), mask.cend(), [](uint8_t value) { return value != 0; }))
     {
         if (QFile::exists(path))
@@ -514,9 +522,8 @@ QString writeAnomalibImageMask(const std::vector<std::vector<QPointF>> &polygons
     return file_name;
 }
 
-QString writeDinomaly2ImageMask(const std::map<qint64, std::vector<std::vector<QPointF>>> &class_polygons,
-                                int image_width, int image_height, const QString &masks_dir, qint64 image_id,
-                                QString *err_msg)
+QString writeDinomaly2ImageMask(const std::map<qint64, std::vector<MaskRle>> &class_masks, int image_width,
+                                int image_height, const QString &masks_dir, qint64 image_id, QString *err_msg)
 {
     if (image_width <= 0 || image_height <= 0)
     {
@@ -525,9 +532,8 @@ QString writeDinomaly2ImageMask(const std::map<qint64, std::vector<std::vector<Q
         return {};
     }
 
-    const int64_t        total = static_cast<int64_t>(image_width) * static_cast<int64_t>(image_height);
-    std::vector<uint8_t> result(static_cast<size_t>(total), 0);
-    for (const auto &[class_id, polygons] : class_polygons)
+    cv::Mat result = cv::Mat::zeros(image_height, image_width, CV_8U);
+    for (const auto &[class_id, masks] : class_masks)
     {
         // Mask 为 8 位灰度图，类别值必须落在 1..255 内（0 为背景）。
         if (class_id <= 0 || class_id > 255)
@@ -537,27 +543,14 @@ QString writeDinomaly2ImageMask(const std::map<qint64, std::vector<std::vector<Q
             return {};
         }
 
-        const std::vector<uint8_t> layer
-            = dltool::common::polygons2Mask(polygons, image_width, image_height, static_cast<uint8_t>(class_id));
-        if (layer.size() != result.size())
-        {
-            if (err_msg != nullptr)
-                *err_msg = QString("写入 Dinomaly2 mask 失败: 多边形栅格化尺寸不匹配, class_id=%1").arg(class_id);
-            return {};
-        }
-        for (size_t index = 0; index < result.size(); ++index)
-        {
-            if (layer[index] != 0)
-                result[index] = layer[index];
-        }
+        for (const auto &mask : masks) mask.paintInto(result, static_cast<uint8_t>(class_id));
     }
-
-    if (std::none_of(result.cbegin(), result.cend(), [](uint8_t value) { return value != 0; }))
+    if (cv::countNonZero(result) == 0)
         return {};
 
     const QString file_name = anomalibMaskFileName(image_id);
     const QString path      = QDir(masks_dir).filePath(file_name);
-    QImage        image(result.data(), image_width, image_height, image_width, QImage::Format_Grayscale8);
+    QImage        image(result.data, image_width, image_height, image_width, QImage::Format_Grayscale8);
     if (image.isNull() || !image.save(path))
     {
         if (err_msg != nullptr)
@@ -632,8 +625,8 @@ struct ImageExportContext
     QString                                             image_label_group;
     bool                                                has_anomaly_label{false};
     bool                                                selected_by_image_label{false};
-    std::vector<std::vector<QPointF>>                   anomaly_polygons;
-    std::map<qint64, std::vector<std::vector<QPointF>>> class_polygons;
+    std::vector<MaskRle>                                anomaly_masks;
+    std::map<qint64, std::vector<MaskRle>>              class_masks;
 };
 
 const ModelDatasetSelection *selectionForSplit(const ModelDatasetExportRequest &request, DatasetSplit split)
@@ -770,7 +763,10 @@ protected:
         node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::LabelClassGroup), class_group);
         node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::ClassIndex),
                     classIndex(label_class_id, ctx.class_indices));
-        node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::Data), QJsonObject::fromVariantMap(label_data));
+        auto fields = label_data;
+        fields.remove("mask_blob");
+        node.insert(mappedValue(genericLabelFieldNames(), GenericLabelField::Data),
+                    QJsonObject::fromVariantMap(fields));
         return node;
     }
 
@@ -1001,6 +997,15 @@ protected:
         Q_UNUSED(class_group)
         Q_UNUSED(err_msg)
 
+        if (DatasetIO::isMask(label_data))
+        {
+            const auto polygons = DatasetIO::extractMaskRle(label_data, image.width, image.height).toPolygons(true);
+            if (polygons.empty())
+                return LabelExportDecision::Skip;
+            label.insert(
+                mappedValue(genericLabelFieldNames(), GenericLabelField::Data),
+                QJsonObject::fromVariantMap(DatasetIO::pointsToLabelData(polygons.front(), image.width, image.height)));
+        }
         const QVariantMap yolo = labelYoloData(label_data, image.width, image.height);
         if (!yolo.isEmpty())
             label.insert(mappedValue(yoloLabelFieldNames(), YoloLabelField::Yolo), QJsonObject::fromVariantMap(yolo));
@@ -1141,9 +1146,9 @@ protected:
 
         if (isAnomalyGroup(class_group))
         {
-            std::vector<QPointF> polygon = labelPolygon(label_data);
-            if (polygon.size() >= 3)
-                image.anomaly_polygons.push_back(std::move(polygon));
+            auto region = trainingMask(label_data, image.width, image.height);
+            if (!region.isEmpty())
+                image.anomaly_masks.push_back(std::move(region));
         }
         return LabelExportDecision::Keep;
     }
@@ -1157,7 +1162,7 @@ protected:
         if (image.has_anomaly_label && ctx.split != DatasetSplit::Test)
         {
             QString mask_err;
-            writeAnomalibImageMask(image.anomaly_polygons, image.width, image.height, ctx.masks_dir, image.image_id,
+            writeAnomalibImageMask(image.anomaly_masks, image.width, image.height, ctx.masks_dir, image.image_id,
                                    &mask_err);
             if (!mask_err.isEmpty())
             {
@@ -1249,9 +1254,9 @@ protected:
         else
             ctx.anomaly_classes.insert(label_class_id);
 
-        std::vector<QPointF> polygon = labelPolygon(label_data);
-        if (polygon.size() >= 3)
-            image.class_polygons[label_class_id].push_back(std::move(polygon));
+        auto region = trainingMask(label_data, image.width, image.height);
+        if (!region.isEmpty())
+            image.class_masks[label_class_id].push_back(std::move(region));
         return LabelExportDecision::Keep;
     }
 
@@ -1262,10 +1267,10 @@ protected:
 
         // 掩膜按 image_id 写入共享 datasets；测试划分不导出掩膜，测试 GT 由评估端
         // 从项目数据库重建。
-        if (!image.class_polygons.empty() && ctx.split != DatasetSplit::Test)
+        if (!image.class_masks.empty() && ctx.split != DatasetSplit::Test)
         {
             QString mask_err;
-            writeDinomaly2ImageMask(image.class_polygons, image.width, image.height, ctx.masks_dir, image.image_id,
+            writeDinomaly2ImageMask(image.class_masks, image.width, image.height, ctx.masks_dir, image.image_id,
                                     &mask_err);
             if (!mask_err.isEmpty())
             {

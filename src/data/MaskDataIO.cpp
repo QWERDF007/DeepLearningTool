@@ -53,39 +53,6 @@ namespace {
 // Mask helpers
 // ============================================================================
 
-constexpr int kMaskThreshold = 1;
-
-bool isForeground(const QImage &image, int x, int y)
-{
-    if (x < 0 || y < 0 || x >= image.width() || y >= image.height())
-        return false;
-    return qGray(image.pixel(x, y)) >= kMaskThreshold;
-}
-
-QRect foregroundBoundingBox(const QImage &mask)
-{
-    int x_min = mask.width();
-    int y_min = mask.height();
-    int x_max = -1;
-    int y_max = -1;
-
-    for (int y = 0; y < mask.height(); ++y)
-    {
-        for (int x = 0; x < mask.width(); ++x)
-        {
-            if (!isForeground(mask, x, y))
-                continue;
-            x_min = std::min(x_min, x);
-            y_min = std::min(y_min, y);
-            x_max = std::max(x_max, x);
-            y_max = std::max(y_max, y);
-        }
-    }
-    if (x_max < x_min || y_max < y_min)
-        return {};
-    return QRect(x_min, y_min, x_max - x_min + 1, y_max - y_min + 1);
-}
-
 void addImageMapEntry(std::map<QString, QString> &image_by_stem, const QString &key, const QString &image_path)
 {
     const QString trimmed_key  = key.trimmed();
@@ -189,6 +156,13 @@ bool paintLabelToMask(QImage &mask, const QVariantMap &label_data, int value)
     if (mask.isNull() || value <= 0)
         return false;
 
+    if (DatasetIO::isMask(label_data))
+    {
+        auto    region = DatasetIO::extractMaskRle(label_data, mask.width(), mask.height());
+        cv::Mat target(mask.height(), mask.width(), CV_8U, mask.bits(), mask.bytesPerLine());
+        region.paintInto(target, static_cast<uchar>(value));
+        return true;
+    }
     QPainter painter(&mask);
     painter.setRenderHint(QPainter::Antialiasing, false);
     painter.setPen(Qt::NoPen);
@@ -209,6 +183,38 @@ bool paintLabelToMask(QImage &mask, const QVariantMap &label_data, int value)
 
     painter.fillRect(rect, QColor(value, value, value));
     return true;
+}
+
+struct MaskClass
+{
+    QString name, color;
+};
+
+std::map<int, MaskClass> maskClassPalette(const QString &annotation_dir)
+{
+    QDir dir(annotation_dir);
+    if (dir.dirName() == "masks")
+        dir.cdUp();
+    QFile file(dir.filePath("classes.json"));
+    if (!file.exists())
+        return {};
+    if (!file.open(QIODevice::ReadOnly))
+        throw std::runtime_error("无法读取 Mask 类别映射");
+    const auto  metadata = nlohmann::json::parse(file.readAll().toStdString());
+    const auto &classes  = metadata.at("classes");
+    if (metadata.at("mode") != "class_index" && classes.size() != 1)
+        return {};
+    std::map<int, MaskClass> palette;
+    for (const auto &entry : classes)
+    {
+        int  value = entry.at("value").get<int>();
+        auto name  = sanitizeName(QString::fromStdString(entry.at("name").get<std::string>()));
+        if (value < 1 || value > 255 || name.isEmpty()
+            || !palette.emplace(value, MaskClass{name, QString::fromStdString(entry.value("color", std::string()))})
+                    .second)
+            throw std::invalid_argument("无效的 Mask 类别映射");
+    }
+    return palette;
 }
 
 bool writeClassMetadata(const ExportDataset &dataset, const QString &output_dir, MaskOutputMode mode,
@@ -251,10 +257,9 @@ bool writeClassMetadata(const ExportDataset &dataset, const QString &output_dir,
 
 void MaskIO::startImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir)
 {
-    const double polygon_approx_epsilon_ratio = detail::maskImportPolygonApproxRatio();
     const int    thread_count                 = detail::dataIOThreadCount();
-    runInThread([this, dataset_id, image_dir, data_dir, polygon_approx_epsilon_ratio, thread_count]()
-                { doImport(dataset_id, image_dir, data_dir, polygon_approx_epsilon_ratio, thread_count); },
+    runInThread([this, dataset_id, image_dir, data_dir, thread_count]()
+                { doImport(dataset_id, image_dir, data_dir, thread_count); },
                 [this](const QString &) { emit importFinished(false, {}, {}); });
 }
 
@@ -293,6 +298,13 @@ void MaskIO::doScanLabelClasses(const QString &data_dir)
         }
 
         std::map<QString, QString> label_class_info;
+        const auto                 palette = maskClassPalette(annotation_dir);
+        if (!palette.empty())
+        {
+            for (const auto &[value, cls] : palette) label_class_info[cls.name] = cls.color;
+            emit labelClassesScanned(true, label_class_info, {});
+            return;
+        }
         int                        color_index = 0;
         int                        processed   = 0;
         for (const QString &mask_path : mask_files)
@@ -319,8 +331,7 @@ void MaskIO::doScanLabelClasses(const QString &data_dir)
     }
 }
 
-void MaskIO::doImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir,
-                      const double polygon_approx_epsilon_ratio, const int thread_count)
+void MaskIO::doImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir, const int thread_count)
 {
     try
     {
@@ -341,8 +352,10 @@ void MaskIO::doImport(int64_t dataset_id, const QString &image_dir, const QStrin
             return;
         }
 
+        const auto                 palette = maskClassPalette(annotation_dir);
         ImportBatchEmitter emitter(*this, dataset_id);
         std::map<QString, QString> label_class_colors;
+        for (const auto &[value, cls] : palette) label_class_colors[cls.name] = cls.color;
 
         int processed_masks       = 0;
         int valid_masks           = 0;
@@ -353,7 +366,6 @@ void MaskIO::doImport(int64_t dataset_id, const QString &image_dir, const QStrin
         {
             bool                       valid{false};
             QString                    image_path;
-            QString                    label_class_name;
             int                        image_width{0};
             int                        image_height{0};
             std::vector<ImportedLabel> labels;
@@ -375,29 +387,41 @@ void MaskIO::doImport(int64_t dataset_id, const QString &image_dir, const QStrin
                         if (!DatasetIO::getImageDimensions(result.image_path, result.image_width, result.image_height))
                             return;
 
-                        MaskGeometry geometry;
-                        if (!readMaskGeometry(mask_path, geometry, polygon_approx_epsilon_ratio))
+                        const QImage image = QImage(mask_path).convertToFormat(QImage::Format_Grayscale8);
+                        if (image.isNull())
                             return;
-
-                        result.label_class_name = sanitizeName(labelClassNameForMask(mask_path, data_dir));
-                        if (result.label_class_name.isEmpty())
-                            return;
-
-                        for (const auto &polygon : geometry.polygons)
+                        cv::Mat pixels(image.height(), image.width(), CV_8U, const_cast<uchar *>(image.constBits()),
+                                       image.bytesPerLine());
+                        auto    append = [&](const cv::Mat &binary, const QString &name)
                         {
-                            const QVariantMap label_data
-                                = maskToLabelData(polygon, geometry.mask_width, geometry.mask_height,
-                                                  result.image_width, result.image_height);
-                            if (label_data.isEmpty())
-                                continue;
-
-                            ImportedLabel imported_label;
-                            imported_label.label_class_name = result.label_class_name;
-                            imported_label.image_path       = result.image_path;
-                            imported_label.data             = label_data;
-                            result.labels.push_back(std::move(imported_label));
-                        }
-                        result.valid = !result.labels.empty();
+                            if (name.isEmpty())
+                                return;
+                            auto mask
+                                = common::MaskRle::fromCvMat(binary).resized(result.image_width, result.image_height);
+                            for (const auto &part : mask.splitConnectedComponents())
+                            {
+                                ImportedLabel label;
+                                label.image_path       = result.image_path;
+                                label.label_class_name = name;
+                                if (target_method_ == DeepLearningMethod::Detection)
+                                {
+                                    auto b     = part.pixelBounds();
+                                    label.data = DatasetIO::bboxToLabelData(b.x(), b.y(), b.width(), b.height(),
+                                                                            result.image_width, result.image_height);
+                                }
+                                else if (target_method_ == DeepLearningMethod::Segmentation
+                                         || target_method_ == DeepLearningMethod::AnomalyDetection)
+                                    label.data = DatasetIO::maskToLabelData(part);
+                                else
+                                    return;
+                                result.labels.push_back(std::move(label));
+                            }
+                        };
+                        if (palette.empty())
+                            append(pixels, sanitizeName(labelClassNameForMask(mask_path, data_dir)));
+                        else
+                            for (const auto &[value, cls] : palette) append(pixels == value, cls.name);
+                        result.valid = true;
                     },
                     [this](const std::size_t completed, const std::size_t total)
                     {
@@ -423,14 +447,14 @@ void MaskIO::doImport(int64_t dataset_id, const QString &image_dir, const QStrin
             {
                 ++valid_masks;
                 generated_label_count += static_cast<int>(result.labels.size());
-                if (label_class_colors.find(result.label_class_name) == label_class_colors.end())
-                    label_class_colors[result.label_class_name]
-                        = DatasetIO::generateDefaultColor(static_cast<int>(label_class_colors.size()));
-                emitter.pushLabelClass(result.label_class_name, label_class_colors[result.label_class_name]);
-
+                emitter.pushImage(result.image_path, result.image_width, result.image_height);
                 for (const ImportedLabel &label : result.labels)
                 {
-                    emitter.pushImage(result.image_path, result.image_width, result.image_height);
+                    const auto &name = label.label_class_name;
+                    if (!label_class_colors.count(name))
+                        label_class_colors[name]
+                            = DatasetIO::generateDefaultColor(static_cast<int>(label_class_colors.size()));
+                    emitter.pushLabelClass(name, label_class_colors[name]);
                     emitter.pushLabel(label);
                 }
             }
@@ -482,76 +506,6 @@ std::vector<QString> MaskIO::scanMaskFiles(const QString &mask_dir) const
     QDirIterator      it(mask_dir, filters, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) masks.push_back(it.next());
     return masks;
-}
-
-bool MaskIO::readMaskGeometry(const QString &mask_path, MaskGeometry &geometry,
-                              const double polygon_approx_epsilon_ratio) const
-{
-    const QImage mask = QImage(mask_path).convertToFormat(QImage::Format_Grayscale8);
-    if (mask.isNull())
-    {
-        spdlog::warn("无法读取 Mask: {}", mask_path.toUtf8().constData());
-        return false;
-    }
-
-    geometry.mask_width  = mask.width();
-    geometry.mask_height = mask.height();
-
-    geometry.bbox = foregroundBoundingBox(mask);
-    if (geometry.bbox.isNull() || geometry.bbox.isEmpty())
-        return false;
-
-    std::vector<uint8_t> binary_mask;
-    binary_mask.reserve(static_cast<size_t>(mask.width()) * static_cast<size_t>(mask.height()));
-    for (int y = 0; y < mask.height(); ++y)
-    {
-        const uchar *row = mask.constScanLine(y);
-        for (int x = 0; x < mask.width(); ++x)
-            binary_mask.push_back(row[x] >= kMaskThreshold ? uint8_t{1} : uint8_t{0});
-    }
-
-    std::vector<std::vector<QPointF>> polygons
-        = dltool::common::maskToPolygons(binary_mask, mask.width(), mask.height(), false, polygon_approx_epsilon_ratio);
-    if (!polygons.empty())
-    {
-        geometry.polygons = std::move(polygons);
-    }
-    else
-    {
-        const double left      = geometry.bbox.x();
-        const double top       = geometry.bbox.y();
-        const double right     = left + geometry.bbox.width();
-        const double bottom    = top + geometry.bbox.height();
-        const auto   rect_poly = dltool::common::geometry::rectangleToPolygon(QPointF(left, top), QPointF(right, bottom));
-        if (rect_poly.empty())
-            return false;
-        geometry.polygons = {rect_poly};
-    }
-
-    return true;
-}
-
-QVariantMap MaskIO::maskToLabelData(const std::vector<QPointF> &polygon, int mask_width, int mask_height,
-                                    int image_width, int image_height) const
-{
-    if (mask_width <= 0 || mask_height <= 0 || image_width <= 0 || image_height <= 0 || polygon.size() < 3)
-        return {};
-
-    const std::vector<QPointF> mapped_polygon
-        = dltool::common::geometry::mapPolygon(polygon, QSize(mask_width, mask_height), QSize(image_width, image_height));
-    const QRectF mapped_bounds = dltool::common::geometry::polygonBounds(mapped_polygon);
-    if (!mapped_bounds.isValid() || mapped_bounds.width() <= 0.0 || mapped_bounds.height() <= 0.0)
-        return {};
-
-    if (target_method_ == DeepLearningMethod::Detection)
-        return DatasetIO::bboxToLabelData(mapped_bounds.x(), mapped_bounds.y(), mapped_bounds.width(),
-                                          mapped_bounds.height(), image_width, image_height);
-
-    if (target_method_ == DeepLearningMethod::Segmentation || target_method_ == DeepLearningMethod::AnomalyDetection)
-        return DatasetIO::pointsToLabelData(mapped_polygon, image_width, image_height);
-
-    spdlog::warn("Mask 导入仅支持检测、分割和异常检测项目，当前项目类型: {}", target_method_);
-    return {};
 }
 
 QString MaskIO::labelClassNameForMask(const QString &mask_path, const QString &mask_root) const
@@ -705,7 +659,7 @@ void MaskIO::doExport(ExportDataset dataset, QString output_dir, QVariantMap opt
                         return;
                     }
 
-                    QImage mask(width, height, QImage::Format_ARGB32);
+                    QImage mask(width, height, QImage::Format_Grayscale8);
                     mask.fill(Qt::black);
                     const auto labels_it = labels_by_image_id_readonly.find(image.image_id);
                     if (labels_it != labels_by_image_id_readonly.end())
@@ -725,7 +679,7 @@ void MaskIO::doExport(ExportDataset dataset, QString output_dir, QVariantMap opt
 
                     const QString mask_name
                         = QString("%1.png").arg(QFileInfo(image_name_by_id_readonly.at(image.image_id)).completeBaseName());
-                    if (!mask.convertToFormat(QImage::Format_Grayscale8).save(QDir(masks_dir).filePath(mask_name), "PNG"))
+                    if (!mask.save(QDir(masks_dir).filePath(mask_name), "PNG"))
                     {
                         result.success = false;
                         result.error   = QString("写入 Mask 失败: %1").arg(mask_name);

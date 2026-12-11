@@ -1,35 +1,35 @@
-#include "feature/FeatureManager.h"
-#include "feature/FeatureDataProvider.h"
-#include "feature/ImageClusterController.h"
-#include "feature/ImageClusterDataProvider.h"
-#include "feature/ImageSearchController.h"
-#include "feature/RoiClusterController.h"
-#include "feature/RoiSearchController.h"
-#include "feature/RegionSearchController.h"
-#include "feature/SearchControllerBase.h"
-#include "feature/SmartAnnotationController.h"
 #include "SearchControllerUtils.h"
+#include "common/MaskRle.h"
 #include "core/CoreDef.h"
 #include "data/DataManager.h"
 #include "data/DataOperationWorkflow.h"
 #include "database/DataBase.h"
+#include "feature/FeatureDataProvider.h"
+#include "feature/FeatureManager.h"
+#include "feature/ImageClusterController.h"
+#include "feature/ImageClusterDataProvider.h"
+#include "feature/ImageSearchController.h"
+#include "feature/RegionSearchController.h"
+#include "feature/RoiClusterController.h"
+#include "feature/RoiSearchController.h"
+#include "feature/SearchControllerBase.h"
+#include "feature/SmartAnnotationController.h"
 #include "settings/GlobalSettings.h"
 #include "ui/ProgressManager.h"
 
 #include <inferrt/features/SAMImagePredictor.hpp>
 
-#include <QDateTime>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QImage>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QTest>
-#include <QSignalSpy>
 #include <QThread>
-
 #include <atomic>
 #include <condition_variable>
 #include <functional>
@@ -1148,8 +1148,10 @@ private slots:
 
         const QVariantList points = result.value(QStringLiteral("points")).toList();
         QVERIFY(points.size() >= 3);
-        const QVariantList mask_runs = result.value(QStringLiteral("mask_runs")).toList();
-        QVERIFY(!mask_runs.isEmpty());
+        dltool::common::MaskRle mask;
+        QVERIFY(dltool::common::MaskRle::fromByteArray(result.value(QStringLiteral("mask_blob")).toByteArray(), mask));
+        QCOMPARE(mask.pixelCount(), result.value(QStringLiteral("mask_pixel_count")).toLongLong());
+        QCOMPARE(mask.width(), result.value(QStringLiteral("image_width")).toInt());
 
         controller.shutdown();
         QVERIFY(settings->setFieldValue(field::SmartAnnotation::Enabled, old_enabled));
@@ -1220,8 +1222,10 @@ private slots:
         QVERIFY(!points.isEmpty());
         QVERIFY(points.size() >= 3);
 
-        const QVariantList mask_runs = result.value(QStringLiteral("mask_runs")).toList();
-        QVERIFY(!mask_runs.isEmpty());
+        dltool::common::MaskRle mask;
+        QVERIFY(dltool::common::MaskRle::fromByteArray(result.value(QStringLiteral("mask_blob")).toByteArray(), mask));
+        QCOMPARE(mask.pixelCount(), result.value(QStringLiteral("mask_pixel_count")).toLongLong());
+        QCOMPARE(mask.width(), result.value(QStringLiteral("image_width")).toInt());
 
         const double iou = result.value(QStringLiteral("iou")).toDouble();
         QVERIFY(iou > 0.0);
@@ -1232,11 +1236,8 @@ private slots:
         qInfo() << "[Evidence Ticket 29] Real SAM model inference verified:"
                 << "model=edge_sam"
                 << "runtime=tensorrt:0"
-                << "elapsed_ms=" << elapsed_ms
-                << "polygon_points=" << points.size()
-                << "mask_runs=" << mask_runs.size()
-                << "mask_pixels=" << pixel_count
-                << "iou=" << iou;
+                << "elapsed_ms=" << elapsed_ms << "polygon_points=" << points.size()
+                << "mask_runs=" << mask.runs().size() << "mask_pixels=" << pixel_count << "iou=" << iou;
 
         controller.shutdown();
         QVERIFY(settings->setFieldValue(field::SmartAnnotation::Enabled, old_enabled));

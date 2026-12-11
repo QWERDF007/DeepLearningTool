@@ -1,5 +1,6 @@
 #include "model/EvaluationGeometry.h"
 
+#include "data/DatasetIO.h"
 #include "model/ModelEvaluationProtocol.h"
 
 #include <QDir>
@@ -81,7 +82,12 @@ QVariantMap canonicalGeometry(const QVariantMap &source, const EvaluationBox &bo
     const QString type     = evaluationGeometryType(geometry);
     if (type.isEmpty())
     {
-        if (geometry.contains(evaluation::fieldName(evaluation::Field::Points)))
+        if (data::DatasetIO::isMask(geometry))
+        {
+            geometry.insert(evaluation::fieldName(evaluation::Field::Type), "mask");
+            geometry.insert(evaluation::fieldName(evaluation::Field::Format), "mrle");
+        }
+        else if (geometry.contains(evaluation::fieldName(evaluation::Field::Points)))
         {
             geometry.insert(evaluation::fieldName(evaluation::Field::Type), QStringLiteral("polygon"));
             geometry.insert(evaluation::fieldName(evaluation::Field::Format), QStringLiteral("points"));

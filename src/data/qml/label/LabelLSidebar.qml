@@ -77,6 +77,11 @@ Rectangle {
         }
 
         QuiTextIconButton {
+            Layout.alignment: Qt.AlignHCenter;Layout.preferredWidth:32;Layout.preferredHeight:32
+            enabled:sidebar.polygonToolEnabled;normalColor:sidebar.currentTool===LabelCanvasEnums.MaskTool?QuiColor.Highlight:QuiColor.Button
+            iconSource:QuiFontIcon.InkingTool;text:"绘制/编辑 Mask (F4)";onClicked:sidebar.toolSelected(LabelCanvasEnums.MaskTool)
+        }
+        QuiTextIconButton {
             id: smartAnnotationButton
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 32
@@ -84,7 +89,7 @@ Rectangle {
             enabled: sidebar.smartAnnotationEnabled
             normalColor: sidebar.currentTool === LabelCanvasEnums.SmartTool ? QuiColor.Highlight : QuiColor.Button
             iconSource: QuiFontIcon.Touchscreen
-            text: "智能标注 (F4)"
+            text: "智能标注 (F5)"
             onClicked: sidebar.openSmartAnnotationTools()
         }
 
@@ -94,7 +99,7 @@ Rectangle {
             Layout.preferredHeight: 32
             enabled: sidebar.fewShotLearningEnabled
             iconSource: QuiFontIcon.Robot
-            text: "小样本学习 (F5)"
+            text: "小样本学习 (F6)"
             onClicked: fewShotLearningDialog.openForStart()
         }
     }
@@ -153,7 +158,7 @@ Rectangle {
 
     Shortcut {
         enabled: sidebar.visible && sidebar.fewShotLearningEnabled
-        sequence: "F5"
+        sequence: "F6"
         onActivated: fewShotLearningDialog.openForStart()
     }
 

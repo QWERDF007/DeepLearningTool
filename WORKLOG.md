@@ -18,6 +18,20 @@
 
 ## 真实日志（最新在前）
 
+### 2026-12-11｜Mask 顶栏直达与实图验收
+
+- **目标**：补齐 Mask 标注顶栏的直接操作入口，以真实缺陷图验证画布交互、精修及检查页。
+- **当前状态**：形态顶栏和右键菜单共用[选区操作](src/data/qml/label/LabelShapeActions.qml)，五个像素工具可直接点击。已修复首次显示小图不居中、图像边界窄背景无种子，以及粗细相连裂纹的前景核受粗端影响。离线操作说明见[标注手册](docs/manual/guide_annotation.md)。
+- **验证证据**：Release `dltool` 构建、启动烟测、离线手册完整性和 14/14 个定向 CTest 通过。用 `DLT_MASK_TEST_IMAGE` 指定 3404×3292 实拍划痕运行 Windows 原生窗口测试，8/8 通过：含真实指针连续涂擦、撤销重做、Alt 滚轮、种子、右键新增、Enter 更新与切图。检查页横竖缩略图都命中 428/428 个真值像素，无多涂。四张磁瓦裂纹以 2 px 带宽精修后 IoU 均高于粗标；默认 8 px 在一张弱边界样本上由 0.589 降至 0.477。4K 局部精修和笔刷耗时中位数分别为 5.33 ms、0.15 ms。
+- **下一步**：`build/mask-acceptance/` 下的 `segmentation/segmentation.dlpro` 和 `anomaly/anomaly.dlpro` 可直接复查；两项目均经 `dltool.exe --project … --capture-screenshots …` 打开并加载 4/3 个标注，同目录保存原应用标注页与检查页截图。人工对操作手感和业务边界的认可仍需实际标注人员判断；自动化复跑入口见[测试文档](docs/TESTING.md#mask-实图验收)。
+
+### 2026-12-11｜分割与异常检测的原生 Mask 标注
+
+- **目标**：交付像素编辑、双形态持久化和导入、推理、训练数据链路。
+- **当前状态**：MRLE 与既有 Polygon 共用原项目表；画布支持刷写、填孔、三种贴边、撤销、编辑与离开草稿确认。形态转换、同图同类合并、按连通域拆分复用 [原子操作](src/data/LabelShapeOperations.cpp)。Mask PNG 与 COCO RLE 支持逐像素往返；LabelMe 与 YOLO 的轮廓格式有精度损失。入口见 [标注手册](docs/manual/guide_annotation.md)。
+- **验证证据**：Release 构建 `dltool`；`ctest --test-dir build -C Release -R "^(dltool_common_(geometry|mask_rle|watershed_refiner)|dltool_data_(data_geometry_formats|mask_edit_session|mask_canvas_ui_flow|label_class_ui_flow|data_ioexport|label_me_io)|dltool_database_database_repositories|dltool_model_(dataset|evaluation)|dltool_feature_lifecycle)_tests$|^tst_dltool_tool$" --output-on-failure` → 14/14。Windows 原生窗口画布 5/5（含分割与异常画布、切图保留/丢弃、双击和重开 SQLite）；`smartAnnotationRealModelInferenceVerification` 在 TensorRT 运行真实 EdgeSAM 成功。4096×3072 局部精修与笔刷中位数分别为 4.85 ms、0.13 ms。`build/bin/dltool.exe --smoke-test`、`tools/build_docs.py --output build/bin/doc` 和 `git diff --check` 均通过。
+- **下一步**：启动 `build/bin/dltool.exe`，在实际业务样本上用手册中的 F4 工具复核贴边手感；未逐项执行人工目视验收。
+
 ### 2026-12-08｜修复检查页类别筛选编辑删除、类别选择器刷新及适配 InferRT 新接口并重新部署
 
 - **目标**：修复【检查】页【类别筛选】修改/删除无响应、`LabelClassSelector` 改名/改色滞留旧值、顶部“按标签类别”筛选项未同步及当前图不含该类别时的表格全量冗余重刷；同步将 `src/feature/` 与设置 schema 适配至新版 `F:/tmp/InferRT` 接口并重新编译部署至 `F:\tmp\DeepLearningTool`。

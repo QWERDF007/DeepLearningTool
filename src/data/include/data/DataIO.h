@@ -196,8 +196,7 @@ private:
         QString name;
     };
 
-    void doImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir,
-                  double polygon_approx_epsilon_ratio, int thread_count);
+    void doImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir, int thread_count);
     void doScanLabelClasses(const QString &data_dir);
     void doExport(ExportDataset dataset, QString output_dir, int thread_count);
 
@@ -265,24 +264,11 @@ public:
                      const QVariantMap &options = {}) override;
 
 private:
-    struct MaskGeometry
-    {
-        QRect                             bbox;
-        std::vector<std::vector<QPointF>> polygons;
-        int                               mask_width{0};
-        int                               mask_height{0};
-    };
-
-    void doImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir,
-                  double polygon_approx_epsilon_ratio, int thread_count);
+    void doImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir, int thread_count);
     void doScanLabelClasses(const QString &data_dir);
     void doExport(ExportDataset dataset, QString output_dir, QVariantMap options, int thread_count);
 
     std::vector<QString>        scanMaskFiles(const QString &mask_dir) const;
-    bool                        readMaskGeometry(const QString &mask_path, MaskGeometry &geometry,
-                                                 double polygon_approx_epsilon_ratio) const;
-    QVariantMap                 maskToLabelData(const std::vector<QPointF> &polygon, int mask_width, int mask_height,
-                                                int image_width, int image_height) const;
     QString                     labelClassNameForMask(const QString &mask_path, const QString &mask_root) const;
     QString                     imageStemForMask(const QString &mask_path, const QString &mask_root,
                                                  const QString &mask_stem) const;

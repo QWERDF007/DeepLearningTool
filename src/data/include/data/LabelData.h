@@ -1,5 +1,6 @@
 #pragma once
 
+#include "common/MaskRle.h"
 #include "dltool/data/Export.h"
 
 #include <QObject>
@@ -64,6 +65,21 @@ public:
     static std::pair<std::vector<QString>, std::vector<QString>> columns();
 
     std::vector<QPointF> points;
+
+    bool isMask() const noexcept
+    {
+        return mask_.width() > 0;
+    }
+
+    const common::MaskRle &mask() const noexcept
+    {
+        return mask_;
+    }
+
+private:
+    void            setMask(common::MaskRle mask);
+    common::MaskRle mask_;
+    QByteArray      blob_;
 };
 
 class DATA_API AnomalyLabelData_t final : public SegLabelData_t

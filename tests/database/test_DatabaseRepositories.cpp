@@ -51,6 +51,7 @@ class DatabaseRepositoriesTest : public QObject
     Q_OBJECT
 
 private slots:
+    void shapeReplacementRollsBackTheWholePlan();
     /// 模型写入后重开数据库仍可读回（持久性与唯一约束）。
     void modelRoundtripPersistsAfterReopen();
 
@@ -69,6 +70,40 @@ private slots:
     /// 原子复制：中途取消时整个事务回滚，输出列表清空且各表零残留。
     void copyImagesAtomicCancellingMidwayPersistsNothing();
 };
+
+void DatabaseRepositoriesTest::shapeReplacementRollsBackTheWholePlan()
+{
+    RepositoryFixture f("shape");
+    QVERIFY2(f.isValid(), qPrintable(f.error()));
+    QString              err;
+    int64_t              dataset, cls, tag;
+    std::vector<int64_t> image;
+    QVERIFY(f.db()->addDataset("A", dataset, err));
+    QVERIFY(f.db()->addImages(dataset, {"image.png"}, image, err));
+    QVERIFY(f.db()->addLabelClass("A", "red", "", 0, {}, cls, err));
+    QVERIFY(f.db()->addTagClass("tag", {}, tag, err));
+    ProjectDataBase::ReplaceLabelsPlan initial;
+    initial.inserts.push_back({image.front(), cls, 2, {1}, {tag}});
+    std::vector<int64_t> ids;
+    QVERIFY2(f.db()->replaceLabelsAtomic(initial, ids, err), qPrintable(err));
+    QCOMPARE(ids.size(), size_t{1});
+    const auto kept = ids.front();
+    auto       plan = initial;
+    plan.updates.push_back({kept, {2}});
+    plan.delete_label_ids.push_back(kept + 100);
+    QVERIFY(!f.db()->replaceLabelsAtomic(plan, ids, err));
+    QVERIFY(ids.empty());
+    std::vector<int64_t>              images, classes, types;
+    std::vector<std::vector<uint8_t>> regions;
+    QVERIFY(f.db()->getAllLabels(ids, images, classes, types, regions, err));
+    QCOMPARE(ids, std::vector<int64_t>{kept});
+    QCOMPARE(regions.front(), std::vector<uint8_t>{1});
+    std::vector<int64_t>              tagged;
+    std::vector<std::vector<int64_t>> it, lt;
+    QVERIFY(f.db()->getAllTags(images, it, tagged, lt, err));
+    QCOMPARE(tagged, ids);
+    QCOMPARE(lt.front(), std::vector<int64_t>{tag});
+}
 
 void DatabaseRepositoriesTest::modelRoundtripPersistsAfterReopen()
 {

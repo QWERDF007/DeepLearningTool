@@ -18,6 +18,8 @@ Rectangle {
     readonly property string currentImageName: labelPageContent.currentImageName
     readonly property string currentDatasetName: labelPageContent.currentDatasetName
 
+    function leaveDraft(next){return labelPageContent.leaveDraft(next)}
+
     LabelPageContent {
         id: labelPageContent
         anchors.fill: parent

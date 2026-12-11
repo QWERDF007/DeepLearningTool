@@ -565,6 +565,19 @@ void LabelMeIO::doExport(ExportDataset dataset, QString output_dir, const int th
                             shape["description"] = "";
                             shape["flags"]       = nlohmann::json::object();
 
+                            if (DatasetIO::isMask(label.data))
+                            {
+                                const auto m        = DatasetIO::extractMaskRle(label.data);
+                                shape["group_id"]   = label.label_id;
+                                shape["shape_type"] = "polygon";
+                                for (const auto &poly : m.toPolygons())
+                                {
+                                    shape["points"] = nlohmann::json::array();
+                                    for (auto pt : poly) shape["points"].push_back({pt.x(), pt.y()});
+                                    json_data["shapes"].push_back(shape);
+                                }
+                                continue;
+                            }
                             const std::vector<QPointF> points
                                 = DatasetIO::variantListToPoints(label.data.value(QStringLiteral("points")));
                             if (points.size() >= 3)

@@ -2,12 +2,14 @@ import QtQuick
 import QtQuick.Controls
 
 import dltool.ui
+import dltool.data
 
 Item {
     id: drawItem
     anchors.fill: parent
     visible: false
 
+    property var maskData: null
     property int labelId: -1
 
     property real offsetX: 0
@@ -24,7 +26,9 @@ Item {
 
     onFillOpacityChanged: canvas.requestPaint()
 
+    MaskOverlayItem {anchors.fill:parent;visible:!!drawItem.maskData;maskBlob:drawItem.maskData?.mask_blob ?? new ArrayBuffer(0);fillColor:drawItem.strokeColor;fillOpacity:drawItem.fillOpacity;offsetX:drawItem.offsetX;offsetY:drawItem.offsetY;factor:drawItem.factor}
     Canvas {
+        visible: !drawItem.maskData
         id: canvas
         anchors.fill: parent
         antialiasing: true
@@ -65,6 +69,7 @@ Item {
     }
 
     function applyData(data) {
+        maskData = data.region_kind === "mask" ? data : null
         drawItem.visible = true
         drawItem.labelId = data.label_id ?? -1
         drawItem.strokeColor = data.color ?? "red"
@@ -95,6 +100,7 @@ Item {
     }
 
     function clearItem() {
+        maskData = null
         drawItem.visible = false
         drawItem.labelId = -1
         drawItem.ix = 0
@@ -106,6 +112,7 @@ Item {
     }
 
     function getData() {
+        if(maskData)return maskData
         let data = {
             label_id: drawItem.labelId,
             x: drawItem.ix,

@@ -13,6 +13,7 @@ SidebarPanelBase {
     title: "文件列表:"
     headerRightMargin: 10
 
+    property var leaveDraft: function(next){next()}
     property DataManager dataManager
     property ImageInstancesModel model: dataManager ? dataManager.imageInstances : null
     property ItemSelectionModel selection: model ? model.selection : null
@@ -90,7 +91,7 @@ SidebarPanelBase {
                  : "确定删除当前图像吗?"
         onPositiveClicked: function() {
             if (fileListView.dataManager) {
-                fileListView.dataManager.deleteSelectedImages()
+                fileListView.leaveDraft(function(){fileListView.dataManager.deleteSelectedImages()})
             }
         }
     }
@@ -112,10 +113,10 @@ SidebarPanelBase {
             hasLabels: model.hasLabels ? model.hasLabels : false
             onClicked: fileListView.switchToImage(index)
             onRightClicked: {
-                fileListView.switchToImage(index)
+                fileListView.switchToImage(index,function(){
                 fileListView.contextFileName = model.name ? model.name : ""
                 fileListView.contextFilePath = model.path ? model.path : ""
-                fileContextMenu.popup()
+                fileContextMenu.popup()})
             }
         }
 
@@ -130,13 +131,17 @@ SidebarPanelBase {
         }
     }
 
-    function switchToImage(index) {
+    function switchToImage(index, then) {
+        if(index===current){if(then)then();return}
+        leaveDraft(function(){
         if (selection && fileListView.model) {
             let newIndex = fileListView.model.index(index, 0)
             selection.select(newIndex, ItemSelectionModel.ClearAndSelect)
             selection.setCurrentIndex(newIndex, ItemSelectionModel.Select)
             fileListView.model.lastIndex = index
+            if(then)then()
         }
+        })
     }
 
     function copyText(text) {

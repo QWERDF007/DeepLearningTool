@@ -1,6 +1,7 @@
 import QtQuick
 
 import dltool.feature
+import dltool.data
 
 ClassificationLabelCanvas {
     id: labelCanvas
@@ -9,7 +10,7 @@ ClassificationLabelCanvas {
     property alias showBoundingBoxes: annotationLayer.showBoundingBoxes
     property alias actions: annotationLayer.actions
     property alias smartPromptMode: annotationLayer.smartPromptMode
-    readonly property bool drawingToolActive: annotationLayer.rectangleToolMode || annotationLayer.polygonToolMode
+    readonly property bool drawingToolActive: annotationLayer.rectangleToolMode || annotationLayer.polygonToolMode || labelCanvas.toolMode === LabelCanvasEnums.MaskTool
     labelClassShortcutHandler: function(classId, event) {
         if (drawingToolActive) {
             return selectDrawingClassByShortcut(event)

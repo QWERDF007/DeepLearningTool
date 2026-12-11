@@ -9,6 +9,7 @@ Item {
 
     property var canvas
     property var visuals
+    property var maskLayer
     property var smartLayer
     property var polygonLayer
     property var shapeEditor
@@ -58,6 +59,7 @@ Item {
             return
         }
 
+        canvas.maskEditor = Qt.binding(function(){return inputRouter.maskLayer})
         canvas.toolAvailableHandler = function(mode) { return inputRouter.isToolAvailable(mode) }
         canvas.toolModeChangedHandler = function() { inputRouter.handleToolModeChanged() }
         canvas.currentImageChangedHandler = function() { inputRouter.handleCurrentImageChanged() }
@@ -81,6 +83,7 @@ Item {
         if (mode === LabelCanvasEnums.RectangleTool) {
             return rectangleToolAvailable
         }
+        if (mode === LabelCanvasEnums.MaskTool) return polygonRegionMode
         if (mode === LabelCanvasEnums.PolygonTool) {
             return polygonRegionMode
         }
@@ -134,6 +137,7 @@ Item {
     }
 
     function handleToolKeyPressed(event) {
+        if(maskLayer?.key(event,true)){event.accepted=true;return true}
         if (smartLayer && smartLayer.handleKeyPressed(event)) {
             return true
         }
@@ -157,6 +161,7 @@ Item {
 
     function handleToolMousePressed(event) {
         let pos = canvas.geometry.getPosOnImage(event)
+        if(maskLayer?.press(pos,event))return true
         if (smartLayer && smartLayer.handleMousePressed(pos, event.button)) {
             event.accepted = true
             return true
@@ -178,6 +183,7 @@ Item {
         if (consumeSuppressedRelease()) {
             return true
         }
+        if(maskLayer?.release(event))return true
         if (smartLayer && smartLayer.handleMouseReleased(canvas.geometry.getPosOnImage(event), event.button)) {
             return true
         }
@@ -194,6 +200,7 @@ Item {
 
     function handleToolMousePositionChanged(event) {
         let pos = canvas.geometry.getPosOnImage(event)
+        if(maskLayer?.move(pos,event))return true
         if (smartLayer && smartLayer.handleMousePositionChanged(pos)) {
             return true
         }
@@ -209,6 +216,7 @@ Item {
     }
 
     function handleToolMouseDoubleClicked(event) {
+        if(selectToolMode && polygonRegionMode && event.button===Qt.LeftButton){const hits=canvas.imageLabelsList.getIndicesAt(canvas.geometry.getPosOnImage(event));const index=canvas.imageLabelsList.chooseIndex(hits);if(index.valid && maskLayer.openLabel(canvas.imageLabelsList.getData(index.row))){canvas.suppressNextRelease=true;return true}}
         if (polygonLayer && polygonLayer.handleDoubleClicked(event)) {
             canvas.suppressNextRelease = true
             return true
@@ -230,7 +238,7 @@ Item {
             return false
         }
         canvas.suppressNextRelease = false
-        canvas.interactionState = LabelCanvasEnums.Idle
+        canvas.interactionState = canvas.restingState
         return true
     }
 

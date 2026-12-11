@@ -17,6 +17,42 @@
 #include <cmath>
 
 namespace dltool::data {
+bool DatasetIO::isMask(const QVariantMap &data)
+{
+    return data.contains("region_kind") ? data.value("region_kind") == QStringLiteral("mask")
+                                        : data.contains("mask_blob");
+}
+
+QVariantMap DatasetIO::maskToLabelData(const common::MaskRle &m, const QByteArray &blob)
+{
+    if (m.isEmpty())
+        return {};
+    auto b = m.pixelBounds();
+    return {
+        {      "region_kind",                                  "mask"},
+        {"region_type_label",                  QStringLiteral("Mask")},
+        {             "area",               qlonglong(m.pixelCount())},
+        {                "x",                                   b.x()},
+        {                "y",                                   b.y()},
+        {            "width",                               b.width()},
+        {           "height",                              b.height()},
+        {       "mask_width",                               m.width()},
+        {      "mask_height",                              m.height()},
+        {        "mask_blob", blob.isEmpty() ? m.toByteArray() : blob}
+    };
+}
+
+common::MaskRle DatasetIO::extractMaskRle(const QVariantMap &data, int w, int h)
+{
+    common::MaskRle m;
+    if (isMask(data))
+    {
+        if (!common::MaskRle::fromByteArray(data.value("mask_blob").toByteArray(), m) || m.isEmpty())
+            throw std::invalid_argument("Invalid MRLE mask");
+        return w > 0 && h > 0 ? m.resized(w, h) : m;
+    }
+    return common::MaskRle::fromPolygons({variantListToPoints(data.value("points"))}, w, h);
+}
 
 std::vector<QString> DatasetIO::scanImageFiles(const QString &image_dir)
 {

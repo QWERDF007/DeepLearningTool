@@ -2013,6 +2013,84 @@ bool ProjectDataBase::addLabels(const std::vector<int64_t> &image_ids, const std
     }
 }
 
+bool ProjectDataBase::replaceLabelsAtomic(const ReplaceLabelsPlan &plan, std::vector<int64_t> &added_label_ids,
+                                          QString &err_msg) const
+{
+    added_label_ids.clear();
+    err_msg.clear();
+    if (!pool_)
+    {
+        err_msg = "项目数据库不可用";
+        return false;
+    }
+    try
+    {
+        auto                              db = pool_->get();
+        auto                              tx = sqlpp::start_transaction(db);
+        DatabaseContext                   ctx(db);
+        std::vector<int64_t>              ids;
+        std::vector<std::vector<uint8_t>> blobs;
+        std::set<int64_t>                 targets(plan.delete_label_ids.begin(), plan.delete_label_ids.end());
+        if (targets.size() != plan.delete_label_ids.size())
+        {
+            err_msg = "删除目标重复";
+            return false;
+        }
+        for (const auto &u : plan.updates)
+        {
+            if (!targets.insert(u.label_id).second)
+            {
+                err_msg = "标注目标重复";
+                return false;
+            }
+            ids.push_back(u.label_id);
+            blobs.push_back(u.region_blob);
+        }
+        if (!LabelRepository::updateLabelsData(ctx, ids, blobs, err_msg))
+        {
+            tx.rollback();
+            return false;
+        }
+        ids.clear();
+        blobs.clear();
+        std::vector<int64_t> classes, types, added;
+        for (const auto &i : plan.inserts)
+        {
+            ids.push_back(i.image_id);
+            classes.push_back(i.label_class_id);
+            types.push_back(i.region_type);
+            blobs.push_back(i.region_blob);
+        }
+        if (!ids.empty() && !LabelRepository::addLabels(ctx, ids, classes, types, blobs, added, err_msg))
+        {
+            tx.rollback();
+            return false;
+        }
+        std::map<int64_t, std::vector<int64_t>> tags;
+        for (size_t n = 0; n < added.size(); ++n)
+            for (auto tag : plan.inserts[n].tag_ids) tags[tag].push_back(added[n]);
+        for (const auto &[tag, labels] : tags)
+            if (!TagRepository::addTagsToLabels(ctx, labels, tag, err_msg))
+            {
+                tx.rollback();
+                return false;
+            }
+        if (!LabelRepository::deleteLabels(ctx, plan.delete_label_ids, err_msg))
+        {
+            tx.rollback();
+            return false;
+        }
+        tx.commit();
+        added_label_ids = std::move(added);
+        return true;
+    }
+    catch (const std::exception &e)
+    {
+        err_msg = QString::fromUtf8(e.what());
+        return false;
+    }
+}
+
 bool ProjectDataBase::updateLabelsData(const std::vector<int64_t>              &label_ids,
                                        const std::vector<std::vector<uint8_t>> &labels_data, QString &err_msg) const
 {

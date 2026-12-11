@@ -17,7 +17,7 @@ Rectangle {
         anchors.rightMargin: 2
         anchors.verticalCenter: parent.verticalCenter
         elide: Text.ElideRight
-        text: typeof mdata === "number" && isFinite(mdata) ? mdata.toFixed(2) : ""
+        text: typeof mdata === "number" && isFinite(mdata) ? (Number.isInteger(mdata) ? mdata.toString() : mdata.toFixed(2)) : (typeof mdata === "string" ? mdata : "")
         verticalAlignment: Text.AlignVCenter
     }
 

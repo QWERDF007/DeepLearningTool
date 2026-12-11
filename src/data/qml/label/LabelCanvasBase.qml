@@ -24,10 +24,14 @@ Item {
     property alias imageView: labelImage
     property alias geometry: canvasGeometry
     property alias canvasMouseArea: mouseArea
+    readonly property int restingState: maskEditor?.session.isEditingExisting ? LabelCanvasEnums.EditMask : LabelCanvasEnums.Idle
+    onRestingStateChanged: { if (interactionState === LabelCanvasEnums.Idle || interactionState === LabelCanvasEnums.EditMask) interactionState = restingState }
     property alias interactionState: mouseArea.interactionState
     property alias activeData: mouseArea.activeData
     property alias suppressNextRelease: mouseArea.suppressNextRelease
 
+    property var maskEditor: null
+    function leaveDraft(next){return maskEditor ? maskEditor.leave(next) : (next(),true)}
     property var toolAvailableHandler: function(mode) {
         return mode === LabelCanvasEnums.SelectTool
     }
@@ -64,11 +68,12 @@ Item {
     LabelImage {
         id: labelImage
         anchors.fill: parent
-        currentImagePath: imageInstances ? imageInstances.currentImagePath : ""
+        currentImagePath: labelView.maskEditor?.session.active ? labelView.maskEditor.draftPath : (imageInstances ? imageInstances.currentImagePath : "")
     }
 
     Keys.onPressed: function(event) { handleKeyPressed(event) }
     Keys.onReleased: function(event) {
+        if(maskEditor?.key(event,false)){event.accepted=true;return}
         if (event.key === Qt.Key_Control && !mouseArea.pressed) {
             mouseArea.cursorShape = Qt.ArrowCursor
         }
@@ -83,6 +88,7 @@ Item {
         property var activeData: null
         property bool suppressNextRelease: false
 
+        onWheel: function(event){if(maskEditor?.enabledTool && (event.modifiers & Qt.AltModifier)){maskEditor.session.adjustBrushSizeByWheel(event.angleDelta.y);event.accepted=true}else event.accepted=false}
         onPressed: function(event) { handleMousePressed(event) }
         onReleased: function(event) { handleMouseReleased(event) }
         onCanceled: function() { resetInteractionState() }
@@ -160,7 +166,7 @@ Item {
     }
 
     function handleMousePressed(event) {
-        if (mouseArea.interactionState !== LabelCanvasEnums.Idle) {
+        if (mouseArea.interactionState !== restingState) {
             return
         }
         if (event.button === Qt.MiddleButton
@@ -196,7 +202,7 @@ Item {
     function finishImageDragging(event) {
         setIdleCursor(event.modifiers)
         startPos = Qt.point(event.x, event.y)
-        mouseArea.interactionState = LabelCanvasEnums.Idle
+        mouseArea.interactionState = restingState
     }
 
     function setIdleCursor(modifiers) {
@@ -215,7 +221,7 @@ Item {
         if (mouseArea.interactionState === LabelCanvasEnums.Dragging) {
             mouseArea.cursorShape = Qt.ArrowCursor
         }
-        mouseArea.interactionState = LabelCanvasEnums.Idle
+        mouseArea.interactionState = restingState
         mouseArea.suppressNextRelease = false
     }
 
@@ -224,7 +230,9 @@ Item {
     }
 
     function setToolMode(mode) {
-        toolMode = isToolAvailable(mode) ? mode : LabelCanvasEnums.SelectTool
+        const target = isToolAvailable(mode) ? mode : LabelCanvasEnums.SelectTool
+        if(toolMode===target)return
+        if(toolMode===LabelCanvasEnums.MaskTool)leaveDraft(function(){toolMode=target});else toolMode=target
     }
 
     function activateToolMode(mode) {

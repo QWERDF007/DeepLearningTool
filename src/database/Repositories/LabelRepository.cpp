@@ -342,7 +342,7 @@ bool LabelRepository::addLabels(DatabaseContext &context, const std::vector<int6
 
 }
 
-bool LabelRepository::updateLabelsData(DatabaseContext &context, const std::vector<int64_t>              &label_ids,
+bool LabelRepository::updateLabelsData(DatabaseContext &context, const std::vector<int64_t> &label_ids,
                                        const std::vector<std::vector<uint8_t>> &labels_data, QString &err_msg)
 {
     if (label_ids.size() != labels_data.size())
@@ -352,19 +352,22 @@ bool LabelRepository::updateLabelsData(DatabaseContext &context, const std::vect
         return false;
     }
 
-    auto &db = context.db();
-        auto prepared_update = db.prepare(sqlpp::update(LabelsTable)
-                                              .set(LabelsTable.region = sqlpp::parameter(LabelsTable.region))
-                                              .where(LabelsTable.id == sqlpp::parameter(LabelsTable.id)));
+    auto &db              = context.db();
+    auto  prepared_update = db.prepare(sqlpp::update(LabelsTable)
+                                           .set(LabelsTable.region = sqlpp::parameter(LabelsTable.region))
+                                           .where(LabelsTable.id == sqlpp::parameter(LabelsTable.id)));
 
-        for (size_t i = 0; i < label_ids.size(); ++i)
+    for (size_t i = 0; i < label_ids.size(); ++i)
+    {
+        prepared_update.params.region = labels_data[i];
+        prepared_update.params.id     = label_ids[i];
+        if (db.run_prepared_update(prepared_update) != 1)
         {
-            prepared_update.params.region = labels_data[i];
-            prepared_update.params.id     = label_ids[i];
-            db(prepared_update);
+            err_msg = QString("标注不存在: %1").arg(label_ids[i]);
+            return false;
         }
-        return true;
-
+    }
+    return true;
 }
 
 bool LabelRepository::updateLabelsClass(DatabaseContext &context, const std::vector<int64_t> &label_ids,
@@ -391,8 +394,13 @@ bool LabelRepository::deleteLabels(DatabaseContext &context, const std::vector<i
     try
     {
         auto &db = context.db();
-            db(sqlpp::remove_from(TagsTable).where(TagsTable.labelId.in(sqlpp::value_list(label_ids))));
-            db(sqlpp::remove_from(LabelsTable).where(LabelsTable.id.in(sqlpp::value_list(label_ids))));
+        db(sqlpp::remove_from(TagsTable).where(TagsTable.labelId.in(sqlpp::value_list(label_ids))));
+        if (db(sqlpp::remove_from(LabelsTable).where(LabelsTable.id.in(sqlpp::value_list(label_ids))))
+            != label_ids.size())
+        {
+            err_msg = "待删除的标注不存在";
+            return false;
+        }
         return true;
     }
     catch (const std::exception &e)

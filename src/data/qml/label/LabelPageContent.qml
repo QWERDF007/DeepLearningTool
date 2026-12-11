@@ -109,7 +109,7 @@ Rectangle {
                     imageLevelClassEditing: page.anomalyImageLevelClassEditing()
                     drawingToolActive: page.activeLabelCanvas
                         && (page.activeLabelCanvas.toolMode === LabelCanvasEnums.RectangleTool
-                            || page.activeLabelCanvas.toolMode === LabelCanvasEnums.PolygonTool)
+                            || page.activeLabelCanvas.toolMode === LabelCanvasEnums.PolygonTool || page.activeLabelCanvas.toolMode === LabelCanvasEnums.MaskTool)
                 }
             }
 
@@ -137,6 +137,7 @@ Rectangle {
                     Layout.leftMargin: 42
                     Layout.preferredHeight: visible ? 42 : 0
                     visible: page.annotationToolbarVisible
+                    canvas: page.activeLabelCanvas
                     hasSelection: page.activeLabelCanvas && page.activeLabelCanvas.selection ? page.activeLabelCanvas.selection.hasSelection : false
                     showBoundingBoxes: page.currentShowBoundingBoxes()
                     onDeleteSelected: page.deleteSelectedLabels()
@@ -282,11 +283,13 @@ Rectangle {
                 SplitView.fillWidth: true
                 SplitView.minimumHeight: 200
                 SplitView.preferredHeight: visible ? parent.height / 4 - 20 : 0
+                onEditMaskRequested: label => page.activeLabelCanvas?.maskEditor?.openLabel(label)
                 visible: page.labelInstanceEditorVisible && hasSelection
                 dataManager: page.dataManager
             }
 
             FileListView {
+                leaveDraft: page.leaveDraft
                 SplitView.fillWidth: true
                 SplitView.minimumHeight: 200
                 SplitView.preferredHeight: parent.height / 4 - 20
@@ -295,6 +298,7 @@ Rectangle {
         }
     }
 
+    function leaveDraft(next){if(activeLabelCanvas?.maskEditor?.session.active)return activeLabelCanvas.leaveDraft(next);next();return true}
     function currentShowBoundingBoxes() {
         if (!annotationToolbarVisible || !activeLabelCanvas) {
             return false
@@ -305,6 +309,7 @@ Rectangle {
     }
 
     function sidebarStateText(toolMode, promptMode) {
+        if(toolMode===LabelCanvasEnums.MaskTool)return "编辑 Mask"
         if (toolMode === LabelCanvasEnums.RectangleTool) {
             return "绘制矩形"
         }
@@ -355,7 +360,7 @@ Rectangle {
         if (!anomalyMode || !activeLabelCanvas) {
             return true
         }
-        return activeLabelCanvas.toolMode !== LabelCanvasEnums.PolygonTool
+        return activeLabelCanvas.toolMode !== LabelCanvasEnums.PolygonTool && activeLabelCanvas.toolMode !== LabelCanvasEnums.MaskTool
     }
 
     function handleLabelClassShortcut(event) {

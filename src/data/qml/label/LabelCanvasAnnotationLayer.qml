@@ -33,6 +33,7 @@ Item {
 
     LabelCanvasContextMenu {
         id: labelCanvasActions
+        onEditMaskRequested: label => annotationLayer.canvas.maskEditor.openLabel(label)
         dataManager: annotationLayer.canvas ? annotationLayer.canvas.dataManager : null
         featureManager: annotationLayer.canvas ? annotationLayer.canvas.featureManager : null
         imageInstances: annotationLayer.imageInstances
@@ -58,6 +59,7 @@ Item {
         showBoundingBoxes: annotationLayer.showBoundingBoxes
         labelFillOpacity: annotationSettings.labelFillOpacity
         smartActive: smartLayer.active
+        editingMaskLabelId: maskLayer.session.editingLabelId
         smartResult: smartLayer.result
         smartPoints: smartLayer.points
         smartHoverPoint: smartLayer.hoverPoint
@@ -67,6 +69,7 @@ Item {
         smartMaskAlpha: annotationSettings.smartAnnotationMaskAlpha
     }
 
+    LabelCanvasMaskLayer {id:maskLayer;canvas:annotationLayer.canvas;afterAdded:annotationLayer.afterLabelAdded}
     LabelCanvasSelectionBridge {
         imageLabelsList: annotationLayer.imageLabelsList
         selection: annotationLayer.selection
@@ -113,6 +116,7 @@ Item {
 
     LabelCanvasAnnotationInputRouter {
         id: inputRouter
+        maskLayer: maskLayer
         canvas: annotationLayer.canvas
         visuals: annotationVisuals
         smartLayer: smartLayer
@@ -124,6 +128,7 @@ Item {
         afterLabelAdded: annotationLayer.afterLabelAdded
     }
 
+    Shortcut {enabled:canvas && canvas.visible && annotationLayer.polygonRegionMode;sequence:"F4";onActivated:canvas.activateToolMode(LabelCanvasEnums.MaskTool)}
     Shortcut {
         enabled: canvas && canvas.visible && annotationLayer.rectangleToolAvailable
         sequence: "F2"
@@ -138,7 +143,7 @@ Item {
 
     Shortcut {
         enabled: canvas && canvas.visible && annotationLayer.smartToolAvailable
-        sequence: "F4"
+        sequence: "F5"
         onActivated: canvas.activateToolMode(LabelCanvasEnums.SmartTool)
     }
 }

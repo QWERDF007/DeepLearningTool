@@ -28,6 +28,9 @@ SidebarPanelBase {
                                     && selectedLabelData.points !== undefined
                                     && selectedLabelData.points !== null
                                     && selectedLabelData.points.length > 0
+    readonly property bool maskSelection: selectedLabelData?.region_kind === "mask"
+    readonly property bool canEditBounds: hasSelection && !multiSelection && !polygonSelection && !maskSelection
+    signal editMaskRequested(var label)
     property bool _updating: false
 
     // 当选择改变时更新选中的标注数据
@@ -110,7 +113,7 @@ SidebarPanelBase {
 
     // 提交几何属性修改
     function commitGeometryChange(x, y, w, h) {
-        if (_updating || !dataManager || selectedLabelId === -1 || !selectedLabelData) return
+        if (_updating || !dataManager || selectedLabelId === -1 || !canEditBounds) return
         _updating = true
         let data = {
             x: x,
@@ -213,6 +216,16 @@ SidebarPanelBase {
                 }
             }
 
+            RowLayout {
+                visible: control.maskSelection || control.polygonSelection
+                QuiText { text: (control.selectedLabelData?.region_type_label ?? "") + " · " + (control.selectedLabelData?.area ?? 0) + " px" }
+                ToolButton {
+                    visible: control.maskSelection
+                    text: "编辑 Mask"
+                    onClicked: control.editMaskRequested(control.selectedLabelData)
+                }
+            }
+
             // X 行
             RowLayout {
                 Layout.fillWidth: true
@@ -232,7 +245,7 @@ SidebarPanelBase {
                     maxValue: 10000
                     step: 1
                     decimals: 0
-                    enabled: control.hasSelection && !control.multiSelection && !control.polygonSelection
+                    enabled: control.canEditBounds
 
                     onEditingFinished: {
                         control.commitGeometryChange(xEditor.value, yEditor.value, widthEditor.value, heightEditor.value)
@@ -259,7 +272,7 @@ SidebarPanelBase {
                     maxValue: 10000
                     step: 1
                     decimals: 0
-                    enabled: control.hasSelection && !control.multiSelection && !control.polygonSelection
+                    enabled: control.canEditBounds
 
                     onEditingFinished: {
                         control.commitGeometryChange(xEditor.value, yEditor.value, widthEditor.value, heightEditor.value)
@@ -286,7 +299,7 @@ SidebarPanelBase {
                     maxValue: 10000
                     step: 1
                     decimals: 0
-                    enabled: control.hasSelection && !control.multiSelection && !control.polygonSelection
+                    enabled: control.canEditBounds
 
                     onEditingFinished: {
                         control.commitGeometryChange(xEditor.value, yEditor.value, widthEditor.value, heightEditor.value)
@@ -313,7 +326,7 @@ SidebarPanelBase {
                     maxValue: 10000
                     step: 1
                     decimals: 0
-                    enabled: control.hasSelection && !control.multiSelection && !control.polygonSelection
+                    enabled: control.canEditBounds
 
                     onEditingFinished: {
                         control.commitGeometryChange(xEditor.value, yEditor.value, widthEditor.value, heightEditor.value)

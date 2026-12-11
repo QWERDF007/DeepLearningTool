@@ -10,10 +10,10 @@
 #include "GlobalFilter.h"
 #include "ImageTags.h"
 #include "Images.h"
+#include "ImportDatabaseWriter.h"
 #include "LabelClasses.h"
 #include "Labels.h"
 #include "ShortcutManager.h"
-#include "ImportDatabaseWriter.h"
 #include "dltool/data/Export.h"
 
 #include <QElapsedTimer>
@@ -72,7 +72,7 @@ class DATA_API DataManager : public QObject
     Q_PROPERTY(bool dataOperationRunning READ dataOperationRunning NOTIFY dataOperationRunningChanged FINAL)
 
 public:
-    using ImportFinishedHandler = std::function<void(bool, const QString &)>;
+    using ImportFinishedHandler    = std::function<void(bool, const QString &)>;
     using ImageOperationCompletion = std::function<void(bool, const QString &)>;
 
     DataManager(const int method, dltool::database::ProjectDataBase *database, const QString &project_dir,
@@ -245,8 +245,7 @@ public:
     Q_INVOKABLE QString isValidDatasetName(const QString &name, const int64_t dataset_id = -1) const;
     Q_INVOKABLE QString isValidClassName(const QString &name, const int64_t label_class_id = -1) const;
     Q_INVOKABLE QString isValidTagName(const QString &name, const int64_t tag_id = -1) const;
-    Q_INVOKABLE QString isValidTag(const QString &name, const QString &shortcut,
-                                   const int64_t tag_id = -1) const;
+    Q_INVOKABLE QString isValidTag(const QString &name, const QString &shortcut, const int64_t tag_id = -1) const;
 
     Q_INVOKABLE void addDataset(const QString &name);
     Q_INVOKABLE void updateDataset(const int64_t dataset_id, const QString &name);
@@ -281,35 +280,34 @@ public:
 
     struct ClusterTargetData
     {
-        QString target_dataset_name;
+        QString              target_dataset_name;
         std::vector<int64_t> image_ids;
     };
 
     struct ClusterWritebackRequest
     {
         std::vector<ClusterTargetData> targets;
-        bool is_copy{false};
+        bool                           is_copy{false};
     };
 
     struct ClusterWritebackResult
     {
-        bool success{false};
-        bool cancelled{false};
-        QString error;
-        size_t moved_image_count{0};
-        size_t copied_image_count{0};
-        size_t target_dataset_count{0};
-        std::vector<int64_t> created_dataset_ids;
-        std::map<QString, int64_t> dataset_ids_by_name;
+        bool                             success{false};
+        bool                             cancelled{false};
+        QString                          error;
+        size_t                           moved_image_count{0};
+        size_t                           copied_image_count{0};
+        size_t                           target_dataset_count{0};
+        std::vector<int64_t>             created_dataset_ids;
+        std::map<QString, int64_t>       dataset_ids_by_name;
         std::vector<LoadedImageInstance> copied_images;
         std::vector<LoadedLabelInstance> copied_labels;
     };
 
     using ClusterWritebackCompletion = std::function<void(const ClusterWritebackResult &result)>;
 
-    bool writebackClusterAsync(const ClusterWritebackRequest &request,
-                               QObject *callback_context,
-                               ClusterWritebackCompletion completion);
+    bool             writebackClusterAsync(const ClusterWritebackRequest &request, QObject *callback_context,
+                                           ClusterWritebackCompletion completion);
     Q_INVOKABLE void splitDataset(const int64_t dataset_id, const double train_ratio, const double validation_ratio,
                                   const double test_ratio, const bool use_validation);
 
@@ -339,12 +337,26 @@ public:
                           const std::vector<QVariantMap> &data, std::vector<int64_t> *added_label_ids,
                           QString *err_msg = nullptr);
     Q_INVOKABLE bool addLabel(const int64_t image_id, const int64_t label_class_id, const QVariantMap &data);
-    Q_INVOKABLE void updateLabels(const std::vector<int64_t> &label_ids, const std::vector<QVariantMap> &data);
-    Q_INVOKABLE void updateLabelsClass(const std::vector<int64_t> &label_ids,
-                                       const std::vector<int64_t> &label_class_ids);
-    Q_INVOKABLE void deleteLabels(const std::vector<int64_t> &label_ids);
-    Q_INVOKABLE void duplicateSelectedLabels();
-    Q_INVOKABLE bool setImageLabelClass(const int64_t image_id, const int64_t label_class_id);
+
+    enum ShapeAction
+    {
+        ToMask    = 1,
+        ToPolygon = 2,
+        Merge     = 4,
+        Split     = 8
+    };
+    Q_ENUM(ShapeAction)
+    Q_INVOKABLE int         shapeActionsFor(const std::vector<int64_t> &ids) const;
+    Q_INVOKABLE bool        convertLabelsToMask(const std::vector<int64_t> &ids);
+    Q_INVOKABLE bool        convertLabelsToPolygon(const std::vector<int64_t> &ids);
+    Q_INVOKABLE bool        mergeSelectedLabels(const std::vector<int64_t> &ids);
+    Q_INVOKABLE bool        splitMaskLabel(int64_t id);
+    Q_INVOKABLE bool        updateLabels(const std::vector<int64_t> &label_ids, const std::vector<QVariantMap> &data);
+    Q_INVOKABLE void        updateLabelsClass(const std::vector<int64_t> &label_ids,
+                                              const std::vector<int64_t> &label_class_ids);
+    Q_INVOKABLE void        deleteLabels(const std::vector<int64_t> &label_ids);
+    Q_INVOKABLE void        duplicateSelectedLabels();
+    Q_INVOKABLE bool        setImageLabelClass(const int64_t image_id, const int64_t label_class_id);
     Q_INVOKABLE QVariantMap getImageLevelLabelData(const int64_t image_id) const;
     Q_INVOKABLE void        refreshAnomalyImageClassesFromPolygons(const std::vector<int64_t> &image_ids,
                                                                    bool                        only_unset = false);
@@ -398,7 +410,7 @@ public:
 
     Q_INVOKABLE int64_t labelClassId(int64_t label_id) const;
 
-    QVariantMap labelData(int64_t label_id) const;
+    Q_INVOKABLE QVariantMap labelData(int64_t label_id) const;
 
     Q_INVOKABLE QString labelClassName(int64_t label_class_id) const;
 
@@ -422,8 +434,8 @@ public:
     using DatasetExportWork = std::function<void(const DatasetExportSource &, DataOperationWorkflow::Result &)>;
 
     DataOperationWorkflow::HandlePtr runDatasetExportAsync(QObject *context, DatasetExportRequest request,
-                                                           DataOperationWorkflow::Options options,
-                                                           DatasetExportWork work,
+                                                           DataOperationWorkflow::Options    options,
+                                                           DatasetExportWork                 work,
                                                            DataOperationWorkflow::Completion completion = {});
 
     void importMaskData(int64_t dataset_id, const QString &image_manifest_path, const QString &prediction_output_dir);
@@ -448,12 +460,13 @@ signals:
     void datasetSplitFinished(bool success, const QString &message);
 
 private:
-    void init(const int method);
-    void startAsyncLabelLoading();
+    bool                             applyShapeAction(ShapeAction action, const std::vector<int64_t> &ids);
+    void                             init(const int method);
+    void                             startAsyncLabelLoading();
     /// 装配用例服务共享上下文（模型构建完成后调用）。
-    DataManagerServices makeServices();
+    DataManagerServices              makeServices();
     DataOperationWorkflow::HandlePtr trackOperation(DataOperationWorkflow::HandlePtr handle);
-    void waitForDataIoOperations(const QList<QPointer<DataIO>> &operations);
+    void                             waitForDataIoOperations(const QList<QPointer<DataIO>> &operations);
     void commitLabelsLoaded(std::shared_ptr<std::vector<LoadedLabelInstance>> labels, bool success,
                             const QString &err_msg, qint64 elapsed_ms);
     void commitDatasetDeletion(const std::vector<int64_t> &dataset_ids, bool success, const QString &err_msg,
@@ -461,7 +474,7 @@ private:
 
     struct DatasetSplitCopyResult;
     void commitDatasetSplit(const std::shared_ptr<DatasetSplitCopyResult> &result,
-                            const DataOperationWorkflow::Result &operation);
+                            const DataOperationWorkflow::Result           &operation);
     void rebuildLabelRelations(bool notify_image_model = true);
 
     void requestDataOperationCancel();
@@ -525,17 +538,17 @@ private:
     bool labels_changed_during_loading_{false};
     bool labels_reload_after_dataset_deletion_{false};
 
-    bool dataset_deletion_running_{false};
-    bool data_operation_running_{false};
+    bool                                          dataset_deletion_running_{false};
+    bool                                          data_operation_running_{false};
     std::vector<DataOperationWorkflow::HandlePtr> operation_handles_;
-    bool                               shutting_down_{false};
-    bool                               cleaned_up_{false};
+    bool                                          shutting_down_{false};
+    bool                                          cleaned_up_{false};
 
     /// 用例服务（模块私有实现，见 src/data/DataManagerServices.h）。
-    std::unique_ptr<DataExportService>      export_service_;
-    std::unique_ptr<DataImportService>      import_service_;
-    std::unique_ptr<ImageTransferService>   image_transfer_service_;
-    std::unique_ptr<DatasetSplitService>    split_service_;
+    std::unique_ptr<DataExportService>       export_service_;
+    std::unique_ptr<DataImportService>       import_service_;
+    std::unique_ptr<ImageTransferService>    image_transfer_service_;
+    std::unique_ptr<DatasetSplitService>     split_service_;
     std::unique_ptr<ClusterWritebackService> cluster_writeback_service_;
 };
 

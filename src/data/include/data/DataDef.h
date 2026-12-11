@@ -20,8 +20,27 @@ public:
         RectangleTool = 1,
         PolygonTool   = 2,
         SmartTool     = 3,
+        MaskTool      = 4,
     };
     Q_ENUM(ToolMode)
+
+    enum MaskSubTool
+    {
+        BrushTool         = 0,
+        EraserTool        = 1,
+        FloodFillTool     = 2,
+        SnappingBrushTool = 3,
+        WatershedSeedTool = 4,
+    };
+
+    Q_ENUM(MaskSubTool)
+
+    enum BrushShape
+    {
+        CircleBrush = 0,
+        SquareBrush = 1,
+    };
+    Q_ENUM(BrushShape)
 
     enum InteractionState
     {
@@ -31,6 +50,7 @@ public:
         Dragging  = 3,
         ReadyEdit = 4,
         Editing   = 5,
+        EditMask  = 6,
     };
     Q_ENUM(InteractionState)
 

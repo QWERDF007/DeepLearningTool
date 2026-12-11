@@ -152,6 +152,9 @@ SidebarPanelBase {
 
     QuiMenu {
         id: tableViewMenu
+        LabelShapeMenu {
+            shapeActions: LabelShapeActions { manager: control.dataManager; labelModel: control.imageLabelsTable }
+        }
         width: 200
         QuiMenuItem {
             text: "删除选中标签"

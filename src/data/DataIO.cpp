@@ -184,20 +184,15 @@ void DataIO::updateProgress(int progress, const QString &message)
     const int effective_progress = min_progress_percent_
                                  + (clamped_progress * (max_progress_percent_ - min_progress_percent_) / 100);
 
-    if (!task_id_.isEmpty())
-    {
-        QMetaObject::invokeMethod(ui::ProgressManager::getInstance(), "updateProgress", Qt::QueuedConnection,
-                                  Q_ARG(int, effective_progress), Q_ARG(QString, task_id_));
-        QMetaObject::invokeMethod(ui::ProgressManager::getInstance(), "addMessage", Qt::QueuedConnection,
-                                  Q_ARG(int, spdlog::level::info), Q_ARG(QString, message), Q_ARG(QString, task_id_));
-    }
-    else
-    {
-        QMetaObject::invokeMethod(ui::ProgressManager::getInstance(), "updateProgress", Qt::QueuedConnection,
-                                  Q_ARG(int, effective_progress));
-        QMetaObject::invokeMethod(ui::ProgressManager::getInstance(), "addMessage", Qt::QueuedConnection,
-                                  Q_ARG(int, spdlog::level::info), Q_ARG(QString, message));
-    }
+    auto *manager = ui::ProgressManager::getInstance();
+    QMetaObject::invokeMethod(
+        manager,
+        [manager, effective_progress, message, task_id = task_id_]
+        {
+            manager->updateProgress(effective_progress, task_id);
+            manager->addMessage(spdlog::level::info, message, task_id);
+        },
+        Qt::QueuedConnection);
 }
 
 void DataIO::runInThread(std::function<void()> work, std::function<void(const QString &error)> on_failure)

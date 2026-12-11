@@ -1471,21 +1471,23 @@ bool DataManager::addLabelsInternal(const std::vector<int64_t> &image_ids, const
     return true;
 }
 
-void DataManager::updateLabels(const std::vector<int64_t> &label_ids, const std::vector<QVariantMap> &data)
+bool DataManager::updateLabels(const std::vector<int64_t> &label_ids, const std::vector<QVariantMap> &data)
 {
     if (isDataOperationRunning())
     {
         ui::SignalHelper::notifyWarn(QString("更新标注"), QString("当前已有数据操作正在进行中"));
-        return;
+        return false;
     }
     if (labels_loading_)
     {
         labels_changed_during_loading_ = true;
     }
     std::vector<int64_t> image_ids = label_source_->getImageIds(label_ids);
-    label_source_->updateLabelsData(label_ids, image_ids, data);
+    if (!label_source_->updateLabelsData(label_ids, image_ids, data))
+        return false;
     image_labels_list_->updateLabels(image_ids, label_ids);
     image_labels_table_->updateLabels(image_ids, label_ids);
+    return true;
 }
 
 void DataManager::updateLabelsClass(const std::vector<int64_t> &label_ids, const std::vector<int64_t> &label_class_ids)

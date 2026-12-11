@@ -211,96 +211,18 @@ bool readRleSize(const nlohmann::json &segmentation, int &height, int &width)
     return height > 0 && width > 0;
 }
 
-std::vector<int64_t> decodeCompressedRleCounts(const std::string &counts)
+common::MaskRle decodeCocoMask(const nlohmann::json &seg)
 {
-    std::vector<int64_t> decoded;
-    decoded.reserve(counts.size());
-
-    size_t pos = 0;
-    while (pos < counts.size())
-    {
-        int64_t value = 0;
-        int     shift = 0;
-        int     c     = 0;
-        bool    more  = false;
-        do
-        {
-            c = static_cast<unsigned char>(counts[pos++]) - 48;
-            value |= static_cast<int64_t>(c & 0x1F) << (5 * shift);
-            more = (c & 0x20) != 0;
-            ++shift;
-            if (!more && (c & 0x10))
-                value |= -1LL << (5 * shift);
-        }
-        while (more && pos < counts.size());
-
-        if (decoded.size() > 2)
-            value += decoded[decoded.size() - 2];
-        if (value < 0)
-            return {};
-        decoded.push_back(value);
-    }
-    return decoded;
-}
-
-bool decodeRleMask(const nlohmann::json &segmentation, std::vector<uint8_t> &mask, int &width, int &height)
-{
-    if (!segmentation.is_object() || !readRleSize(segmentation, height, width) || !segmentation.contains("counts"))
-        return false;
-
-    std::vector<int64_t> counts;
-    const auto          &counts_json = segmentation["counts"];
-    if (counts_json.is_array())
-    {
-        counts.reserve(counts_json.size());
-        for (const auto &count_json : counts_json)
-        {
-            if (!count_json.is_number_integer() && !count_json.is_number_unsigned())
-                return false;
-            const int64_t count = count_json.get<int64_t>();
-            if (count < 0)
-                return false;
-            counts.push_back(count);
-        }
-    }
-    else if (counts_json.is_string())
-    {
-        counts = decodeCompressedRleCounts(counts_json.get<std::string>());
-        if (counts.empty())
-            return false;
-    }
-    else
-    {
-        return false;
-    }
-
-    const int64_t total = static_cast<int64_t>(width) * static_cast<int64_t>(height);
-    if (total <= 0)
-        return false;
-
-    mask.assign(static_cast<size_t>(total), 0);
-    int64_t offset         = 0;
-    bool    fill           = false;
-    bool    has_foreground = false;
-    for (const int64_t count : counts)
-    {
-        const int64_t end = std::min(total, offset + count);
-        if (fill)
-        {
-            has_foreground = has_foreground || end > offset;
-            for (int64_t index = offset; index < end; ++index)
-            {
-                const int y                              = static_cast<int>(index % height);
-                const int x                              = static_cast<int>(index / height);
-                mask[static_cast<size_t>(y * width + x)] = 1;
-            }
-        }
-        offset = end;
-        fill   = !fill;
-        if (offset >= total)
-            break;
-    }
-    return has_foreground;
+    common::MaskRle mask;
+    int             h, w;
+    if (!readRleSize(seg, h, w) || !seg.contains("counts"))
+        return {};
+    const auto &v = seg["counts"];
+    if (v.is_string())
+        common::MaskRle::decodeCocoCompressedRle(v.get<std::string>(), w, h, mask);
+    else if (v.is_array() && std::all_of(v.begin(), v.end(), [](const auto &n) { return n.is_number_integer(); }))
+        common::MaskRle::decodeCocoUncompressedRle(v.get<std::vector<int64_t>>(), w, h, mask);
+    return mask;
 }
 
 bool hasSegmentationData(const nlohmann::json &annotation_json)
@@ -315,8 +237,7 @@ bool hasSegmentationData(const nlohmann::json &annotation_json)
     return false;
 }
 
-std::vector<std::vector<QPointF>> parseSegmentationPolygons(const nlohmann::json &annotation_json,
-                                                            const double          polygon_approx_epsilon_ratio)
+std::vector<std::vector<QPointF>> parseSegmentationPolygons(const nlohmann::json &annotation_json)
 {
     if (!hasSegmentationData(annotation_json))
         return {};
@@ -341,15 +262,6 @@ std::vector<std::vector<QPointF>> parseSegmentationPolygons(const nlohmann::json
                 polygons.push_back(std::move(points));
         }
     }
-    else if (segmentation.is_object())
-    {
-        std::vector<uint8_t> mask;
-        int                  width  = 0;
-        int                  height = 0;
-        if (decodeRleMask(segmentation, mask, width, height))
-            polygons = dltool::common::maskToPolygons(mask, width, height, false, polygon_approx_epsilon_ratio);
-    }
-
     std::sort(polygons.begin(), polygons.end(), [](const std::vector<QPointF> &left, const std::vector<QPointF> &right)
               { return dltool::common::polygonArea(left) > dltool::common::polygonArea(right); });
     return polygons;
@@ -363,10 +275,9 @@ std::vector<std::vector<QPointF>> parseSegmentationPolygons(const nlohmann::json
 
 void COCOIO::startImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir)
 {
-    const double polygon_approx_epsilon_ratio = detail::maskImportPolygonApproxRatio();
     const int    thread_count                 = detail::dataIOThreadCount();
-    runInThread([this, dataset_id, image_dir, data_dir, polygon_approx_epsilon_ratio, thread_count]()
-                { doImport(dataset_id, image_dir, data_dir, polygon_approx_epsilon_ratio, thread_count); },
+    runInThread([this, dataset_id, image_dir, data_dir, thread_count]()
+                { doImport(dataset_id, image_dir, data_dir, thread_count); },
                 [this](const QString &) { emit importFinished(false, {}, {}); });
 }
 
@@ -477,8 +388,7 @@ void COCOIO::doScanLabelClasses(const QString &data_dir)
     }
 }
 
-void COCOIO::doImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir,
-                      const double polygon_approx_epsilon_ratio, const int thread_count)
+void COCOIO::doImport(int64_t dataset_id, const QString &image_dir, const QString &data_dir, const int thread_count)
 {
     spdlog::info("开始解析 COCO 数据: dataset_id={}", dataset_id);
 
@@ -703,15 +613,21 @@ void COCOIO::doImport(int64_t dataset_id, const QString &image_dir, const QStrin
                          || target_method == DeepLearningMethod::AnomalyDetection)
                         && annotation_has_seg)
                     {
-                        const auto segmentation_polygons
-                            = parseSegmentationPolygons(annotation_json, polygon_approx_epsilon_ratio);
-                        for (const auto &polygon : segmentation_polygons)
+                        if (annotation_json["segmentation"].is_object())
                         {
-                            QVariantMap label_data = DatasetIO::pointsToLabelData(polygon, image_it->second.width,
-                                                                                  image_it->second.height);
-                            if (!label_data.isEmpty())
-                                label_data_list.push_back(std::move(label_data));
+                            auto mask = decodeCocoMask(annotation_json["segmentation"])
+                                            .resized(image_it->second.width, image_it->second.height);
+                            if (!mask.isEmpty())
+                                label_data_list.push_back(DatasetIO::maskToLabelData(mask));
                         }
+                        else
+                            for (const auto &polygon : parseSegmentationPolygons(annotation_json))
+                            {
+                                QVariantMap label_data = DatasetIO::pointsToLabelData(polygon, image_it->second.width,
+                                                                                      image_it->second.height);
+                                if (!label_data.isEmpty())
+                                    label_data_list.push_back(std::move(label_data));
+                            }
                     }
 
                     if (label_data_list.empty())
@@ -969,7 +885,16 @@ void COCOIO::doExport(ExportDataset dataset, QString output_dir, const int threa
                             double                     area         = w * h;
                             const std::vector<QPointF> points
                                 = DatasetIO::variantListToPoints(label.data.value(QStringLiteral("points")));
-                            if (points.size() >= 3)
+                            if (DatasetIO::isMask(label.data))
+                            {
+                                auto m       = DatasetIO::extractMaskRle(label.data);
+                                segmentation = {
+                                    {  "size",     {m.height(), m.width()}},
+                                    {"counts", m.encodeCocoCompressedRle()}
+                                };
+                                area = double(m.pixelCount());
+                            }
+                            else if (points.size() >= 3)
                             {
                                 nlohmann::json flat_points = nlohmann::json::array();
                                 for (const QPointF &point : points)

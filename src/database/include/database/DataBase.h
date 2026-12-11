@@ -11,6 +11,7 @@
 #include <QVariantMap>
 #include <functional>
 #include <map>
+#include <set>
 #include <utility>
 #include <vector>
 
@@ -95,6 +96,32 @@ class DATABASE_API ProjectDataBase : public DataBase
 public:
     ProjectDataBase(const QString &path, QObject *parent = nullptr);
     ~ProjectDataBase();
+
+    struct LabelUpdateRecord
+    {
+        int64_t              label_id{-1};
+        std::vector<uint8_t> region_blob;
+    };
+
+    struct LabelInsertRecord
+    {
+        int64_t              image_id{-1};
+        int64_t              label_class_id{-1};
+        int64_t              region_type{0};
+        std::vector<uint8_t> region_blob;
+        std::set<int64_t>    tag_ids; ///< 同步复制到新标注的 Tag ID 集合
+    };
+
+    struct ReplaceLabelsPlan
+    {
+        std::vector<LabelUpdateRecord> updates;
+        std::vector<LabelInsertRecord> inserts;
+        std::vector<int64_t>           delete_label_ids;
+    };
+
+    /// 在单条 SQLite 事务内依次执行更新、新增（含 Tag 复制）、删除；任一步失败全部回滚并清空 added_label_ids。
+    bool replaceLabelsAtomic(const ReplaceLabelsPlan &plan, std::vector<int64_t> &added_label_ids,
+                             QString &err_msg) const;
 
     struct LabelSnapshot
     {

@@ -11,6 +11,12 @@ Item {
     width: 0
     height: 0
 
+    readonly property LabelShapeActions shapeActions: LabelShapeActions {
+        manager: actions.dataManager
+        labelModel: actions.imageLabelsList
+        onEditRequested: label => actions.editMaskRequested(label)
+    }
+    signal editMaskRequested(var label)
     property DataManager dataManager: null
     property FeatureManager featureManager: null
     property ImageInstancesModel imageInstances: null
@@ -25,6 +31,10 @@ Item {
 
     QuiMenu {
         id: labelCanvasMenu
+        LabelShapeMenu {
+            shapeActions: actions.shapeActions
+            allowEdit: true
+        }
         width: 200
 
         QuiMenuItem {

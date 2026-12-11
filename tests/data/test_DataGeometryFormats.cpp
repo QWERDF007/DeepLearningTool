@@ -375,11 +375,11 @@ private slots:
         QCOMPARE(lbl.data.value(QStringLiteral("y")).toDouble(), 25.0);
         QCOMPARE(lbl.data.value(QStringLiteral("width")).toDouble(), 1.0);
         QCOMPARE(lbl.data.value(QStringLiteral("height")).toDouble(), 1.0);
-        const QVariantList points = lbl.data.value(QStringLiteral("points")).toList();
-        QCOMPARE(points.size(), 4);
+        QCOMPARE(lbl.data.value("area").toLongLong(), 1LL);
+        QVERIFY(!lbl.data.contains("points"));
     }
 
-    void maskImportsHoleAsOuterBoundaryAndReExportFillsHole()
+    void maskImportsAndExportsEveryPixelIncludingHoles()
     {
         QTemporaryDir temporary_dir;
         QVERIFY(temporary_dir.isValid());
@@ -483,12 +483,53 @@ private slots:
         QVERIFY(exporter.waitForDone(5000));
         QVERIFY(export_ok);
 
-        // Re-exported mask: the center pixel (20, 20) inside the original hole is now filled (not 0)
+        QCOMPARE(lbl.data.value("region_kind").toString(), QStringLiteral("mask"));
+        dltool::data::COCOIO coco;
+        coco.setTargetMethod(dltool::core::DeepLearningMethod::Segmentation);
+        const QString    cocoRoot = temporary_dir.filePath("coco");
+        std::atomic_bool done = false, ok = false;
+        connect(
+            &coco, &dltool::data::DataIO::exportFinished, &coco,
+            [&](bool success, const QString &)
+            {
+                ok   = success;
+                done = true;
+            },
+            Qt::DirectConnection);
+        coco.startExport(export_dataset, cocoRoot);
+        QTRY_VERIFY_WITH_TIMEOUT(done.load(), 10000);
+        QVERIFY(coco.waitForDone(5000));
+        QVERIFY(ok.load());
+        dltool::data::COCOIO back;
+        back.setTargetMethod(dltool::core::DeepLearningMethod::Segmentation);
+        std::vector<dltool::data::ImportedLabel> restored;
+        connect(
+            &back, &dltool::data::DataIO::dataBatchReady, &back,
+            [&](int64_t, std::vector<QString>, std::vector<int64_t>, std::vector<int64_t>, std::map<QString, QString>,
+                std::vector<dltool::data::ImportedLabel> labels, int64_t, int64_t)
+            { restored.insert(restored.end(), labels.begin(), labels.end()); },
+            Qt::DirectConnection);
+        done = false;
+        connect(
+            &back, &dltool::data::DataIO::importFinished, &back,
+            [&](bool success, std::vector<int64_t>, std::vector<int64_t>)
+            {
+                ok   = success;
+                done = true;
+            },
+            Qt::DirectConnection);
+        back.startImport(3, image_dir, QDir(cocoRoot).filePath("annotations"));
+        QTRY_VERIFY_WITH_TIMEOUT(done.load(), 10000);
+        QVERIFY(back.waitForDone(5000));
+        QVERIFY(ok.load());
+        QCOMPARE(restored.size(), size_t(1));
+        QCOMPARE(restored.front().data.value("mask_blob"), lbl.data.value("mask_blob"));
         const QString reexported_mask_path = QDir(export_output_dir).filePath(QStringLiteral("masks/sample.png"));
         QImage reexported(reexported_mask_path);
         QVERIFY(!reexported.isNull());
-        // The hole was filled because simple polygon cannot represent holes
-        QVERIFY(qGray(reexported.pixel(20, 20)) > 0);
+        for (int y = 0; y < mask.height(); ++y)
+            for (int x = 0; x < mask.width(); ++x)
+                QCOMPARE(qGray(reexported.pixel(x, y)) != 0, qGray(mask.pixel(x, y)) != 0);
     }
 
     void maskScalesCoordinatesWhenMaskSizeDiffersFromImage()

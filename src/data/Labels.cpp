@@ -384,7 +384,17 @@ void LabelInstancesListModel::addLabels(std::vector<int64_t> &label_ids, const s
             label_ids.clear();
             return;
         }
-        label_data->fromQVariantMap(data[i], instance->imageRect());
+        try
+        {
+            label_data->fromQVariantMap(data[i], instance->imageRect());
+        }
+        catch (const std::exception &e)
+        {
+            if (err_msg)
+                *err_msg = QString::fromUtf8(e.what());
+            label_ids.clear();
+            return;
+        }
         label_types.push_back(label_data->type());
         labels_data_blob.push_back(label_data->toBlob());
         labels_data.push_back(std::move(label_data));
@@ -433,25 +443,25 @@ void LabelInstancesListModel::refreshModelFromMemory()
     publishPendingLabels();
 }
 
-void LabelInstancesListModel::updateLabelsData(const std::vector<int64_t>     &label_ids,
+bool LabelInstancesListModel::updateLabelsData(const std::vector<int64_t>     &label_ids,
                                                const std::vector<int64_t>     &image_ids,
                                                const std::vector<QVariantMap> &data)
 {
     if (database_ == nullptr)
     {
         spdlog::error("更新标注失败: 数据库未初始化");
-        return;
+        return false;
     }
     if (image_instances_ == nullptr)
     {
         spdlog::error("更新标注失败: 图像实例列表未初始化");
-        return;
+        return false;
     }
 
     if (label_ids.size() != image_ids.size() || label_ids.size() != data.size())
     {
         spdlog::error("更新标注失败: 标注 ID、图像 ID 和数据数量不一致");
-        return;
+        return false;
     }
 
     std::vector<LabelData>            updated_data;
@@ -465,16 +475,24 @@ void LabelInstancesListModel::updateLabelsData(const std::vector<int64_t>     &l
         if (label == full_label_instances_.end() || image == nullptr || label_data_helper_ == nullptr)
         {
             spdlog::error("更新标注失败: 标注或图像不存在");
-            return;
+            return false;
         }
 
         LabelData label_data = label_data_helper_->createLabelData();
         if (label_data == nullptr)
         {
             spdlog::error("更新标注失败: 标签数据创建失败");
-            return;
+            return false;
         }
-        label_data->fromQVariantMap(data[i], image->imageRect());
+        try
+        {
+            label_data->fromQVariantMap(data[i], image->imageRect());
+        }
+        catch (const std::exception &e)
+        {
+            spdlog::error("无效标注: {}", e.what());
+            return false;
+        }
         labels_data_blob.push_back(label_data->toBlob());
         updated_data.push_back(std::move(label_data));
     }
@@ -484,8 +502,16 @@ void LabelInstancesListModel::updateLabelsData(const std::vector<int64_t>     &l
     if (!ok)
     {
         spdlog::error("更新标注数据失败: {}", err_msg.toUtf8().constData());
-        return;
+        return false;
     }
+    updateLabelsDataFromMemory(label_ids, std::move(updated_data));
+    return true;
+}
+
+void LabelInstancesListModel::updateLabelsDataFromMemory(const std::vector<int64_t> &label_ids,
+                                                         std::vector<LabelData>      updated_data)
+{
+    Q_ASSERT(label_ids.size() == updated_data.size());
     for (size_t i = 0; i < label_ids.size(); ++i)
     {
         const auto label = full_label_instances_.find(label_ids[i]);

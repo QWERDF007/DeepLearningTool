@@ -9,6 +9,7 @@ Item {
 
     property var canvas
     property ImageLabelsListModel imageLabelsList: canvas ? canvas.imageLabelsList : null
+    property int editingMaskLabelId: -1
     property bool showBoundingBoxes: false
     property real labelFillOpacity: 0.3
     property bool smartActive: false
@@ -31,18 +32,18 @@ Item {
         function onStatusChanged() { visuals.requestSmartOverlayPaint() }
     }
 
-    LabelSmartMaskCanvas {
-        id: smartMaskCanvas
+    MaskOverlayItem {
         anchors.fill: parent
-        active: visuals.smartActive
-        imageItem: visuals.canvas ? visuals.canvas.imageView.image : null
-        result: visuals.smartResult
+        visible: visuals.smartActive && !!visuals.smartResult?.success
+        maskBlob: visuals.smartResult?.mask_blob ?? new ArrayBuffer(0)
+        offsetX: labelsOverlay.offsetX; offsetY: labelsOverlay.offsetY; factor: labelsOverlay.factor
         fillColor: visuals.canvas ? visuals.canvas.drawingColor : "red"
-        maskAlpha: visuals.smartMaskAlpha
+        fillOpacity: visuals.smartMaskAlpha
     }
 
     LabelsListView {
         id: labelsOverlay
+        editingMaskLabelId: visuals.editingMaskLabelId
         offsetX: visuals.canvas ? visuals.canvas.imageView.image.x : 0
         offsetY: visuals.canvas ? visuals.canvas.imageView.image.y : 0
         factor: visuals.canvas ? visuals.canvas.imageView.image.scale : 1
@@ -85,7 +86,6 @@ Item {
     }
 
     function requestSmartOverlayPaint() {
-        smartMaskCanvas.requestPaint()
         smartPromptCanvas.requestPaint()
     }
 }
