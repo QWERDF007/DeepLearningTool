@@ -10,6 +10,7 @@ CMakeLists.txt[FV8S]: F:装配依赖、业务模块、JSON配置、离线手册�
 LICENSE[SG3M]: F:声明Apache 2.0项目许可文本 | R:code:README.md | A:- | S:-
 README.md[SG5T]: F:提供桌面工具的功能、技术栈、构建与文档导航 | R:code:docs/README.md,code:CMakeLists.txt | A:- | S:-
 WORKLOG.md[SW6S]: F:记录项目交付目标、可复查的验证证据、待裁决事项和后续操作 | R:code:AGENTS.md | A:- | S:真实日志紧跟固定示例按最新在前排列；未执行的人工验收不能写成通过
+启动mcp.bat[XO3T]: F:以Windows批处理脚本启动本项目绑定的本地MCP服务 | R:- | A:- | S:硬编码调用F盘本地gemini-local-mcp启动脚本
 
 ===/<repository>/3rdparty/===
 CMakeLists.txt[FV6T]: F:把sqlpp11、QuickUI和spdlog加入构建 | R:code:.gitmodules,code:CMakeLists.txt | A:BUILD_SQLITE3_CONNECTOR | S:必须启用SQLite3连接器供项目持久化模块链接
